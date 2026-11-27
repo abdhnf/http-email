@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Address;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -73,13 +74,7 @@ class Email extends Model
 
     public static function domainOf(string $address): string
     {
-        if (preg_match('/<([^>]+)>/', $address, $m)) {
-            $address = $m[1];
-        }
-
-        $at = strrchr($address, '@');
-
-        return $at === false ? '' : strtolower(trim(substr($at, 1)));
+        return Address::domainOf($address);
     }
 
     /** Resend-style last_event name. */

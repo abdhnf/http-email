@@ -6,6 +6,7 @@ use App\Jobs\SendEmailJob;
 use App\Models\ApiKey;
 use App\Models\Email;
 use App\Models\Setting;
+use App\Support\Address;
 use App\Support\SafeFetchException;
 use App\Support\SafeFetcher;
 use Carbon\CarbonImmutable;
@@ -15,7 +16,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\Mime\Address;
 use Throwable;
 
 /**
@@ -78,7 +78,7 @@ class EmailIntake
             }
             foreach (['from' => [$data['from'] ?? null], 'to' => $data['to'] ?? [], 'cc' => $data['cc'] ?? [], 'bcc' => $data['bcc'] ?? [], 'reply_to' => $data['reply_to'] ?? []] as $field => $list) {
                 foreach ((array) $list as $address) {
-                    if (is_string($address) && ! $this->validAddress($address)) {
+                    if (is_string($address) && ! Address::isValid($address)) {
                         $v->errors()->add($field, "Invalid `{$field}` field. The email address needs to follow the `email@example.com` or `Name <email@example.com>` format.");
                         break;
                     }
@@ -193,15 +193,6 @@ class EmailIntake
             return CarbonImmutable::parse($value);
         } catch (Throwable) {
             return null;
-        }
-    }
-
-    private function validAddress(string $address): bool
-    {
-        try {
-            return filter_var(Address::create($address)->getAddress(), FILTER_VALIDATE_EMAIL) !== false;
-        } catch (Throwable) {
-            return false;
         }
     }
 

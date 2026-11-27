@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ContactDownloadController;
 use App\Http\Controllers\EmailDownloadController;
 use App\Livewire;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ Route::post('/logout', function (Request $request) {
 Route::middleware('auth')->prefix('dashboard')->group(function () {
     // Landing page: the first section this user's role can open.
     Route::get('/start', function (Request $request) {
-        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'send_emails' => 'compose', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
+        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
             if ($request->user()->can($permission)) {
                 return redirect()->route($route);
             }
@@ -44,6 +45,17 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
     });
     Route::get('/emails-export', [EmailDownloadController::class, 'export'])->name('emails.export')->middleware('can:export_emails');
     Route::get('/send', Livewire\Compose::class)->name('compose')->middleware('can:send_emails');
+
+    Route::middleware('can:view_contacts')->group(function () {
+        Route::get('/contacts', Livewire\Contacts\Index::class)->name('contacts');
+        Route::get('/contacts/export', [ContactDownloadController::class, 'export'])->name('contacts.export');
+    });
+    Route::middleware('can:manage_contacts')->group(function () {
+        Route::get('/contacts/import', Livewire\Contacts\Import::class)->name('contacts.import');
+        Route::get('/contacts/import/template', [ContactDownloadController::class, 'templateXlsx'])->name('contacts.template');
+        Route::get('/contacts/import/template-csv', [ContactDownloadController::class, 'templateCsv'])->name('contacts.template.csv');
+        Route::get('/contacts/imports/{import}/errors', [ContactDownloadController::class, 'importErrors'])->name('contacts.import.errors');
+    });
 
     Route::get('/providers', Livewire\Providers::class)->name('providers')->middleware('can:manage_providers');
     Route::get('/routing', Livewire\Routing::class)->name('routing')->middleware('can:manage_routing');

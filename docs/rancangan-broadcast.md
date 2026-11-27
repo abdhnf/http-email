@@ -1,7 +1,20 @@
 # Rancangan: Kontak, Template, dan Broadcast
 
-Status: rancangan (belum ada kode)
+Status: fase 0 dan fase 1 **sudah jalan** (27 Nov 2026), fase 2–5 masih rancangan
 Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4)
+
+| Yang sudah ada | Di mana |
+| --- | --- |
+| Validator alamat bersama | `app/Support/Address.php`, dipakai `EmailIntake` |
+| Tabel kontak, list, import | `2026_11_27_000002_create_contact_tables.php` |
+| Pembaca CSV/XLSX | `app/Contacts/ContactFileReader.php` + dua implementasi |
+| Generator template ber-style | `app/Contacts/ContactTemplateWriter.php` |
+| Impor background | `app/Jobs/ImportContactsJob.php` |
+| Halaman kontak + impor | `app/Livewire/Contacts/{Index,Import}.php` |
+| Unduhan template/ekspor/laporan | `app/Http/Controllers/ContactDownloadController.php` |
+| Tes | `tests/Unit/{AddressTest,ContactSpreadsheetTest}.php`, `tests/Feature/{ContactsTest,ContactImportTest}.php` |
+
+Deploy dev: `http://172.30.30.229:8090` (`mailroute-app.service`, worker: `mailroute-worker.service`).
 
 ## 1. Ringkasan
 
@@ -343,7 +356,7 @@ apakah impor terasa mudah atau tidak, jadi dibuat ber-style, bukan sekadar heade
 Route (di grup `auth` + `dashboard`, permission `manage_contacts`):
 
 ```php
-Route::get('/contacts/import/template', [ContactTemplateController::class, 'download'])
+Route::get('/contacts/import/template', [ContactDownloadController::class, 'download'])
     ->name('contacts.template')->middleware('can:manage_contacts');
 ```
 
@@ -368,18 +381,24 @@ Style yang dipakai (pakai warna token aplikasi, bukan warna acak):
 | --- | --- |
 | Baris header | background `0F172A` (token `--c-ink`), teks putih bold 11pt, tinggi baris 24px (`Row::setHeight`), border bawah `334155`, vertical center |
 | Penanda wajib | sel `email *` diberi warna font `FCA5A5` supaya langsung kelihatan |
-| Baris contoh (3 baris) | italic, font `64748B` (token `--c-muted`), background `F1F5F9` (token `--c-surface-2`) |
+| Banner (baris 1, merge A1:D1) | background `E8F1FF` (token `--c-accent-soft`), teks `0F62E0` italic 10pt, wrap |
+| Baris contoh (5 baris) | italic, font `64748B` (token `--c-muted`), background `F8FAFC` (token `--c-canvas`), sel telepon monospace |
 | Freeze | `SheetView::setFreezeRow(2)` — header tetap terlihat saat scroll (harus diset **sebelum** `addRow`) |
 | Autofilter | `new AutoFilter(0, 1, 3, 1)` — A1:D1 (kolom 0-indexed, baris 1-indexed) |
 | Lebar kolom | email 38, name 28, company 28, phone 20 (`Sheet::setColumnWidth`) |
 | Grid | tampil normal (bukan `setShowGridLines(false)`) supaya terasa seperti Excel biasa |
 
+Header dikenali sebagai baris pertama yang punya **dua sel terisi atau lebih**, jadi banner di baris 1
+tidak pernah dianggap header; kalau file user tidak punya banner, baris 1 langsung jadi header.
+
 Isi baris contoh (sengaja domain `.test`, dan importer melewatinya):
 
 ```
-raka@contoh.test   | Raka Pratama   | Lumen Nusantara | 081234567890
-sinta@contoh.test  | Sinta Wulandari| Lumen Nusantara | 081298765432
-budi@contoh.test   | Budi Santoso   | Studio Reka     | 081211112222
+raka@contoh.test   | Raka Pratama    | Lumen Nusantara | 081234567890
+sinta@contoh.test  | Sinta Wulandari | Lumen Nusantara | 081298765432
+budi@contoh.test   | Budi Santoso    | Studio Reka     | 081211112222
+dewi@contoh.test   | Dewi Lestari    | Karya Digital   | 081233334444
+rian@contoh.test   | Rian Pratama    | Karya Digital   | 081255556666
 ```
 
 **Sheet 2 — "Petunjuk"** (dibuka otomatis kalau sheet 1 kosong)
@@ -645,7 +664,7 @@ Sidebar (`resources/views/layouts/app.blade.php`, array `$sections`) mendapat sa
 | --- | --- | --- |
 | `/dashboard/contacts` | `Livewire\Contacts\Index` | Tabel kontak (search, filter status & list), tambah/edit manual via modal, aksi massal (tambah ke list, unsubscribe, hapus), tombol Import & Export CSV. |
 | `/dashboard/contacts/import` | `Livewire\Contacts\Import` | Upload `.xlsx`/`.csv`, tombol **Unduh template** + **Unduh CSV**, pilih sheet, mapping kolom, proses, ringkasan. |
-| `GET /dashboard/contacts/import/template` | `ContactTemplateController::download` | Menghasilkan dan mengirim `mailroute-kontak-template.xlsx` ber-style (lihat 5.1.3). Bukan halaman, hanya unduhan. |
+| `GET /dashboard/contacts/import/template` | `ContactDownloadController::templateXlsx` | Menghasilkan dan mengirim `mailroute-kontak-template.xlsx` ber-style (lihat 5.1.3). Bukan halaman, hanya unduhan. |
 | `/dashboard/templates` | `Livewire\Templates\Index` | Daftar template + preview ringkas, duplikat, hapus. |
 | `/dashboard/templates/{template}/edit` | `Livewire\Templates\Edit` | Form subjek + HTML/teks, sidebar variabel, preview dengan data contoh. |
 | `/dashboard/broadcasts` | `Livewire\Broadcasts\Index` | Daftar kampanye + status + progress bar. |
@@ -690,6 +709,10 @@ Di `app/Auth/Permission.php`:
 | `manage_templates` | Manage templates | Audience |
 | `view_broadcasts` | View broadcasts | Audience |
 | `manage_broadcasts` | Create, pause, cancel broadcasts | Audience |
+
+Fase 1 baru menambahkan dua permission (`view_contacts`, `manage_contacts`); empat sisanya
+(`view_templates`, `manage_templates`, `view_broadcasts`, `manage_broadcasts`) menyusul di fase 2–3 supaya
+halaman Roles tidak menampilkan izin untuk fitur yang belum ada.
 
 Konsekuensi yang harus ditangani: role non-owner yang sudah ada **tidak otomatis** mendapat permission
 baru. Tambahkan migration data kecil:
@@ -742,8 +765,8 @@ Tidak masuk v1. Rancangan supaya tidak perlu membongkar apa pun nanti:
 
 | Fase | Isi | Sentuh jalur kirim? | Risiko | Estimasi |
 | --- | --- | --- | --- | --- |
-| **0. Fondasi** | Ekstrak `App\Support\Address` dari `EmailIntake::validAddress()`; tambah icon & tone status; generalisasi props `email-body`; migration kolom `emails.broadcast_id` (nullable, tanpa dipakai). | Tidak (refactor + kolom kosong) | Rendah | 0,5 hari |
-| **1. Kontak** | `composer require openspout/openspout:^4.33`; migration contacts/lists/imports, model, `Contacts\Index`, `Contacts\Import`, `CsvContactReader`/`XlsxContactReader`, `ImportContactsJob`, **generator template XLSX ber-style + route unduh**, ekspor CSV, permission. | Tidak | Rendah | 3–4 hari |
+| **0. Fondasi** ✅ selesai | Ekstrak `App\Support\Address` dari `EmailIntake::validAddress()`; tambah icon & tone status; generalisasi props `email-body`; migration kolom `emails.broadcast_id` (nullable, tanpa FK; constraint menyusul di fase 3). | Tidak (refactor + kolom kosong) | Rendah | 0,5 hari |
+| **1. Kontak** ✅ selesai | `openspout/openspout:^4.33`; migration contacts/lists/imports, model, `Contacts\Index`, `Contacts\Import`, `CsvContactReader`/`XlsxContactReader`, `ImportContactsJob`, **generator template XLSX ber-style + route unduh**, ekspor CSV, permission, tes. | Tidak | Rendah | 3–4 hari |
 | **2. Template** | Model, renderer + unit test, `Templates\Index`, `Templates\Edit`, preview, sidebar variabel. | Tidak | Rendah | 2 hari |
 | **3. Broadcast inti** | Model broadcast + recipients, `DispatchBroadcastJob`, `broadcasts:tick`, `Broadcasts\Index`, `Wizard`, `Show`, counter + rekonsiliasi. | Ya, tapi hanya *memanggil* `EmailIntake` | Sedang | 3–4 hari |
 | **4. Kepatuhan & operasi** | Rute unsubscribe + halaman, header `List-Unsubscribe`, footer otomatis, setelan baru, prune kontak. | Tidak (hanya header) | Sedang | 1–2 hari |
@@ -847,7 +870,7 @@ app/Livewire/Contacts/Index.php, Import.php
 app/Livewire/Templates/Index.php, Edit.php
 app/Livewire/Broadcasts/Index.php, Wizard.php, Show.php
 app/Http/Controllers/UnsubscribeController.php
-app/Http/Controllers/ContactTemplateController.php
+app/Http/Controllers/ContactDownloadController.php
 database/migrations/2026_12_01_000001_create_broadcast_tables.php
 database/migrations/2026_12_01_000002_add_broadcast_id_to_emails.php
 database/migrations/2026_12_01_000003_grant_audience_permissions.php
@@ -855,7 +878,7 @@ resources/views/livewire/contacts/index.blade.php, import.blade.php
 resources/views/livewire/templates/index.blade.php, edit.blade.php
 resources/views/livewire/broadcasts/index.blade.php, wizard.blade.php, show.blade.php
 resources/views/unsubscribe/show.blade.php, done.blade.php
-tests/Unit/TemplateRendererTest.php, CsvParserTest.php, XlsxReaderTest.php, ContactTemplateWriterTest.php
+tests/Unit/TemplateRendererTest.php, AddressTest.php, ContactSpreadsheetTest.php
 tests/Feature/ContactsTest.php, ContactImportTest.php, TemplatesTest.php, BroadcastTest.php
 ```
 

@@ -29,6 +29,13 @@
         'check' => '<path d="m5 12 5 5L20 7"/>',
         'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         'alert' => '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
+        'upload' => '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+        'trash' => '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/>',
+        'tag' => '<path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',
+        'filter' => '<path d="M3 5h18M6 12h12M10 19h4"/>',
+        'pause' => '<path d="M9 5v14M15 5v14"/>',
+        'play' => '<path d="m8 5 11 7-11 7z"/>',
+        'contact-card' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.5"/><path d="M5.5 17a4 4 0 0 1 7 0M15 9h4M15 13h4"/>',
     ];
 @endphp
 
