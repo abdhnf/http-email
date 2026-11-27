@@ -21,6 +21,7 @@
             'Audience' => [
                 ['contacts', 'Contacts', 'contact-card', 'view_contacts'],
                 ['templates', 'Templates', 'template', 'view_templates'],
+                ['broadcasts', 'Broadcasts', 'broadcast', 'view_broadcasts'],
             ],
             'Administration' => [
                 ['users', 'Users', 'users', 'manage_users'],

@@ -105,6 +105,11 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
 - **Smart retries**: connection and auth problems fail over to the next provider at once; rejected recipients (550-553) stop immediately; when every provider fails the email is retried after 1, 5 and 30 minutes.
 - **Overview** with animated charts: daily volume for 7/14/30 days, status donut, provider share, top recipient domains, success rate and average delivery time.
 - **Send log** with status tabs, search, filters, bulk retry of failed mail and CSV export.
+- **Contacts, templates and broadcasts**: import an `.xlsx`/`.csv` (with a styled template to
+  download), keep lists, write templates with `{{ name }}`/`{{ company }}` variables, then send a
+  campaign with a queue window, pause/resume/cancel and a per-recipient delivery log. Every broadcast
+  email is a normal email, so routing, quotas and failover still apply, and it carries a working
+  `List-Unsubscribe` link.
 - **Compose** and schedule emails from the browser through the same routing as the API.
 - **Users and dynamic roles**, deactivation that signs people out immediately, and protection against removing the last owner.
 - **Sign-in protection**: 5 wrong passwords lock an account for 30 minutes (20 per IP), and optional Google reCAPTCHA v2 or v3.
@@ -195,6 +200,11 @@ WantedBy=multi-user.target
 ```cron
 * * * * * cd /var/www/mailroute && php artisan schedule:run >> /dev/null 2>&1
 ```
+
+The scheduler is required for running broadcasts: it calls `broadcasts:tick` every minute, which tops up
+the queue for campaigns in flight and starts scheduled ones. After deploying new code, run
+`php artisan queue:restart` — a worker keeps the old code (and the old route table) in memory until it is
+restarted.
 
 **Shared hosting (cPanel)**: clone into the subdomain folder, keep `APP_ENV=production` and `APP_DEBUG=false`, set `SESSION_SECURE_COOKIE=true` behind HTTPS, point the document root at `public/` (or rewrite to it with `.htaccess`), set `MAILROUTE_QUEUE_VIA_SCHEDULER=true`, and add the single `schedule:run` cron above. The scheduler then starts a worker every minute that polls the queue for 55 seconds. If outgoing SMTP is redirected to the local mail server, turn off *SMTP Restrictions* in WHM to use external SMTP providers.
 

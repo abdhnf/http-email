@@ -1,6 +1,6 @@
 # Rancangan: Kontak, Template, dan Broadcast
 
-Status: fase 0, 1 dan 2 **sudah jalan** (27 Nov 2026), fase 3–5 masih rancangan
+Status: fase 0–4 **sudah jalan** (28 Nov 2026), tinggal fase 5 (pemolesan)
 Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4)
 
 | Yang sudah ada | Di mana |
@@ -14,7 +14,11 @@ Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4)
 | Unduhan template/ekspor/laporan | `app/Http/Controllers/ContactDownloadController.php` |
 | Renderer variabel (bukan Blade) | `app/Broadcasts/TemplateRenderer.php` + `RenderedEmail` |
 | Template + editor + preview | `app/Models/Template.php`, `app/Livewire/Templates/{Index,Edit}.php` |
-| Tes | `tests/Unit/{AddressTest,ContactSpreadsheetTest,TemplateRendererTest}.php`, `tests/Feature/{ContactsTest,ContactImportTest,TemplatesTest}.php` |
+| Broadcast + snapshot penerima | `app/Models/{Broadcast,BroadcastRecipient}.php`, `app/Broadcasts/BroadcastLauncher.php` |
+| Dispatcher bertahap | `app/Jobs/DispatchBroadcastJob.php`, `php artisan broadcasts:tick` |
+| Unsubscribe publik | `app/Http/Controllers/UnsubscribeController.php`, `resources/views/unsubscribe/*` |
+| Halaman broadcast | `app/Livewire/Broadcasts/{Index,Wizard,Show}.php` |
+| Tes | `tests/Unit/{AddressTest,ContactSpreadsheetTest,TemplateRendererTest}.php`, `tests/Feature/{ContactsTest,ContactImportTest,TemplatesTest,BroadcastTest,UnsubscribeTest}.php` |
 
 Deploy dev: `http://172.30.30.229:8090` (`mailroute-app.service`, worker: `mailroute-worker.service`).
 
@@ -552,7 +556,9 @@ handle():
   kalau jatah <= 0 : return
   ambil jatah penerima pending (order id) dengan FOR UPDATE SKIP LOCKED, tandai queued, queued_at=now
   untuk tiap penerima: render + EmailIntake::create + dispatch SendEmailJob
-  kalau masih ada pending dan status masih running: dispatch DispatchBroadcastJob lagi delay 30 detik
+  kalau masih ada penerima open (pending/queued) dan status masih running:
+      delay 30 detik kalau masih ada pending (isi ulang window)
+      delay 120 detik kalau semua sudah di antrean (hanya menunggu hasil email)
 ```
 
 Pemicu:
@@ -774,8 +780,8 @@ Tidak masuk v1. Rancangan supaya tidak perlu membongkar apa pun nanti:
 | **0. Fondasi** ✅ selesai | Ekstrak `App\Support\Address` dari `EmailIntake::validAddress()`; tambah icon & tone status; generalisasi props `email-body`; migration kolom `emails.broadcast_id` (nullable, tanpa FK; constraint menyusul di fase 3). | Tidak (refactor + kolom kosong) | Rendah | 0,5 hari |
 | **1. Kontak** ✅ selesai | `openspout/openspout:^4.33`; migration contacts/lists/imports, model, `Contacts\Index`, `Contacts\Import`, `CsvContactReader`/`XlsxContactReader`, `ImportContactsJob`, **generator template XLSX ber-style + route unduh**, ekspor CSV, permission, tes. | Tidak | Rendah | 3–4 hari |
 | **2. Template** ✅ selesai | Model + cache variabel, renderer (escape HTML, subjek bebas CRLF, `custom.key`), `Templates\Index`, `Templates\Edit` dengan click-to-insert, preview iframe, deteksi variabel tak dikenal, permission + tes. | Tidak | Rendah | 2 hari |
-| **3. Broadcast inti** | Model broadcast + recipients, `DispatchBroadcastJob`, `broadcasts:tick`, `Broadcasts\Index`, `Wizard`, `Show`, counter + rekonsiliasi. | Ya, tapi hanya *memanggil* `EmailIntake` | Sedang | 3–4 hari |
-| **4. Kepatuhan & operasi** | Rute unsubscribe + halaman, header `List-Unsubscribe`, footer otomatis, setelan baru, prune kontak. | Tidak (hanya header) | Sedang | 1–2 hari |
+| **3. Broadcast inti** ✅ selesai | Model + snapshot audiens (`BroadcastLauncher`), `DispatchBroadcastJob` (klaim `FOR UPDATE SKIP LOCKED`, render, footer, header `List-Unsubscribe`), `broadcasts:tick`, `Broadcasts\Index`, `Wizard` 4 langkah, `Show` (progress, pause/resume/cancel, tabel penerima). | Ya, tapi hanya *memanggil* `EmailIntake` | Sedang | 3–4 hari |
+| **4. Kepatuhan & operasi** ✅ selesai | Rute `/u/{token}` (GET konfirmasi, POST aksi, CSRF dikecualikan untuk one-click), header `List-Unsubscribe`, footer otomatis, setelan Broadcast di halaman Settings, `broadcasts:tick` di scheduler. Prune kontak belum. | Tidak (hanya header) | Sedang | 1–2 hari |
 | **5. Pemolesan** | DemoSeeder (list + kontak + 1 broadcast selesai untuk screenshot), README, dokumen ini diperbarui, perluasan test. | Tidak | Rendah | 1–2 hari |
 
 Total kasar 11–14 hari kerja. Setiap fase berhenti di titik yang bisa dirilis: setelah fase 1 kontak

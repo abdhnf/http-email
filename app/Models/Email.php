@@ -16,7 +16,7 @@ class Email extends Model
 
     protected $fillable = [
         'api_key_id', 'from', 'to', 'cc', 'bcc', 'reply_to', 'subject', 'html', 'text',
-        'headers', 'tags', 'status', 'routing_rule_id', 'provider_id', 'forced_route',
+        'headers', 'tags', 'status', 'routing_rule_id', 'provider_id', 'forced_route', 'broadcast_id',
         'provider_message_id', 'attempts', 'scheduled_at', 'sent_at', 'failed_reason', 'idempotency_key',
     ];
 
@@ -42,6 +42,11 @@ class Email extends Model
     public function provider(): BelongsTo
     {
         return $this->belongsTo(Provider::class);
+    }
+
+    public function broadcast(): BelongsTo
+    {
+        return $this->belongsTo(Broadcast::class);
     }
 
     public function routingRule(): BelongsTo

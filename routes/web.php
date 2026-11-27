@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContactDownloadController;
+use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\EmailDownloadController;
 use App\Livewire;
 use Illuminate\Http\Request;
@@ -8,6 +9,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard/start');
+
+// Public: unsubscribe must work from a mail client, without a dashboard session.
+Route::get('/u/{token}', [UnsubscribeController::class, 'show'])->name('unsubscribe.show');
+Route::post('/u/{token}', [UnsubscribeController::class, 'confirm'])->name('unsubscribe.confirm');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', Livewire\Auth\Login::class)->name('login');
@@ -24,7 +29,7 @@ Route::post('/logout', function (Request $request) {
 Route::middleware('auth')->prefix('dashboard')->group(function () {
     // Landing page: the first section this user's role can open.
     Route::get('/start', function (Request $request) {
-        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'view_templates' => 'templates', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
+        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'view_templates' => 'templates', 'view_broadcasts' => 'broadcasts', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
             if ($request->user()->can($permission)) {
                 return redirect()->route($route);
             }
@@ -63,6 +68,14 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
     Route::middleware('can:manage_templates')->group(function () {
         Route::get('/templates/create', Livewire\Templates\Edit::class)->name('templates.create');
         Route::get('/templates/{template}/edit', Livewire\Templates\Edit::class)->name('templates.edit');
+    });
+
+    Route::middleware('can:view_broadcasts')->group(function () {
+        Route::get('/broadcasts', Livewire\Broadcasts\Index::class)->name('broadcasts');
+        Route::get('/broadcasts/{broadcast}', Livewire\Broadcasts\Show::class)->name('broadcasts.show')->whereUuid('broadcast');
+    });
+    Route::middleware('can:manage_broadcasts')->group(function () {
+        Route::get('/broadcasts/create', Livewire\Broadcasts\Wizard::class)->name('broadcasts.create');
     });
 
     Route::get('/providers', Livewire\Providers::class)->name('providers')->middleware('can:manage_providers');

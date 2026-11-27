@@ -1,5 +1,7 @@
 <?php
 
+use App\Jobs\DispatchBroadcastJob;
+use App\Models\Broadcast;
 use App\Models\Email;
 use App\Models\Role;
 use App\Models\Setting;
@@ -49,7 +51,22 @@ Artisan::command('app:captcha-off', function () {
     $this->info('Sign-in captcha turned off. Keys are kept; turn it back on under Settings.');
 })->purpose('Turn off the sign-in reCAPTCHA (e.g. after configuring wrong keys)');
 
+Artisan::command('broadcasts:tick', function () {
+    // Running campaigns top up their queue window; scheduled ones start when their time comes.
+    Broadcast::where('status', 'running')->pluck('id')
+        ->each(fn ($id) => DispatchBroadcastJob::dispatch($id));
+
+    $due = Broadcast::where('status', 'scheduled')->where('scheduled_at', '<=', now())->get();
+    foreach ($due as $broadcast) {
+        $broadcast->forceFill(['status' => 'running', 'started_at' => now()])->save();
+        DispatchBroadcastJob::dispatch($broadcast->id);
+    }
+
+    $this->info("Tick: {$due->count()} scheduled campaign(s) started.");
+})->purpose('Top up the queue for running broadcasts and start scheduled ones');
+
 Schedule::command('emails:prune')->dailyAt('03:00');
+Schedule::command('broadcasts:tick')->everyMinute()->withoutOverlapping();
 
 // Shared hosting without a process manager: let cron start a worker every
 // minute that polls the queue for ~55 seconds, so mail still goes out quickly.
