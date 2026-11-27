@@ -2,10 +2,10 @@
 
 @php
     $tone = match ($status) {
-        'sent', 'healthy' => 'ok',
-        'failed', 'down' => 'bad',
-        'queued', 'sending', 'scheduled' => 'accent',
-        'degraded', 'limited' => 'warn',
+        'sent', 'healthy', 'completed', 'subscribed' => 'ok',
+        'failed', 'down', 'bounced' => 'bad',
+        'queued', 'sending', 'scheduled', 'running' => 'accent',
+        'degraded', 'limited', 'paused' => 'warn',
         default => 'neutral',
     };
 @endphp

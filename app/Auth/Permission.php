@@ -15,6 +15,8 @@ final class Permission
         'send_emails' => ['Compose & send', 'Send emails from the dashboard.', 'Emails'],
         'manage_emails' => ['Retry & cancel', 'Retry failed emails and cancel scheduled ones.', 'Emails'],
         'export_emails' => ['Export CSV', 'Download the send log as CSV.', 'Emails'],
+        'view_contacts' => ['View contacts', 'See contacts, lists and import history.', 'Audience'],
+        'manage_contacts' => ['Manage contacts', 'Add, import, edit and delete contacts and lists.', 'Audience'],
         'manage_providers' => ['Manage providers', 'Add, edit, test and delete providers.', 'Delivery'],
         'manage_routing' => ['Manage routing', 'Create and edit routing rules.', 'Delivery'],
         'manage_api_keys' => ['Manage API keys', 'Create and revoke API keys.', 'Delivery'],

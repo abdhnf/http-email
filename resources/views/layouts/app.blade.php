@@ -18,6 +18,9 @@
                 ['keys', 'API keys', 'key', 'manage_api_keys'],
                 ['docs', 'API docs', 'book', null],
             ],
+            'Audience' => [
+                ['contacts', 'Contacts', 'contact-card', 'view_contacts'],
+            ],
             'Administration' => [
                 ['users', 'Users', 'users', 'manage_users'],
                 ['roles', 'Roles', 'shield', 'manage_roles'],
