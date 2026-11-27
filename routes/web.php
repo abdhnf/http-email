@@ -24,7 +24,7 @@ Route::post('/logout', function (Request $request) {
 Route::middleware('auth')->prefix('dashboard')->group(function () {
     // Landing page: the first section this user's role can open.
     Route::get('/start', function (Request $request) {
-        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
+        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'view_templates' => 'templates', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
             if ($request->user()->can($permission)) {
                 return redirect()->route($route);
             }
@@ -55,6 +55,14 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
         Route::get('/contacts/import/template', [ContactDownloadController::class, 'templateXlsx'])->name('contacts.template');
         Route::get('/contacts/import/template-csv', [ContactDownloadController::class, 'templateCsv'])->name('contacts.template.csv');
         Route::get('/contacts/imports/{import}/errors', [ContactDownloadController::class, 'importErrors'])->name('contacts.import.errors');
+    });
+
+    Route::middleware('can:view_templates')->group(function () {
+        Route::get('/templates', Livewire\Templates\Index::class)->name('templates');
+    });
+    Route::middleware('can:manage_templates')->group(function () {
+        Route::get('/templates/create', Livewire\Templates\Edit::class)->name('templates.create');
+        Route::get('/templates/{template}/edit', Livewire\Templates\Edit::class)->name('templates.edit');
     });
 
     Route::get('/providers', Livewire\Providers::class)->name('providers')->middleware('can:manage_providers');
