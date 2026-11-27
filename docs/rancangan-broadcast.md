@@ -45,6 +45,43 @@ Catatan teknis yang mempengaruhi desain:
   kompresi TOAST menekan ukuran penyimpanan secara signifikan.
 - Header custom sudah diteruskan ke keempat driver (`app/Mail/Drivers/*`), jadi `List-Unsubscribe`
   bisa dipasang tanpa mengubah driver.
+- `upload_max_filesize` di server ini masih `2M`. Impor 10 MB akan gagal sebelum sampai ke validasi
+  aplikasi, jadi nilai itu (dan `post_max_size`) harus dinaikkan — lihat 5.1.5.
+
+### 2.1 Dependensi baru: OpenSpout
+
+Satu paket untuk baca dan tulis spreadsheet:
+
+```bash
+composer require openspout/openspout:^4.33
+```
+
+Alasan memilih OpenSpout (dicek ke sumbernya, bukan asumsi):
+
+- `openspout/openspout` **v4.33.0** mensyaratkan `php ~8.3` — cocok dengan `platform: 8.3.36` di
+  `composer.json` repo ini. (v5 mensyaratkan PHP 8.4+, jadi **jangan** ambil v5.)
+- Butuh `ext-dom`, `ext-filter`, `ext-libxml`, `ext-xmlreader`, `ext-zip`, `ext-fileinfo` — semuanya
+  sudah terpasang di server ini dan aman untuk cPanel.
+- Reader berbasis XMLReader (streaming): memori datar walau 50.000 baris, penting karena repo ini
+  juga menyasar shared hosting dengan `memory_limit` kecil.
+- Writer punya yang dibutuhkan template ber-style: `Style` (font, background, border, alignment, wrap,
+  number format), style per sel (`Cell::fromValue($v, $style)`), `ColumnWidth`, `SheetView::setFreezeRow()`,
+  dan `AutoFilter`.
+
+Yang **tidak** disediakan OpenSpout: data validation (dropdown) dan cell comment. Ini memengaruhi
+desain template — lihat 5.1.3.
+
+Alternatif yang ditolak:
+
+| Opsi | Kenapa ditolak |
+| --- | --- |
+| `phpoffice/phpspreadsheet` (5.12) | Bisa dropdown + comment, tapi menambah ~8 paket dan mewajibkan `ext-gd`; memuat seluruh file ke memori (`Cell` object per sel, ~1 TB bukan, tapi ~1 KB/sel) sehingga 50.000 × 4 sel bisa menggigit 300–400 MB. Berat untuk cPanel. |
+| `maatwebsite/excel` | Pembungkus PhpSpreadsheet; menambah lapisan yang tidak dibutuhkan untuk dua tabel sederhana. |
+| Parse XLSX sendiri pakai `ZipArchive` + `SimpleXML` | Mengulang pekerjaan yang sudah ada, dan harus menangani shared strings, inline strings, tipe sel, dan `styles.xml` sendiri. |
+| Hanya CSV | User minta XLSX; CSV tetap didukung karena gratis (reader yang sama). |
+
+XLSX **tidak** dievaluasi formulanya: OpenSpout membaca nilai tersimpan (cached value), bukan menghitung
+ulang. Ini juga alasan keamanan (lihat 8.2).
 
 ## 3. Keputusan desain
 
@@ -58,6 +95,9 @@ Catatan teknis yang mempengaruhi desain:
 | Template dirender dengan replacer sendiri, **bukan Blade** | Template berasal dari user; `Blade::render()` membuka `@php`, `@include`, dan eksekusi kode. | `Blade::render()` — eksekusi kode arbitrer dari editor. |
 | Token unsubscribe acak di database | Tetap valid walau `APP_KEY` dirotasi; tidak bisa ditebak/di-enumerasi. | Signed URL Laravel — rusak total saat `APP_KEY` berganti. |
 | Nama entitas netral kanal (`contacts`, `templates`, `broadcasts`, `broadcast_recipients`) + kolom `channel` default `email` | Menambah SMS/WhatsApp nanti tidak perlu migrasi ulang tabel inti. | Tabel `email_contacts`/`email_broadcasts` — migrasi besar begitu ada kanal kedua. |
+| Pembacaan CSV dan XLSX lewat satu interface `ContactFileReader` | Job impor tidak peduli format; behavior dua format diuji dengan skenario yang sama. | Dua alur terpisah — cepat ditulis, tapi gampang menyimpang (validasi, dedupe, counter beda). |
+| Template XLSX digenerate per request, bukan file binary di repo | Selalu ikut kode terbaru (kolom baru, teks petunjuk baru), tidak ada cache yang perlu di-invalidate, tidak ada binary di git. | Menyimpan `.xlsx` di `docs/` — menua diam-diam dan harus di-generate manual tiap ubah format. |
+| "Dropdown" diganti sheet Petunjuk + validasi server | OpenSpout v4 tidak punya data validation; validasi di Excel juga tidak mengikat (user bisa paste). | Ganti ke PhpSpreadsheet hanya demi dropdown — menambah `ext-gd` dan memori besar untuk keuntungan kecil. |
 
 ### 3.1 Kesiapan multi-kanal (tanpa over-engineering)
 
@@ -183,6 +223,8 @@ Schema::create('contact_imports', function (Blueprint $table) {
     $table->id();
     $table->string('filename');
     $table->string('original_filename');
+    $table->string('format', 10);                    // csv | xlsx
+    $table->string('sheet')->nullable();             // nama sheet XLSX yang dipakai
     $table->foreignId('contact_list_id')->nullable()->constrained()->nullOnDelete();
     $table->jsonb('mapping')->nullable();            // {"email":"Email","name":"Nama","custom":{"company":"PT"}}
     $table->string('status', 12)->default('pending'); // pending|running|completed|failed
@@ -226,33 +268,166 @@ beda kapitalisasi.
 
 ## 5. Alur kerja
 
-### 5.1 Impor kontak (CSV)
+### 5.1 Impor kontak (CSV & XLSX)
 
 ```
-upload CSV → deteksi delimiter & header → pilih mapping kolom → ImportContactsJob
-   → normalisasi + validasi per baris → upsert kontak → lampirkan ke list → simpan laporan
+unduh template (opsional) → upload .xlsx/.csv → baca header → pilih sheet (kalau XLSX)
+   → pilih mapping kolom → ImportContactsJob → normalisasi + validasi per baris
+   → upsert kontak → lampirkan ke list → simpan laporan
 ```
 
-Rincian:
+#### 5.1.1 Format yang diterima
 
-1. **Upload.** `Livewire\Contacts\Import` memakai `WithFileUploads`, validasi `mimes:csv,txt`, maks 10 MB.
-   File disimpan ke `storage/app/imports/{uuid}.csv`, baris `contact_imports` dibuat (`pending`).
-2. **Baca header.** Baris pertama = header. Deteksi delimiter dari kemunculan `,` / `;` / tab pada
-   baris pertama. Buang BOM UTF-8. Kalau header duplikat, beri suffix `_2`.
-3. **Mapping.** UI menampilkan kolom CSV dan dropdown: mana yang `email`, mana `name`, sisanya
-   otomatis masuk `custom` dengan key slug header (`Company Name` → `company_name`). Kolom email wajib.
-4. **Proses.** `ImportContactsJob` membaca file per 500 baris:
-   - trim + lowercase untuk email, validasi dengan validator alamat bersama (lihat 5.2);
-   - baris tidak valid dicatat ke `errors` (maksimal 100 contoh, sisanya dihitung);
-   - `upsert` berdasarkan `lower(email)`: kontak baru → `created`; sudah ada → `updated` kalau opsi
-     "perbarui data yang ada" dicentang, kalau tidak → `skipped`;
+| Ekstensi | Reader | Catatan |
+| --- | --- | --- |
+| `.xlsx` | `OpenSpout\Reader\XLSX\Reader` | Format utama. Sheet pertama yang dipakai, atau sheet yang dipilih user. |
+| `.csv` | `OpenSpout\Reader\CSV\Reader` | Delimiter **tidak** auto-detect di OpenSpout v4 (`Options::$FIELD_DELIMITER` default `,`), jadi kita hitung sendiri `,` / `;` / `\|` / tab pada baris pertama lalu set opsi itu. `SHOULD_PRESERVE_EMPTY_ROWS = false` (default) membuang baris kosong. |
+| `.xls` (BIFF lama) | — | Ditolak dengan pesan jelas: "Simpan ulang sebagai .xlsx (Excel: File → Save As → Excel Workbook)". |
+| `.ods` | — | Tidak masuk v1. Menambahkannya cuma satu kelas reader lain, tapi belum diminta. |
+
+Dua reader dibungkus satu kontrak supaya job impor tidak peduli formatnya:
+
+```php
+namespace App\Contacts;
+
+interface ContactFileReader
+{
+    /** @return list<string> header baris pertama */
+    public function headers(): array;
+
+    /** @return iterable<list<mixed>> baris data (header sudah dilewati) */
+    public function rows(): iterable;
+
+    /** @return list<string> nama sheet (kosong untuk CSV) */
+    public function sheets(): array;
+
+    public function useSheet(string $name): void;
+}
+```
+
+`CsvContactReader` dan `XlsxContactReader` mengimplementasikan ini. `ContactFileReader::make($path, $format)`
+memilih implementasi. Semua pemakaian `OpenSpout` terkumpul di dua kelas ini — kalau nanti pustakanya
+diganti, blast radius-nya kecil.
+
+#### 5.1.2 Alur
+
+1. **Upload.** `Livewire\Contacts\Import` dengan `WithFileUploads`. Validasi: ekstensi `xlsx,csv`, maks
+   10 MB. MIME tidak bisa dipercaya (browser mengirim `application/zip` atau `octet-stream` untuk xlsx),
+   jadi yang diperiksa: ekstensi + signature `PK\x03\x04` + keberadaan entri `[Content_Types].xml` dan
+   `xl/workbook.xml` di dalam zip. CSV diperiksa bukan-biner. File disimpan ke
+   `storage/app/imports/{uuid}.{ext}`, baris `contact_imports` dibuat (`pending`).
+2. **Header & sheet.** Baris pertama = header. Untuk XLSX dengan lebih dari satu sheet, user memilih
+   sheet (default sheet pertama; sheet bernama "Petunjuk" dilewati otomatis). Buang BOM, `trim`, dan
+   header kosong; header duplikat diberi suffix `_2`.
+3. **Mapping.** UI menampilkan kolom file dan dropdown: mana `email`, mana `name`, sisanya otomatis ke
+   `custom` dengan key slug header (`Company Name` → `company_name`). Kolom email wajib; kalau tidak ada,
+   tombol Proses nonaktif dan alasannya ditampilkan.
+4. **Deteksi baris contoh.** Baris yang alamatnya berdomain `contoh.test` (alamat di template unduhan)
+   otomatis dilewati dan dihitung `skipped` dengan alasan "baris contoh template" — supaya orang yang
+   lupa menghapus baris contoh tidak mengimpor alamat karangan.
+5. **Proses.** `ImportContactsJob` membaca per 500 baris (streaming, bukan load semua):
+   - trim + lowercase untuk email, validasi dengan validator alamat bersama (5.2);
+   - baris tidak valid → `errors` (maksimal 100 contoh, sisanya dihitung di `failed_rows`);
+   - `upsert` berdasarkan `email`: baru → `created`; sudah ada → `updated` kalau opsi "perbarui data
+     yang ada" dicentang, kalau tidak → `skipped`;
    - lampirkan ke `contact_list_contact` dengan `insertOrIgnore`;
-   - update counter di `contact_imports` tiap chunk (progress bar `wire:poll`).
-5. **Selesai.** File dihapus, status `completed`, ringkasan ditampilkan (dibuat / diperbarui /
-   dilewati / gagal) + tombol unduh laporan error CSV.
+   - update counter di `contact_imports` tiap chunk (progress bar `wire:poll.3s`).
+6. **Selesai.** File dihapus, status `completed`, ringkasan (dibuat / diperbarui / dilewati / gagal) +
+   tombol unduh laporan error CSV (pakai `EmailDownloadController::safeCell()`).
 
-Batas praktis yang perlu ditulis di UI: 50.000 baris per file, 10 MB. Untuk lebih besar, pecah file —
-ini menghindari satu job berjalan puluhan menit dan menyederhanakan pelaporan.
+#### 5.1.3 Template XLSX siap unduh
+
+Tombol **"Unduh template"** di halaman impor, di sebelah input file. Ini bagian yang paling menentukan
+apakah impor terasa mudah atau tidak, jadi dibuat ber-style, bukan sekadar header kosong.
+
+Route (di grup `auth` + `dashboard`, permission `manage_contacts`):
+
+```php
+Route::get('/contacts/import/template', [ContactTemplateController::class, 'download'])
+    ->name('contacts.template')->middleware('can:manage_contacts');
+```
+
+Controller menulis file ke `storage/app/tmp/` lalu `response()->download(...)->deleteFileAfterSend(true)`
+dengan nama `mailroute-kontak-template.xlsx`. File kecil (~15 KB), jadi dibuat per request tanpa cache.
+
+**Sheet 1 — "Kontak"**
+
+| Kolom | Header di template | Isi | Wajib |
+| --- | --- | --- | --- |
+| `email` | `email *` | alamat email, satu per baris | ya |
+| `name` | `name` | nama penerima, dipakai `{{ name }}` | tidak |
+| `company` | `company` | contoh kolom bebas → jadi `custom.company` | tidak |
+| `phone` | `phone` | contoh kolom bebas yang harus berformat teks | tidak |
+
+Header dinormalisasi saat dibaca: lowercase, `*` dan spasi dibuang, jadi `email *` tetap dikenali sebagai
+`email` dan user bebas menambah tanda bintang pada kolom yang dia anggap wajib.
+
+Style yang dipakai (pakai warna token aplikasi, bukan warna acak):
+
+| Elemen | Style |
+| --- | --- |
+| Baris header | background `0F172A` (token `--c-ink`), teks putih bold 11pt, tinggi baris 24px (`Row::setHeight`), border bawah `334155`, vertical center |
+| Penanda wajib | sel `email *` diberi warna font `FCA5A5` supaya langsung kelihatan |
+| Baris contoh (3 baris) | italic, font `64748B` (token `--c-muted`), background `F1F5F9` (token `--c-surface-2`) |
+| Freeze | `SheetView::setFreezeRow(2)` — header tetap terlihat saat scroll (harus diset **sebelum** `addRow`) |
+| Autofilter | `new AutoFilter(0, 1, 3, 1)` — A1:D1 (kolom 0-indexed, baris 1-indexed) |
+| Lebar kolom | email 38, name 28, company 28, phone 20 (`Sheet::setColumnWidth`) |
+| Grid | tampil normal (bukan `setShowGridLines(false)`) supaya terasa seperti Excel biasa |
+
+Isi baris contoh (sengaja domain `.test`, dan importer melewatinya):
+
+```
+raka@contoh.test   | Raka Pratama   | Lumen Nusantara | 081234567890
+sinta@contoh.test  | Sinta Wulandari| Lumen Nusantara | 081298765432
+budi@contoh.test   | Budi Santoso   | Studio Reka     | 081211112222
+```
+
+**Sheet 2 — "Petunjuk"** (dibuka otomatis kalau sheet 1 kosong)
+
+Ditulis sebagai baris-baris teks dengan `setShouldWrapText()`, lebar kolom A = 100, judul 16pt bold
+warna ink. Isinya:
+
+- kolom wajib: `email`; sisanya opsional dan otomatis jadi variabel `{{ nama_kolom }}`;
+- maksimal 50.000 baris dan 10 MB per file;
+- hapus baris contoh sebelum mengunggah (atau biarkan — baris `@contoh.test` dilewati otomatis);
+- format kolom nomor telepon sebagai **Text** supaya tidak jadi `8.123E+11`, atau awali dengan `'`;
+- satu alamat hanya disimpan sekali; duplikat di dalam file dilewati, duplikat di database diperbarui
+  kalau opsi "perbarui" dicentang;
+- alamat tidak valid dilaporkan di ringkasan, bukan menggagalkan seluruh file;
+- daftar variabel yang bisa dipakai di template: `{{ email }}`, `{{ name }}`, `{{ custom.company }}`,
+  `{{ unsubscribe_url }}`;
+- catatan: status `unsubscribed` hanya bisa lewat tautan unsubscribe, tidak lewat kolom di file.
+
+Karena OpenSpout tidak punya data validation, "dropdown" diganti daftar nilai yang sah di sheet
+Petunjuk. Validasi sebenarnya tetap di server, jadi tidak ada yang bisa lolos hanya karena Excel.
+
+Alternatif tetap disediakan: tautan kecil **"atau unduh CSV"** untuk user yang pakai Google Sheets /
+Numbers dan tidak mau repot dengan XLSX.
+
+#### 5.1.4 Nilai sel yang perlu penanganan khusus
+
+| Kasus | Perlakuan |
+| --- | --- |
+| Angka bulat besar (NIK, nomor telepon) | `NumericCell` → kalau `fmod($v, 1) === 0.0`, tulis `sprintf('%.0f', $v)`; jangan lewat `(string)` float yang bisa jadi notasi ilmiah. |
+| Sel tanggal | OpenSpout mengembalikan `DateTimeImmutable`; format `Y-m-d` saat masuk `custom`. |
+| Sel formula | Dibaca nilai cache-nya, tidak dihitung. Kalau kosong (file dibuat program tanpa pernah dibuka Excel), baris dilaporkan "sel formula tanpa nilai" alih-alih diam-diam kosong. |
+| Sel kosong / `null` | Jadi string kosong, tidak masuk `custom` (biar `jsonb` tidak penuh key kosong). |
+| Teks sangat panjang | Dipotong 1000 karakter per nilai `custom`. |
+| Whitespace / NBSP | `trim()` + ganti `\u{00A0}` jadi spasi sebelum validasi email. |
+
+#### 5.1.5 Batas dan pesan error
+
+| Batas | Nilai | Kalau dilanggar |
+| --- | --- | --- |
+| Ukuran file | 10 MB | Ditolak sebelum disimpan, pesan menyebut ukuran sebenarnya. |
+| Baris | 50.000 | Impor berhenti, `failed`, pesan "pecah file menjadi beberapa bagian". |
+| Kolom | 30 | Kolom ke-31 dan seterusnya diabaikan, dicatat di laporan. |
+| Baris error dicatat | 100 | Sisanya hanya dihitung. |
+| `php.ini` | `upload_max_filesize` & `post_max_size` ≥ 12M | Kalau masih 2M, Livewire gagal sebelum validasi. Halaman impor menampilkan peringatan dari `ini_get()` + saran nilai, bukan error misterius. |
+
+Untuk 50.000 baris, `ImportContactsJob` tetap satu job (streaming, ~1–3 menit). Kalau nanti perlu lebih
+besar, jalankan beberapa job per rentang baris — struktur tabel sudah mendukung karena counter di-update
+inkremental.
 
 ### 5.2 Validator alamat bersama (refactor kecil)
 
@@ -469,7 +644,8 @@ Sidebar (`resources/views/layouts/app.blade.php`, array `$sections`) mendapat sa
 | Route | Komponen | Isi |
 | --- | --- | --- |
 | `/dashboard/contacts` | `Livewire\Contacts\Index` | Tabel kontak (search, filter status & list), tambah/edit manual via modal, aksi massal (tambah ke list, unsubscribe, hapus), tombol Import & Export CSV. |
-| `/dashboard/contacts/import` | `Livewire\Contacts\Import` | Upload → mapping kolom → proses → ringkasan. |
+| `/dashboard/contacts/import` | `Livewire\Contacts\Import` | Upload `.xlsx`/`.csv`, tombol **Unduh template** + **Unduh CSV**, pilih sheet, mapping kolom, proses, ringkasan. |
+| `GET /dashboard/contacts/import/template` | `ContactTemplateController::download` | Menghasilkan dan mengirim `mailroute-kontak-template.xlsx` ber-style (lihat 5.1.3). Bukan halaman, hanya unduhan. |
 | `/dashboard/templates` | `Livewire\Templates\Index` | Daftar template + preview ringkas, duplikat, hapus. |
 | `/dashboard/templates/{template}/edit` | `Livewire\Templates\Edit` | Form subjek + HTML/teks, sidebar variabel, preview dengan data contoh. |
 | `/dashboard/broadcasts` | `Livewire\Broadcasts\Index` | Daftar kampanye + status + progress bar. |
@@ -538,7 +714,13 @@ bukan hanya `mount()`, supaya aksi Livewire juga ikut dijaga.
 | Template disusupi `@php` / `{{ }}` Blade | Renderer sendiri, bukan Blade (lihat 5.3). |
 | Data kontak berisi HTML/JS | Escape `htmlspecialchars` untuk body HTML; preview di iframe `sandbox`. |
 | Header injection lewat subjek | Buang `\r` dan `\n` dari hasil render subjek. |
-| Import CSV besar/berbahaya | Batas 10 MB, cek ekstensi + MIME, baca streaming per chunk, tidak pernah `eval`/`unserialize`. |
+| Import CSV besar/berbahaya | Batas 10 MB, cek ekstensi + isi, baca streaming per chunk, tidak pernah `eval`/`unserialize`. |
+| XLSX sebagai zip tidak tepercaya (zip bomb, path traversal di nama entri) | Batas ukuran file + batas 50.000 baris + batas 30 kolom; OpenSpout membaca via `ZipArchive`/XMLReader, bukan ekstraksi ke disk, jadi tidak ada penulisan ke path dari isi arsip. |
+| XXE lewat `sharedStrings.xml` / `sheet1.xml` | libxml di PHP 8 (≥ 2.9) menonaktifkan external entity secara default; OpenSpout memakai XMLReader tanpa opsi yang mengaktifkannya. Tidak ada `LIBXML_NOENT` di jalur kita. |
+| Formula jahat di XLSX (`WEBSERVICE`, `HYPERLINK`, DDE) | Formula tidak dievaluasi — hanya nilai cache yang dibaca. Tidak ada `PhpSpreadsheet::calculate()`. |
+| Nilai sel berisi `=cmd|...` diimpor lalu diekspor lagi | Ekspor memakai `safeCell()`; nilai yang berawalan `=`, `+`, `-`, `@` diawali kutip. |
+| Template unduhan jadi vektor XSS | Isinya ditulis server dengan nilai statis; tidak ada input user yang masuk ke file. Header respons `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` + `X-Content-Type-Options: nosniff`. |
+| File impor tertinggal di disk | `ImportContactsJob` menghapus file di blok `finally`, dan `contact_imports` lama dibersihkan oleh `emails:prune` (file yatim > 24 jam ikut dihapus). |
 | Formula injection saat ekspor kontak | Pakai `EmailDownloadController::safeCell()` yang sudah ada. |
 | Token unsubscribe bisa ditebak | 40 karakter acak kriptografis, unique index, GET hanya konfirmasi. |
 | Enumerasi kampanye lewat URL | `broadcasts.id` UUID. |
@@ -561,15 +743,15 @@ Tidak masuk v1. Rancangan supaya tidak perlu membongkar apa pun nanti:
 | Fase | Isi | Sentuh jalur kirim? | Risiko | Estimasi |
 | --- | --- | --- | --- | --- |
 | **0. Fondasi** | Ekstrak `App\Support\Address` dari `EmailIntake::validAddress()`; tambah icon & tone status; generalisasi props `email-body`; migration kolom `emails.broadcast_id` (nullable, tanpa dipakai). | Tidak (refactor + kolom kosong) | Rendah | 0,5 hari |
-| **1. Kontak** | Migration contacts/lists, model, `Contacts\Index`, `Contacts\Import`, `ImportContactsJob`, ekspor CSV, permission. | Tidak | Rendah | 2–3 hari |
+| **1. Kontak** | `composer require openspout/openspout:^4.33`; migration contacts/lists/imports, model, `Contacts\Index`, `Contacts\Import`, `CsvContactReader`/`XlsxContactReader`, `ImportContactsJob`, **generator template XLSX ber-style + route unduh**, ekspor CSV, permission. | Tidak | Rendah | 3–4 hari |
 | **2. Template** | Model, renderer + unit test, `Templates\Index`, `Templates\Edit`, preview, sidebar variabel. | Tidak | Rendah | 2 hari |
 | **3. Broadcast inti** | Model broadcast + recipients, `DispatchBroadcastJob`, `broadcasts:tick`, `Broadcasts\Index`, `Wizard`, `Show`, counter + rekonsiliasi. | Ya, tapi hanya *memanggil* `EmailIntake` | Sedang | 3–4 hari |
 | **4. Kepatuhan & operasi** | Rute unsubscribe + halaman, header `List-Unsubscribe`, footer otomatis, setelan baru, prune kontak. | Tidak (hanya header) | Sedang | 1–2 hari |
 | **5. Pemolesan** | DemoSeeder (list + kontak + 1 broadcast selesai untuk screenshot), README, dokumen ini diperbarui, perluasan test. | Tidak | Rendah | 1–2 hari |
 
-Total kasar 10–13 hari kerja. Setiap fase berhenti di titik yang bisa dirilis: setelah fase 1 kontak
-sudah berguna sendiri (impor + ekspor), setelah fase 2 template bisa dipakai untuk compose manual
-("pakai template" di halaman Compose sebagai bonus murah), setelah fase 3 broadcast jalan.
+Total kasar 11–14 hari kerja. Setiap fase berhenti di titik yang bisa dirilis: setelah fase 1 kontak
+sudah berguna sendiri (impor XLSX + template + ekspor), setelah fase 2 template bisa dipakai untuk
+compose manual ("pakai template" di halaman Compose sebagai bonus murah), setelah fase 3 broadcast jalan.
 
 Urutan ini dipilih supaya tiga fase pertama tidak menyentuh `SendEmailJob`, `EmailRouter`, dan
 `QuotaManager` — bagian yang paling berisiko kalau diubah.
@@ -581,14 +763,24 @@ Unit:
 - `TemplateRenderer`: variabel dikenal, variabel tidak dikenal → kosong, escape HTML, escape subjek
   (`\r\n` dibuang), `{{ custom.company }}`, footer otomatis hanya saat `unsubscribe_url` tidak dipakai.
 - Parser CSV: delimiter `,` / `;` / tab, BOM, header duplikat, baris kosong.
-- Normalisasi & dedupe email (kapitalisasi, spasi).
+- Parser XLSX (`XlsxContactReader`): baca sheet pertama, pilih sheet lain, header + baris, sel kosong,
+  angka bulat besar tidak jadi notasi ilmiah, sel tanggal jadi `Y-m-d`, sel formula kosong dilaporkan.
+  Fixture dibuat saat test dengan `OpenSpout\Writer\XLSX\Writer` (tidak menyimpan binary di repo).
+- `ContactTemplateWriter`: file hasil generate bisa dibuka kembali oleh `XlsxContactReader` dengan header
+  `email,name,company,phone`, ada 3 baris contoh, sheet "Petunjuk" ada, freeze pane + autofilter terpasang
+  (cek lewat `SheetView`/XML hasil tulis).
+- Normalisasi & dedupe email (kapitalisasi, spasi, NBSP).
 
 Feature (`RefreshDatabase`, `FakeDriverFactory`):
 
 - Permission: Viewer tidak bisa membuka kontak/template/broadcast; Developer hanya baca; Editor (role
-  baru di test) bisa kelola.
-- Impor: CSV 5 baris (2 duplikat, 1 invalid) → counter `created/updated/skipped/failed` benar, kontak
-  masuk list, error tercatat.
+  baru di test) bisa kelola. `GET /dashboard/contacts/import/template` tanpa `manage_contacts` → 403.
+- Unduh template: 200, `Content-Type` xlsx, `Content-Disposition` berisi `mailroute-kontak-template.xlsx`,
+  dan file yang dikirim bisa diparse ulang.
+- Impor XLSX: file 5 baris (2 duplikat, 1 invalid, 1 baris `@contoh.test`) → counter
+  `created/updated/skipped/failed` benar, baris contoh dilewati, kontak masuk list, error tercatat.
+- Impor CSV 5 baris dengan skenario yang sama (memastikan dua reader berperilaku identik).
+- Impor `.xls` → ditolak dengan pesan "Simpan ulang sebagai .xlsx".
 - Template: simpan dengan variabel tidak dikenal → warning; preview merender data contoh.
 - Broadcast: 3 kontak (1 unsubscribed) → dispatcher membuat 2 email, yang unsubscribed `skipped`,
   isi terpersonalisasi (`"Halo Raka"`), `broadcast_id` terisi, tag `broadcast:<id>` ada.
@@ -621,6 +813,9 @@ Butuh PostgreSQL dengan schema `testing` (`CREATE SCHEMA testing;`) sesuai `phpu
 | Template diedit setelah kampanye jalan | Isi berubah / tidak konsisten | Snapshot `html/text/subject` disimpan di `broadcasts` saat launch, dan isi dirender per email saat enqueue. |
 | Dua dispatcher mengirim penerima sama | Email ganda | `FOR UPDATE SKIP LOCKED` + transisi `pending → queued` di dalam transaksi. |
 | Deliverability buruk (domain baru, volume besar) | Masuk spam | Anjuran di UI: mulai dari list kecil, atur `per_minute`, pastikan SPF/DKIM domain provider sudah benar; unsubscribe + footer wajib aktif. |
+| Nomor telepon/NIK jadi `8.123E+11` di XLSX | Data kontak rusak | Format angka bulat lewat `sprintf('%.0f')`, sheet Petunjuk menyuruh set kolom ke Text; nilai yang terlanjur rusak terlihat di ringkasan preview. |
+| File XLSX dari sistem lain tanpa cached value (formula) | Kolom kosong tanpa penjelasan | Baris dilaporkan "sel formula tanpa nilai", bukan dilewati diam-diam. |
+| `upload_max_filesize` server masih 2M | Upload 10 MB gagal sebelum validasi | Peringatan di halaman impor dari `ini_get()` + nilai yang disarankan; dokumentasi deploy diperbarui. |
 | Nama kontak berisi HTML | XSS di preview | Escape + iframe sandbox + `srcdoc` (pola `email-body`). |
 
 ## 13. Yang sengaja tidak masuk v1
@@ -639,6 +834,10 @@ Baru:
 ```
 app/Broadcasts/TemplateRenderer.php
 app/Broadcasts/RenderedEmail.php
+app/Contacts/ContactFileReader.php            (interface)
+app/Contacts/CsvContactReader.php
+app/Contacts/XlsxContactReader.php
+app/Contacts/ContactTemplateWriter.php        (generator XLSX ber-style, 5.1.3)
 app/Support/Address.php
 app/Models/Contact.php, ContactList.php, Template.php, Broadcast.php,
            BroadcastRecipient.php, ContactImport.php
@@ -648,6 +847,7 @@ app/Livewire/Contacts/Index.php, Import.php
 app/Livewire/Templates/Index.php, Edit.php
 app/Livewire/Broadcasts/Index.php, Wizard.php, Show.php
 app/Http/Controllers/UnsubscribeController.php
+app/Http/Controllers/ContactTemplateController.php
 database/migrations/2026_12_01_000001_create_broadcast_tables.php
 database/migrations/2026_12_01_000002_add_broadcast_id_to_emails.php
 database/migrations/2026_12_01_000003_grant_audience_permissions.php
@@ -655,18 +855,19 @@ resources/views/livewire/contacts/index.blade.php, import.blade.php
 resources/views/livewire/templates/index.blade.php, edit.blade.php
 resources/views/livewire/broadcasts/index.blade.php, wizard.blade.php, show.blade.php
 resources/views/unsubscribe/show.blade.php, done.blade.php
-tests/Unit/TemplateRendererTest.php, CsvParserTest.php
+tests/Unit/TemplateRendererTest.php, CsvParserTest.php, XlsxReaderTest.php, ContactTemplateWriterTest.php
 tests/Feature/ContactsTest.php, ContactImportTest.php, TemplatesTest.php, BroadcastTest.php
 ```
 
 Diubah:
 
 ```
+composer.json                                 (+ openspout/openspout:^4.33)
 app/Auth/Permission.php                       (+6 permission)
 app/Models/Setting.php                        (+4 default)
 app/Services/EmailIntake.php                  (pakai App\Support\Address)
 app/Models/Email.php                          (+ broadcast_id di $fillable, relasi broadcast())
-routes/web.php                                (+4 halaman, +2 rute publik, landing page)
+routes/web.php                                (+4 halaman, +2 rute publik, +rute unduh template, landing page)
 routes/console.php                            (+broadcasts:tick, +Schedule)
 bootstrap/app.php                             (+CSRF except untuk /u/*)
 resources/views/layouts/app.blade.php         (+grup Audience)
@@ -675,7 +876,7 @@ resources/views/components/ui/status.blade.php (+tone baru)
 resources/views/components/ui/icon.blade.php  (+5 ikon)
 resources/views/components/email-body.blade.php (props html/text)
 database/seeders/DemoSeeder.php               (+data contoh)
-README.md                                     (+bagian broadcast)
+README.md                                     (+bagian broadcast; catatan upload 12M, ekstensi PHP)
 ```
 
 ## 15. Pertanyaan yang perlu diputuskan sebelum fase 3
