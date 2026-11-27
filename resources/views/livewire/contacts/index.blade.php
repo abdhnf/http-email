@@ -60,6 +60,24 @@
         <span class="text-[13px] text-muted sm:ml-auto">{{ number_format($contacts->total()) }} of {{ number_format($total) }} {{ Str::plural('contact', $total) }}</span>
     </div>
 
+    @can('manage_contacts')
+        @if (count($selected) > 0)
+            <div class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-2.5">
+                <p class="text-[13px] font-medium text-accent">{{ count($selected) }} dipilih</p>
+                <select wire:model="bulkListId" class="field h-8 w-44 py-0 text-[13px]" aria-label="Pilih list tujuan">
+                    <option value="">Pilih list…</option>
+                    @foreach ($lists as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
+                </select>
+                <x-ui.button variant="secondary" size="sm" wire:click="bulkAddToList">Tambah ke list</x-ui.button>
+                <x-ui.button variant="secondary" size="sm" wire:click="bulkUnsubscribe" wire:confirm="Unsubscribe {{ count($selected) }} kontak terpilih?">Unsubscribe</x-ui.button>
+                <button type="button" wire:click="bulkDelete" wire:confirm="Hapus {{ count($selected) }} kontak terpilih? Tindakan ini tidak bisa dibatalkan."
+                        class="inline-flex h-8 items-center rounded-[4px] border border-line bg-surface px-3 text-[13px] font-medium text-bad hover:bg-bad-soft">Hapus</button>
+                <x-ui.button variant="ghost" size="sm" wire:click="clearSelection">Batal</x-ui.button>
+                @error('bulkListId') <span class="text-[12.5px] text-bad">{{ $message }}</span> @enderror
+            </div>
+        @endif
+    @endcan
+
     <x-ui.card :padding="false" class="relative overflow-x-auto">
         @if ($contacts->isEmpty())
             <x-ui.empty title="No contacts yet"
@@ -74,6 +92,10 @@
                 @foreach ($contacts as $c)
                     <li wire:key="m-{{ $c->id }}" class="px-4 py-3">
                         <div class="flex items-start gap-3">
+                            @can('manage_contacts')
+                                <input type="checkbox" wire:model.live="selected" value="{{ $c->id }}"
+                                       class="mt-1 size-4 shrink-0 accent-[var(--c-accent)]" aria-label="Pilih {{ $c->email }}">
+                            @endcan
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-[14px] font-medium">{{ $c->email }}</p>
                                 <p class="truncate text-[13px] text-muted">{{ $c->name ?: '—' }}</p>
@@ -101,6 +123,12 @@
             <table class="hidden w-full min-w-[760px] text-sm md:table">
                 <thead>
                     <tr class="text-left text-[12px] text-muted">
+                        @can('manage_contacts')
+                            <th class="w-10 py-3 pl-4 pr-0">
+                                <input type="checkbox" @checked($allSelected) wire:click="togglePageSelection(@js($pageIds))"
+                                       class="size-4 accent-[var(--c-accent)]" aria-label="Pilih semua kontak di halaman ini">
+                            </th>
+                        @endcan
                         <th class="px-6 py-3 font-medium">Contact</th>
                         <th class="px-3 py-3 font-medium">Status</th>
                         <th class="px-3 py-3 font-medium">Lists</th>
@@ -111,7 +139,16 @@
                 </thead>
                 <tbody>
                     @foreach ($contacts as $c)
-                        <tr wire:key="c-{{ $c->id }}" class="border-t border-line transition-colors hover:bg-surface-2/60">
+                        <tr wire:key="c-{{ $c->id }}" @class([
+                            'border-t border-line transition-colors hover:bg-surface-2/60',
+                            'bg-accent-soft/40' => in_array($c->id, $selected, true),
+                        ])>
+                            @can('manage_contacts')
+                                <td class="py-3 pl-4 pr-0">
+                                    <input type="checkbox" wire:model.live="selected" value="{{ $c->id }}"
+                                           class="size-4 accent-[var(--c-accent)]" aria-label="Pilih {{ $c->email }}">
+                                </td>
+                            @endcan
                             <td class="max-w-72 px-6 py-3">
                                 <p class="truncate font-medium">{{ $c->email }}</p>
                                 <p class="truncate text-[12px] text-muted">{{ $c->name ?: '—' }}</p>

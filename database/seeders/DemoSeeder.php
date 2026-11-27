@@ -3,11 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\ApiKey;
+use App\Models\Broadcast;
+use App\Models\BroadcastRecipient;
+use App\Models\Contact;
+use App\Models\ContactList;
 use App\Models\Email;
 use App\Models\EmailAttempt;
 use App\Models\Provider;
 use App\Models\Role;
 use App\Models\RoutingRule;
+use App\Models\Template;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +37,13 @@ class DemoSeeder extends Seeder
         mt_srand(20261106);
 
         DB::transaction(function () {
+            DB::table('broadcast_recipients')->delete();
+            DB::table('broadcasts')->delete();
+            DB::table('contact_imports')->delete();
+            DB::table('contact_list_contact')->delete();
+            DB::table('contacts')->delete();
+            DB::table('contact_lists')->delete();
+            DB::table('templates')->delete();
             DB::table('email_attempts')->delete();
             DB::table('email_attachments')->delete();
             DB::table('emails')->delete();
@@ -46,6 +58,7 @@ class DemoSeeder extends Seeder
             $this->routes($providers);
             $keys = $this->keys();
             $this->emails($providers, $keys);
+            $this->audience();
         });
     }
 
@@ -216,6 +229,165 @@ class DemoSeeder extends Seeder
                 }
             }
         }
+    }
+
+    /**
+     * Contacts, lists, templates and one finished campaign, so the audience
+     * pages have realistic data in the screenshots.
+     */
+    private function audience(): void
+    {
+        $lists = [];
+        foreach ([
+            'Newsletter' => 'Pembaca yang mendaftar lewat formulir situs.',
+            'Pelanggan VIP' => 'Pembeli dengan nilai transaksi tertinggi.',
+            'Mitra Reseller' => 'Toko dan reseller yang menerima harga khusus.',
+        ] as $name => $description) {
+            $lists[$name] = ContactList::create(['name' => $name, 'description' => $description]);
+        }
+
+        $people = [
+            ['Raka Pratama', 'Lumen Nusantara', 'Jakarta', 'pro'],
+            ['Sinta Wulandari', 'Lumen Nusantara', 'Bandung', 'pro'],
+            ['Budi Santoso', 'Studio Reka', 'Yogyakarta', 'free'],
+            ['Dewi Lestari', 'Karya Digital', 'Medan', 'pro'],
+            ['Rian Pratama', 'Karya Digital', 'Surabaya', 'free'],
+            ['Maya Anggraini', 'Toko Sinar', 'Semarang', 'free'],
+            ['Agus Setiawan', 'Toko Sinar', 'Malang', 'pro'],
+            ['Putri Handayani', 'CV Mandiri', 'Denpasar', 'free'],
+            ['Hendra Wijaya', 'CV Mandiri', 'Makassar', 'pro'],
+            ['Lina Marlina', 'Studio Reka', 'Bogor', 'free'],
+            ['Fajar Nugroho', 'Rezeki Abadi', 'Solo', 'pro'],
+            ['Indah Permata', 'Rezeki Abadi', 'Palembang', 'free'],
+        ];
+
+        foreach ($people as $index => [$name, $company, $city, $plan]) {
+            $slug = strtolower(explode(' ', $name)[0]);
+            $contact = Contact::create([
+                'email' => $slug.'@contoh.test',
+                'name' => $name,
+                'custom' => ['company' => $company, 'kota' => $city, 'plan' => $plan],
+                'source' => 'import',
+            ]);
+
+            $contact->lists()->attach([
+                $lists['Newsletter']->id => ['added_at' => now()->subDays(40 - $index)],
+                $lists[$plan === 'pro' ? 'Pelanggan VIP' : 'Mitra Reseller']->id => ['added_at' => now()->subDays(30 - $index)],
+            ]);
+        }
+
+        // Two people who left: the audience screens should show the status too.
+        $left = [
+            ['joko@contoh.test', 'Joko Susilo', 'Berhenti lewat tautan email'],
+            ['nina@contoh.test', 'Nina Kartika', 'Bounce keras'],
+        ];
+        foreach ($left as $index => [$email, $name, $reason]) {
+            $contact = Contact::create([
+                'email' => $email,
+                'name' => $name,
+                'custom' => ['company' => 'Perorangan', 'kota' => 'Jakarta', 'plan' => 'free'],
+                'source' => 'manual',
+            ]);
+            $contact->lists()->attach($lists['Newsletter']->id, ['added_at' => now()->subDays(20)]);
+            $contact->forceFill([
+                'status' => $index === 0 ? 'unsubscribed' : 'bounced',
+                'unsubscribed_at' => now()->subDays(9 - $index),
+            ])->save();
+        }
+
+        $newsletter = Template::create([
+            'name' => 'Newsletter bulanan',
+            'subject' => 'Halo {{ name }}, ini kabar Lumen bulan ini',
+            'html' => '<h1>Halo {{ name }}</h1><p>Terima kasih sudah menjadi bagian dari {{ company }}.</p>'
+                .'<p>Edisi bulan ini kami rangkum di <a href="https://lumen.test/blog">blog Lumen</a>.</p>'
+                .'<p style="font-size:12px;color:#64748b">Berhenti berlangganan: '
+                .'<a href="{{ unsubscribe_url }}">klik di sini</a>.</p>',
+            'text' => "Halo {{ name }},
+
+Terima kasih sudah menjadi bagian dari {{ company }}.
+
+Berhenti berlangganan: {{ unsubscribe_url }}",
+            'channel' => 'email',
+            'created_by' => User::where('email', 'nadia@lumen.test')->value('id'),
+        ]);
+
+        $promo = Template::create([
+            'name' => 'Promo akhir bulan',
+            'subject' => 'Diskon 30% khusus {{ plan }} sampai akhir bulan',
+            'html' => '<h1>Promo untuk {{ kota }}</h1><p>Halo {{ name }}, pakai kode <strong>AKHIRBULAN</strong> sebelum 30 November.</p>'
+                .'<p style="font-size:12px;color:#64748b"><a href="{{ unsubscribe_url }}">Berhenti berlangganan</a></p>',
+            'channel' => 'email',
+            'created_by' => User::where('email', 'nadia@lumen.test')->value('id'),
+        ]);
+
+        $recipients = Contact::where('status', '!=', 'bounced')->orderBy('id')->get();
+        $started = now()->subDays(6)->setTime(9, 15, 0);
+
+        $broadcast = Broadcast::create([
+            'name' => 'Newsletter November',
+            'status' => 'completed',
+            'channel' => 'email',
+            'template_id' => $newsletter->id,
+            'subject' => $newsletter->subject,
+            'html' => $newsletter->html,
+            'text' => $newsletter->text,
+            'contact_list_id' => $lists['Newsletter']->id,
+            'from' => 'Lumen News <digest@news.lumen.test>',
+            'window' => 300,
+            'started_at' => $started,
+            'finished_at' => $started->copy()->addMinutes(12),
+            'created_by' => User::where('email', 'nadia@lumen.test')->value('id'),
+        ]);
+
+        $rows = [];
+        foreach ($recipients as $index => $contact) {
+            $status = $contact->status === 'unsubscribed'
+                ? 'skipped'
+                : ($index % 11 === 0 ? 'failed' : 'sent');
+
+            $rows[] = [
+                'broadcast_id' => $broadcast->id,
+                'contact_id' => $contact->id,
+                'channel' => 'email',
+                'address' => $contact->email,
+                'name' => $contact->name,
+                'data' => json_encode($contact->custom ?? [], JSON_UNESCAPED_UNICODE),
+                'token' => $contact->token,
+                'status' => $status,
+                'error' => $status === 'failed' ? '550 5.1.1 mailbox unavailable' : null,
+                'queued_at' => $started,
+                'settled_at' => $started->copy()->addMinutes(1),
+                'created_at' => $started,
+                'updated_at' => $started,
+            ];
+        }
+
+        BroadcastRecipient::insert($rows);
+
+        $counts = collect($rows)->countBy('status');
+        $broadcast->forceFill([
+            'total' => count($rows),
+            'sent' => (int) ($counts['sent'] ?? 0),
+            'failed' => (int) ($counts['failed'] ?? 0),
+            'skipped' => (int) ($counts['skipped'] ?? 0),
+        ])->save();
+
+        // A second campaign still in flight, to show the running state.
+        Broadcast::create([
+            'name' => 'Promo akhir November',
+            'status' => 'running',
+            'channel' => 'email',
+            'template_id' => $promo->id,
+            'subject' => $promo->subject,
+            'html' => $promo->html,
+            'contact_list_id' => $lists['Pelanggan VIP']->id,
+            'from' => 'Lumen News <promo@news.lumen.test>',
+            'per_minute' => 60,
+            'window' => 200,
+            'started_at' => now()->subMinutes(8),
+            'total' => 0,
+            'created_by' => User::where('email', 'nadia@lumen.test')->value('id'),
+        ]);
     }
 
     private function attempt(Email $email, Provider $provider, string $status, $at, ?string $code = null, ?string $message = null): void

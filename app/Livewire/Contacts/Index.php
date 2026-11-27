@@ -42,6 +42,11 @@ class Index extends Component
 
     public string $listName = '';
 
+    /** @var list<int> contact ids ticked in the table */
+    public array $selected = [];
+
+    public ?int $bulkListId = null;
+
     public function boot(): void
     {
         $this->authorize('view_contacts');
@@ -56,6 +61,7 @@ class Index extends Component
     {
         if (in_array($name, ['search', 'status', 'list', 'range'], true)) {
             $this->resetPage();
+            $this->selected = [];
         }
     }
 
@@ -187,6 +193,71 @@ class Index extends Component
         $this->resetPage();
     }
 
+    /** @param  list<int|string>  $ids  ids of the rows currently on screen */
+    public function togglePageSelection(array $ids): void
+    {
+        $this->authorize('manage_contacts');
+
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $missing = array_diff($ids, $this->selected);
+
+        $this->selected = $missing === []
+            ? array_values(array_diff($this->selected, $ids))
+            : array_values(array_unique(array_merge($this->selected, $ids)));
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selected = [];
+        $this->bulkListId = null;
+    }
+
+    public function bulkAddToList(): void
+    {
+        $this->authorize('manage_contacts');
+        $this->validate(['bulkListId' => ['required', 'integer', 'exists:contact_lists,id']], [], ['bulkListId' => 'list']);
+
+        if ($this->selected === []) {
+            return;
+        }
+
+        $pivot = collect($this->selected)
+            ->mapWithKeys(fn ($id) => [(int) $id => ['added_at' => now()]])
+            ->all();
+
+        ContactList::findOrFail($this->bulkListId)->contacts()->syncWithoutDetaching($pivot);
+
+        $count = count($this->selected);
+        $this->dispatch('toast', message: "{$count} kontak ditambahkan ke list");
+        $this->clearSelection();
+    }
+
+    public function bulkUnsubscribe(): void
+    {
+        $this->authorize('manage_contacts');
+
+        $count = 0;
+        Contact::whereIn('id', $this->selected)
+            ->where('status', '!=', 'unsubscribed')
+            ->get()
+            ->each(function (Contact $contact) use (&$count) {
+                $contact->unsubscribe();
+                $count++;
+            });
+
+        $this->dispatch('toast', message: "{$count} kontak di-unsubscribe");
+        $this->clearSelection();
+    }
+
+    public function bulkDelete(): void
+    {
+        $this->authorize('manage_contacts');
+
+        $count = Contact::whereIn('id', $this->selected)->delete();
+        $this->dispatch('toast', message: "{$count} kontak dihapus");
+        $this->clearSelection();
+    }
+
     public function deleteList(int $id): void
     {
         $this->authorize('manage_contacts');
@@ -206,8 +277,12 @@ class Index extends Component
             ->orderByDesc('id')
             ->paginate(25);
 
+        $pageIds = $contacts->pluck('id')->map(fn ($id) => (int) $id)->all();
+
         return view('livewire.contacts.index', [
             'contacts' => $contacts,
+            'pageIds' => $pageIds,
+            'allSelected' => $pageIds !== [] && array_diff($pageIds, $this->selected) === [],
             'lists' => ContactList::withCount('contacts')->orderBy('name')->get(),
             'counts' => Contact::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
             'total' => Contact::count(),
