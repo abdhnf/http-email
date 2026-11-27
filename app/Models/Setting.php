@@ -12,6 +12,12 @@ class Setting extends Model
         'retention_days' => 30,
         'breaker_threshold' => 3,
         'breaker_cooldown_seconds' => 300,
+        // Broadcasts: how many emails may sit in the queue per campaign, the ceiling
+        // for enqueueing per minute (null = as fast as the providers allow) and the
+        // compliance line added when a template has no unsubscribe link.
+        'broadcast_window' => 300,
+        'broadcast_per_minute' => null,
+        'broadcast_footer' => null,
     ];
 
     /** Settings with their own handling (captcha_secret is stored encrypted and never sent to the browser). */

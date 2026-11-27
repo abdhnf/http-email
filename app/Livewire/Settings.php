@@ -34,6 +34,13 @@ class Settings extends Component
 
     public float $captcha_min_score = 0.5;
 
+    /** Broadcast defaults: queue window per campaign, a global per-minute ceiling, compliance line. */
+    public int $broadcast_window = 300;
+
+    public ?string $broadcast_per_minute = '';
+
+    public ?string $broadcast_footer = '';
+
     public function mount(Captcha $captcha): void
     {
         foreach (array_keys(Setting::DEFAULTS) as $key) {
@@ -88,6 +95,27 @@ class Settings extends Component
         $this->dispatch('toast', message: $enabling
             ? Captcha::MODES[$this->captcha_mode].' enabled on the sign-in page'
             : 'Sign-in captcha turned off');
+    }
+
+    public function saveBroadcast(): void
+    {
+        $data = $this->validate([
+            'broadcast_window' => ['required', 'integer', 'min:1', 'max:5000'],
+            'broadcast_per_minute' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'broadcast_footer' => ['nullable', 'string', 'max:500'],
+        ], [], [
+            'broadcast_window' => 'queue window',
+            'broadcast_per_minute' => 'per-minute limit',
+            'broadcast_footer' => 'footer line',
+        ]);
+
+        Setting::put('broadcast_window', (int) $data['broadcast_window']);
+        Setting::put('broadcast_per_minute', $data['broadcast_per_minute'] === null ? null : (int) $data['broadcast_per_minute']);
+        Setting::put('broadcast_footer', trim((string) $data['broadcast_footer']) ?: null);
+
+        $this->broadcast_per_minute = $data['broadcast_per_minute'] === null ? '' : (string) (int) $data['broadcast_per_minute'];
+
+        $this->dispatch('toast', message: 'Broadcast settings saved');
     }
 
     public function forgetCaptchaSecret(): void

@@ -44,6 +44,40 @@
         </div>
     </form>
 
+    {{-- Broadcasts --}}
+    <form wire:submit="saveBroadcast" class="mt-8 max-w-2xl space-y-4">
+        <x-ui.card>
+            <h2 class="text-[15px] font-semibold">Broadcasts</h2>
+            <p class="mt-1 text-[13px] text-muted">Broadcast memakai antrean dan kuota provider yang sama seperti email biasa. Setelan di sini hanya mengatur seberapa cepat penerima dimasukkan ke antrean.</p>
+
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="s-bc-window" class="label">Queue window per kampanye</label>
+                    <input id="s-bc-window" type="number" min="1" max="5000" wire:model="broadcast_window" class="field">
+                    <p class="mt-1.5 text-[12.5px] text-muted">Jumlah email yang boleh menunggu di antrean sekaligus.</p>
+                    @error('broadcast_window') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="s-bc-rate" class="label">Maksimal per menit <span class="font-normal text-muted">(opsional)</span></label>
+                    <input id="s-bc-rate" type="number" min="1" wire:model="broadcast_per_minute" class="field" placeholder="kosong = secepat provider">
+                    <p class="mt-1.5 text-[12.5px] text-muted">Batas global kecuali kampanye punya batas sendiri.</p>
+                    @error('broadcast_per_minute') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <label for="s-bc-footer" class="label">Baris footer kepatuhan <span class="font-normal text-muted">(opsional)</span></label>
+                <input id="s-bc-footer" wire:model="broadcast_footer" class="field" placeholder="PT Contoh Nusantara, Jl. Contoh 1, Jakarta">
+                <p class="mt-1.5 text-[12.5px] text-muted">Ditambahkan bersama tautan berhenti berlangganan kalau body template tidak memuatnya sendiri.</p>
+                @error('broadcast_footer') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+            </div>
+        </x-ui.card>
+
+        <div class="flex justify-end">
+            <x-ui.button type="submit">Save broadcast settings</x-ui.button>
+        </div>
+    </form>
+
     {{-- Sign-in captcha --}}
     <form wire:submit="saveCaptcha" class="mt-8 max-w-2xl">
         <x-ui.card>

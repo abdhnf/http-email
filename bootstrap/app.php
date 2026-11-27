@@ -26,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/dashboard/start');
         $middleware->web(append: [EnsureUserIsActive::class]);
+        // RFC 8058 one-click unsubscribe posts from a mail client without a session.
+        $middleware->validateCsrfTokens(except: ['u/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Resend-compatible error bodies for the public API.

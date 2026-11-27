@@ -1,0 +1,261 @@
+<?php
+
+namespace App\Livewire\Broadcasts;
+
+use App\Broadcasts\BroadcastLauncher;
+use App\Broadcasts\TemplateRenderer;
+use App\Models\Broadcast;
+use App\Models\Contact;
+use App\Models\ContactList;
+use App\Models\RoutingRule;
+use App\Models\Setting;
+use App\Models\Template;
+use App\Support\Address;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Throwable;
+
+#[Title('New broadcast')]
+class Wizard extends Component
+{
+    public int $step = 1;
+
+    public array $form = [
+        'name' => '',
+        'list_id' => null,
+        'template_id' => null,
+        'from' => '',
+        'reply_to' => '',
+        'subject' => '',
+        'html' => '',
+        'text' => '',
+        'route' => '',
+        'per_minute' => '',
+        'schedule_mode' => 'now',
+        'scheduled_at' => '',
+    ];
+
+    public function boot(): void
+    {
+        $this->authorize('manage_broadcasts');
+    }
+
+    public function mount(): void
+    {
+        $this->form['name'] = 'Broadcast '.now()->format('d M Y');
+        $this->form['from'] = (string) Setting::get('default_from');
+        $this->form['html'] = "<h1>Halo {{ name }}</h1>\n<p>Tulis isi kampanye di sini.</p>\n"
+            ."<p><a href=\"{{ unsubscribe_url }}\">Berhenti berlangganan</a></p>";
+    }
+
+    public function updatedFormTemplateId(mixed $value): void
+    {
+        if (! $value) {
+            return;
+        }
+
+        $template = Template::find((int) $value);
+        if (! $template) {
+            return;
+        }
+
+        $this->form['subject'] = (string) $template->subject;
+        $this->form['html'] = (string) $template->html;
+        $this->form['text'] = (string) $template->text;
+    }
+
+    public function next(): void
+    {
+        $this->validateStep($this->step);
+
+        // The audience check adds an error without throwing, so stop here too.
+        if ($this->getErrorBag()->isNotEmpty()) {
+            return;
+        }
+
+        $this->step = min(4, $this->step + 1);
+    }
+
+    public function back(): void
+    {
+        $this->step = max(1, $this->step - 1);
+    }
+
+    public function start()
+    {
+        try {
+            $this->validateAudience();
+            $this->validateContent();
+            $this->validateDelivery();
+        } catch (ValidationException $e) {
+            // Send the user back to the step that owns the failing field.
+            $field = (string) array_key_first($e->errors());
+            $this->step = match (true) {
+                str_starts_with($field, 'form.name'), str_starts_with($field, 'form.list_id') => 1,
+                in_array($field, ['form.route', 'form.per_minute', 'form.schedule_mode', 'form.scheduled_at'], true) => 3,
+                default => 2,
+            };
+
+            throw $e;
+        }
+
+        $broadcast = Broadcast::create([
+            'name' => trim($this->form['name']),
+            'status' => 'draft',
+            'channel' => 'email',
+            'template_id' => $this->form['template_id'] ?: null,
+            'subject' => trim($this->form['subject']),
+            'html' => trim($this->form['html']) !== '' ? $this->form['html'] : null,
+            'text' => trim($this->form['text']) !== '' ? $this->form['text'] : null,
+            'contact_list_id' => $this->form['list_id'] ?: null,
+            'from' => trim($this->form['from']),
+            'reply_to' => trim($this->form['reply_to']) !== '' ? [trim($this->form['reply_to'])] : null,
+            'route' => trim($this->form['route']) !== '' ? trim($this->form['route']) : null,
+            'per_minute' => $this->form['per_minute'] !== '' ? (int) $this->form['per_minute'] : null,
+            'window' => (int) Setting::get('broadcast_window') ?: 300,
+            'scheduled_at' => $this->scheduledAt(),
+            'created_by' => auth()->id(),
+        ]);
+
+        app(BroadcastLauncher::class)->start($broadcast);
+
+        session()->flash('toast', $broadcast->status === 'scheduled'
+            ? "Broadcast dijadwalkan untuk {$broadcast->scheduled_at->format('d M Y H:i')}"
+            : 'Broadcast dimulai');
+
+        return $this->redirectRoute('broadcasts.show', $broadcast, navigate: true);
+    }
+
+    public function render()
+    {
+        $audience = $this->audienceCount();
+        $preview = $this->preview();
+
+        return view('livewire.broadcasts.wizard', [
+            'lists' => ContactList::withCount(['contacts' => fn ($q) => $q->where('status', 'subscribed')])
+                ->orderBy('name')
+                ->get(),
+            'templates' => Template::orderBy('name')->get(),
+            'routes' => RoutingRule::where('is_active', true)->orderBy('priority')->get(),
+            'audience' => $audience,
+            'preview' => $preview,
+        ]);
+    }
+
+    /** How many contacts this audience currently reaches. */
+    private function audienceCount(): int
+    {
+        return $this->audienceQuery()->count();
+    }
+
+    private function audienceQuery(): Builder
+    {
+        return Contact::query()
+            ->subscribed()
+            ->when($this->form['list_id'], fn (Builder $q) => $q->whereHas(
+                'lists',
+                fn ($q) => $q->where('contact_lists.id', (int) $this->form['list_id'])
+            ));
+    }
+
+    private function preview(): ?\App\Broadcasts\RenderedEmail
+    {
+        $subject = trim($this->form['subject']);
+        $html = trim($this->form['html']);
+        $text = trim($this->form['text']);
+
+        if ($subject === '' && $html === '' && $text === '') {
+            return null;
+        }
+
+        return app(TemplateRenderer::class)->render(
+            $subject !== '' ? $subject : '(belum ada subjek)',
+            $html !== '' ? $html : null,
+            $text !== '' ? $text : null,
+            TemplateRenderer::sampleVariables()
+        );
+    }
+
+    private function validateStep(int $step): void
+    {
+        match ($step) {
+            1 => $this->validateAudience(),
+            2 => $this->validateContent(),
+            3 => $this->validateDelivery(),
+            default => null,
+        };
+    }
+
+    private function validateAudience(): void
+    {
+        $this->validate([
+            'form.name' => ['required', 'string', 'max:120'],
+            'form.list_id' => ['nullable', 'integer', 'exists:contact_lists,id'],
+        ], [], ['form.name' => 'nama broadcast', 'form.list_id' => 'list']);
+
+        if ($this->audienceCount() === 0) {
+            $this->addError('form.list_id', 'Belum ada kontak berlangganan di audiens ini. Impor atau tambah kontak dulu.');
+        }
+    }
+
+    private function validateContent(): void
+    {
+        $this->validate([
+            'form.from' => ['required', 'string', 'max:320', function ($attribute, $value, $fail) {
+                if (! Address::isValid((string) $value)) {
+                    $fail('Alamat pengirim tidak valid.');
+                }
+            }],
+            'form.reply_to' => ['nullable', 'string', 'max:320', function ($attribute, $value, $fail) {
+                if ($value !== '' && ! Address::isValid((string) $value)) {
+                    $fail('Alamat reply-to tidak valid.');
+                }
+            }],
+            'form.subject' => ['required', 'string', 'max:998'],
+            'form.html' => ['nullable', 'string', 'required_without:form.text'],
+            'form.text' => ['nullable', 'string', 'required_without:form.html'],
+            'form.template_id' => ['nullable', 'integer', 'exists:templates,id'],
+        ], [
+            'form.html.required_without' => 'Isi body HTML atau versi teks, minimal salah satu.',
+            'form.text.required_without' => 'Isi body HTML atau versi teks, minimal salah satu.',
+        ], [
+            'form.from' => 'pengirim', 'form.subject' => 'subjek', 'form.html' => 'body HTML',
+            'form.text' => 'versi teks', 'form.template_id' => 'template',
+        ]);
+    }
+
+    private function validateDelivery(): void
+    {
+        $this->validate([
+            'form.route' => ['nullable', 'string', Rule::exists('routing_rules', 'name')->where('is_active', true)],
+            'form.per_minute' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'form.schedule_mode' => ['required', Rule::in(['now', 'later'])],
+            'form.scheduled_at' => ['nullable', 'required_if:form.schedule_mode,later', 'string'],
+        ], [
+            'form.scheduled_at.required_if' => 'Isi tanggal dan jam kirim, atau pilih "kirim sekarang".',
+        ], ['form.route' => 'rute', 'form.per_minute' => 'batas per menit', 'form.scheduled_at' => 'jadwal']);
+
+        if ($this->form['schedule_mode'] === 'later' && $this->scheduledAt() === null) {
+            $this->addError('form.scheduled_at', 'Format jadwal tidak dikenali. Pakai mis. 2026-12-01 09:00.');
+        }
+    }
+
+    private function scheduledAt(): ?CarbonImmutable
+    {
+        if ($this->form['schedule_mode'] !== 'later' || trim((string) $this->form['scheduled_at']) === '') {
+            return null;
+        }
+
+        try {
+            $at = CarbonImmutable::parse((string) $this->form['scheduled_at']);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $at->isFuture() ? $at : null;
+    }
+}
