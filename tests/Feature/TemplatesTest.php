@@ -154,4 +154,19 @@ class TemplatesTest extends TestCase
         Livewire::test(Edit::class, ['template' => $template])
             ->assertViewHas('customKeys', fn (array $keys) => in_array('kota', $keys, true));
     }
+
+    public function test_template_pages_never_leak_php_source(): void
+    {
+        $this->actingAs($this->owner());
+        $template = $this->template();
+
+        foreach (['/dashboard/templates', "/dashboard/templates/{$template->id}/edit"] as $url) {
+            $body = $this->get($url)->assertOk()->getContent();
+
+            $this->assertStringNotContainsString('<?php', $body, "PHP source leaked on {$url}");
+            $this->assertStringNotContainsString('e(variables)', $body, "Blade escape leaked on {$url}");
+        }
+
+        $this->get('/dashboard/templates')->assertSee('Subject and body with placeholders', false);
+    }
 }

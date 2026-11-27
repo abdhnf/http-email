@@ -53,6 +53,16 @@ class Contact extends Model
         return $bare !== '' ? $bare : strtolower(trim($value));
     }
 
+    /** One slug rule for custom field names, shared by the contact form and the importer. */
+    public static function customKey(string $key): string
+    {
+        $key = strtolower(trim($key));
+        $key = str_replace(['*', '(', ')', '/', '\\'], '', $key);
+        $key = preg_replace('/[^a-z0-9_]+/', '_', $key) ?? $key;
+
+        return trim($key, '_');
+    }
+
     public function lists(): BelongsToMany
     {
         return $this->belongsToMany(ContactList::class, 'contact_list_contact')->withPivot('added_at');
