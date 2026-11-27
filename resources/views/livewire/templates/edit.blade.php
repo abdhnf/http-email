@@ -42,7 +42,7 @@
                             <span class="mb-1.5 text-[12px] text-subtle">klik variabel di kanan untuk menyisipkan</span>
                         </div>
                         <input id="tpl-subject" wire:model.live.debounce.500ms="subject" class="field"
-                               x-on:focus="$wire.setTarget('subject')" placeholder="Halo @{{ name }}, ada kabar baru" autocomplete="off">
+                               x-on:focus="$wire.setTarget('subject')" placeholder="Halo &#123;&#123; name &#125;&#125;, ada kabar baru" autocomplete="off">
                         @error('subject') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -73,7 +73,7 @@
                         <label for="tpl-html" class="label">HTML</label>
                         <textarea id="tpl-html" wire:model.live.debounce.500ms="html" rows="16" spellcheck="false"
                                   x-on:focus="$wire.setTarget('html')"
-                                  class="field font-mono text-[12.5px] leading-relaxed" placeholder="<h1>Halo @{{ name }}</h1>"></textarea>
+                                  class="field font-mono text-[12.5px] leading-relaxed" placeholder="<h1>Halo &#123;&#123; name &#125;&#125;</h1>"></textarea>
                         @error('html') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
 
@@ -82,7 +82,7 @@
                             <label for="tpl-text" class="label">Versi teks <span class="font-normal text-muted">(opsional, memperbaiki deliverability)</span></label>
                             <textarea id="tpl-text" wire:model.live.debounce.500ms="text" rows="6"
                                       x-on:focus="$wire.setTarget('text')"
-                                      class="field text-[13.5px] leading-relaxed" placeholder="Halo @{{ name }}, ..."></textarea>
+                                      class="field text-[13.5px] leading-relaxed" placeholder="Halo &#123;&#123; name &#125;&#125;, ..."></textarea>
                             @error('text') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                         </div>
                     @endif

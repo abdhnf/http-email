@@ -2,6 +2,7 @@
 
 namespace App\Contacts;
 
+use App\Models\Contact;
 use DateTimeInterface;
 use InvalidArgumentException;
 
@@ -104,11 +105,7 @@ abstract class ContactFileReader
     /** Header cells become lowercase keys: "Company Name *" -> "company_name". */
     public static function headerKey(string $header): string
     {
-        $key = strtolower(trim($header));
-        $key = str_replace(['*', '(', ')', '/', '\\'], '', $key);
-        $key = preg_replace('/[^a-z0-9_]+/', '_', $key) ?? $key;
-
-        return trim($key, '_') ?: 'column';
+        return Contact::customKey($header) ?: 'column';
     }
 
     /** Every cell as a string; dates as Y-m-d, integral floats without scientific notation. */

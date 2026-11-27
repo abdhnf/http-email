@@ -1,6 +1,6 @@
 <div>
     <x-ui.page-header eyebrow="Audience" title="Templates"
-        description="Subject and body with @{{ variables }} that get filled in per contact when a broadcast is sent.">
+        description="Subject and body with placeholders that get filled in per contact when a broadcast is sent.">
         <x-slot:actions>
             @can('manage_templates')
                 <x-ui.button :href="route('templates.create')"><x-ui.icon name="plus" class="size-4" /> New template</x-ui.button>

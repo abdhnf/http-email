@@ -59,7 +59,7 @@
                 <x-ui.card>
                     <p class="text-[14px] font-semibold">Yang perlu diketahui</p>
                     <ul class="mt-2 space-y-2 text-[13px] leading-relaxed text-muted">
-                        <li>Kolom <span class="font-mono text-ink">email</span> wajib; nama kolom lain otomatis menjadi variabel <span class="font-mono">@{{ nama_kolom }}</span>.</li>
+                        <li>Kolom <span class="font-mono text-ink">email</span> wajib; nama kolom lain otomatis menjadi variabel <span class="font-mono">&#123;&#123; nama_kolom &#125;&#125;</span>.</li>
                         <li>Alamat yang sudah ada dilewati, atau diperbarui kalau opsi perbarui dicentang.</li>
                         <li>Kontak yang berhenti berlangganan tidak akan ikut berlangganan lagi karena impor.</li>
                         <li>Baris contoh beralamat <span class="font-mono">@contoh.test</span> dilewati otomatis.</li>
@@ -162,7 +162,7 @@
                                     <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11.5px] text-muted">{{ $key }}</span>
                                 @endforeach
                             </div>
-                            <p class="mt-2 text-[12px] text-muted">Dipanggil di template sebagai <span class="font-mono">@{{ key }}</span> atau <span class="font-mono">@{{ custom.key }}</span>.</p>
+                            <p class="mt-2 text-[12px] text-muted">Dipanggil di template sebagai <span class="font-mono">&#123;&#123; key &#125;&#125;</span> atau <span class="font-mono">&#123;&#123; custom.key &#125;&#125;</span>.</p>
                         </div>
                     @endif
                 </x-ui.card>

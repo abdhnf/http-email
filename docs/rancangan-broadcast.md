@@ -668,7 +668,7 @@ Sidebar (`resources/views/layouts/app.blade.php`, array `$sections`) mendapat sa
 
 | Route | Komponen | Isi |
 | --- | --- | --- |
-| `/dashboard/contacts` | `Livewire\Contacts\Index` | Tabel kontak (search, filter status & list), tambah/edit manual via modal, aksi massal (tambah ke list, unsubscribe, hapus), tombol Import & Export CSV. |
+| `/dashboard/contacts` | `Livewire\Contacts\Index` | Tabel kontak dengan filter seperti halaman Emails (cari, list, rentang waktu), dialog kontak (email, nama, list, repeater kolom kustom), dialog **Lists** untuk membuat/melihat/menghapus grup, toggle unsubscribe, Import & Export CSV. |
 | `/dashboard/contacts/import` | `Livewire\Contacts\Import` | Upload `.xlsx`/`.csv`, tombol **Unduh template** + **Unduh CSV**, pilih sheet, mapping kolom, proses, ringkasan. |
 | `GET /dashboard/contacts/import/template` | `ContactDownloadController::templateXlsx` | Menghasilkan dan mengirim `mailroute-kontak-template.xlsx` ber-style (lihat 5.1.3). Bukan halaman, hanya unduhan. |
 | `/dashboard/templates` | `Livewire\Templates\Index` | Daftar template + preview ringkas, duplikat, hapus. |

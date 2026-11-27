@@ -46,7 +46,8 @@ class ContactsTest extends TestCase
         $this->assertSame(40, strlen($contact->token));
 
         Livewire::test(Index::class)
-            ->set('showListForm', true)
+            ->call('openLists')
+            ->assertSet('showLists', true)
             ->set('listName', 'Newsletter')
             ->call('createList')
             ->assertHasNoErrors();
@@ -123,5 +124,90 @@ class ContactsTest extends TestCase
         $this->get('/dashboard/contacts')
             ->assertOk()
             ->assertSee('No contacts yet');
+    }
+
+    public function test_custom_fields_are_edited_from_the_contact_dialog(): void
+    {
+        $this->actingAs($this->owner());
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->assertSee('Kolom kustom')
+            ->set('form.email', 'raka@example.com')
+            ->set('form.name', 'Raka')
+            ->set('customRows', [
+                ['key' => 'Kota Asal', 'value' => 'Bandung'],
+                ['key' => 'voucher', 'value' => 'PROMO100K'],
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $contact = Contact::firstOrFail();
+        // Keys are slugged the same way the importer slugs spreadsheet headers.
+        // jsonb reorders keys, so compare by key instead of by position.
+        $this->assertCount(2, $contact->custom);
+        $this->assertSame('Bandung', $contact->custom['kota_asal']);
+        $this->assertSame('PROMO100K', $contact->custom['voucher']);
+
+        Livewire::test(Index::class)
+            ->call('edit', $contact->id)
+            ->assertSet('customRows', fn (array $rows) => collect($rows)
+                ->mapWithKeys(fn ($row) => [$row['key'] => $row['value']])
+                ->all() == ['kota_asal' => 'Bandung', 'voucher' => 'PROMO100K'])
+            // The saved map is whatever the rows say: dropping a row drops the field.
+            ->set('customRows', [['key' => 'kota_asal', 'value' => 'Bandung']])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame(['kota_asal' => 'Bandung'], $contact->fresh()->custom);
+    }
+
+    public function test_a_custom_field_cannot_shadow_a_built_in_column(): void
+    {
+        $this->actingAs($this->owner());
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->set('form.email', 'raka@example.com')
+            ->set('customRows', [['key' => 'name', 'value' => 'shadow']])
+            ->call('save')
+            ->assertHasErrors(['customRows.0.key']);
+
+        $this->assertSame(0, Contact::count());
+    }
+
+    public function test_contacts_can_be_filtered_by_the_date_they_were_added(): void
+    {
+        $this->actingAs($this->owner());
+        Contact::create(['email' => 'baru@example.com']);
+        $lama = Contact::create(['email' => 'lama@example.com']);
+        $lama->forceFill(['created_at' => now()->subDays(10)])->save();
+
+        Livewire::test(Index::class)
+            ->set('range', '7d')
+            ->assertSee('baru@example.com')
+            ->assertDontSee('lama@example.com');
+
+        Livewire::test(Index::class)
+            ->set('range', '30d')
+            ->assertSee('baru@example.com')
+            ->assertSee('lama@example.com');
+    }
+
+    public function test_the_lists_dialog_opens_and_filters_by_a_list(): void
+    {
+        $this->actingAs($this->owner());
+        $list = ContactList::create(['name' => 'Newsletter']);
+        Contact::create(['email' => 'raka@example.com'])->lists()->attach($list->id, ['added_at' => now()]);
+        Contact::create(['email' => 'budi@example.com']);
+
+        Livewire::test(Index::class)
+            ->call('openLists')
+            ->assertSee('Newsletter')
+            ->call('showListContacts', $list->id)
+            ->assertSet('showLists', false)
+            ->assertSet('list', (string) $list->id)
+            ->assertSee('raka@example.com')
+            ->assertDontSee('budi@example.com');
     }
 }
