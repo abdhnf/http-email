@@ -41,6 +41,9 @@ class Settings extends Component
 
     public ?string $broadcast_footer = '';
 
+    /** Delete unsubscribed contacts older than this many days; empty keeps them forever. */
+    public ?int $contact_retention_days = null;
+
     public function mount(Captcha $captcha): void
     {
         foreach (array_keys(Setting::DEFAULTS) as $key) {
@@ -103,15 +106,18 @@ class Settings extends Component
             'broadcast_window' => ['required', 'integer', 'min:1', 'max:5000'],
             'broadcast_per_minute' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'broadcast_footer' => ['nullable', 'string', 'max:500'],
+            'contact_retention_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
         ], [], [
             'broadcast_window' => 'queue window',
             'broadcast_per_minute' => 'per-minute limit',
             'broadcast_footer' => 'footer line',
+            'contact_retention_days' => 'contact retention',
         ]);
 
         Setting::put('broadcast_window', (int) $data['broadcast_window']);
         Setting::put('broadcast_per_minute', $data['broadcast_per_minute'] === null ? null : (int) $data['broadcast_per_minute']);
         Setting::put('broadcast_footer', trim((string) $data['broadcast_footer']) ?: null);
+        Setting::put('contact_retention_days', $data['contact_retention_days'] === null ? null : (int) $data['contact_retention_days']);
 
         $this->broadcast_per_minute = $data['broadcast_per_minute'] === null ? '' : (string) (int) $data['broadcast_per_minute'];
 

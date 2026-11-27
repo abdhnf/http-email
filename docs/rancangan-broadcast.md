@@ -1,6 +1,6 @@
 # Rancangan: Kontak, Template, dan Broadcast
 
-Status: fase 0–4 **sudah jalan** (28 Nov 2026), tinggal fase 5 (pemolesan)
+Status: fase 0–5 **sudah jalan** (28 Nov 2026)
 Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4)
 
 | Yang sudah ada | Di mana |
@@ -18,7 +18,7 @@ Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4)
 | Dispatcher bertahap | `app/Jobs/DispatchBroadcastJob.php`, `php artisan broadcasts:tick` |
 | Unsubscribe publik | `app/Http/Controllers/UnsubscribeController.php`, `resources/views/unsubscribe/*` |
 | Halaman broadcast | `app/Livewire/Broadcasts/{Index,Wizard,Show}.php` |
-| Tes | `tests/Unit/{AddressTest,ContactSpreadsheetTest,TemplateRendererTest}.php`, `tests/Feature/{ContactsTest,ContactImportTest,TemplatesTest,BroadcastTest,UnsubscribeTest}.php` |
+| Tes | `tests/Unit/{AddressTest,ContactSpreadsheetTest,TemplateRendererTest}.php`, `tests/Feature/{ContactsTest,ContactImportTest,TemplatesTest,BroadcastTest,UnsubscribeTest,ContactsBulkTest,DemoSeederTest}.php` |
 
 Deploy dev: `http://172.30.30.229:8090` (`mailroute-app.service`, worker: `mailroute-worker.service`).
 
@@ -674,7 +674,7 @@ Sidebar (`resources/views/layouts/app.blade.php`, array `$sections`) mendapat sa
 
 | Route | Komponen | Isi |
 | --- | --- | --- |
-| `/dashboard/contacts` | `Livewire\Contacts\Index` | Tabel kontak dengan filter seperti halaman Emails (cari, list, rentang waktu), dialog kontak (email, nama, list, repeater kolom kustom), dialog **Lists** untuk membuat/melihat/menghapus grup, toggle unsubscribe, Import & Export CSV. |
+| `/dashboard/contacts` | `Livewire\Contacts\Index` | Tabel kontak dengan filter seperti halaman Emails (cari, list, rentang waktu), dialog kontak (email, nama, list, repeater kolom kustom), dialog **Lists** untuk membuat/melihat/menghapus grup, aksi massal (tambah ke list, unsubscribe, hapus), toggle unsubscribe, Import & Export CSV. |
 | `/dashboard/contacts/import` | `Livewire\Contacts\Import` | Upload `.xlsx`/`.csv`, tombol **Unduh template** + **Unduh CSV**, pilih sheet, mapping kolom, proses, ringkasan. |
 | `GET /dashboard/contacts/import/template` | `ContactDownloadController::templateXlsx` | Menghasilkan dan mengirim `mailroute-kontak-template.xlsx` ber-style (lihat 5.1.3). Bukan halaman, hanya unduhan. |
 | `/dashboard/templates` | `Livewire\Templates\Index` | Daftar template + preview ringkas, duplikat, hapus. |
@@ -782,7 +782,7 @@ Tidak masuk v1. Rancangan supaya tidak perlu membongkar apa pun nanti:
 | **2. Template** ✅ selesai | Model + cache variabel, renderer (escape HTML, subjek bebas CRLF, `custom.key`), `Templates\Index`, `Templates\Edit` dengan click-to-insert, preview iframe, deteksi variabel tak dikenal, permission + tes. | Tidak | Rendah | 2 hari |
 | **3. Broadcast inti** ✅ selesai | Model + snapshot audiens (`BroadcastLauncher`), `DispatchBroadcastJob` (klaim `FOR UPDATE SKIP LOCKED`, render, footer, header `List-Unsubscribe`), `broadcasts:tick`, `Broadcasts\Index`, `Wizard` 4 langkah, `Show` (progress, pause/resume/cancel, tabel penerima). | Ya, tapi hanya *memanggil* `EmailIntake` | Sedang | 3–4 hari |
 | **4. Kepatuhan & operasi** ✅ selesai | Rute `/u/{token}` (GET konfirmasi, POST aksi, CSRF dikecualikan untuk one-click), header `List-Unsubscribe`, footer otomatis, setelan Broadcast di halaman Settings, `broadcasts:tick` di scheduler. Prune kontak belum. | Tidak (hanya header) | Sedang | 1–2 hari |
-| **5. Pemolesan** | DemoSeeder (list + kontak + 1 broadcast selesai untuk screenshot), README, dokumen ini diperbarui, perluasan test. | Tidak | Rendah | 1–2 hari |
+| **5. Pemolesan** ✅ selesai | Aksi massal kontak (pilih per baris/halaman, tambah ke list, unsubscribe, hapus), `emails:prune` diperluas (kampanye selesai, laporan impor, file impor yatim, kontak unsubscribe sesuai `contact_retention_days`), DemoSeeder audiens + 2 kampanye, README & dokumen ini, tes tambahan. | Tidak | Rendah | 1–2 hari |
 
 Total kasar 11–14 hari kerja. Setiap fase berhenti di titik yang bisa dirilis: setelah fase 1 kontak
 sudah berguna sendiri (impor XLSX + template + ekspor), setelah fase 2 template bisa dipakai untuk
@@ -853,7 +853,20 @@ Butuh PostgreSQL dengan schema `testing` (`CREATE SCHEMA testing;`) sesuai `phpu
 | `upload_max_filesize` server masih 2M | Upload 10 MB gagal sebelum validasi | Peringatan di halaman impor dari `ini_get()` + nilai yang disarankan; dokumentasi deploy diperbarui. |
 | Nama kontak berisi HTML | XSS di preview | Escape + iframe sandbox + `srcdoc` (pola `email-body`). |
 
-## 13. Yang sengaja tidak masuk v1
+## 13. Pemeliharaan data
+
+`emails:prune` (harian 03:00 lewat scheduler) sekarang menangani:
+
+| Data | Aturan |
+| --- | --- |
+| Emails + attempt + lampiran | Lebih tua dari `retention_days`, kecuali status `queued`/`sending`/`scheduled`. |
+| Kampanye | Status `completed`/`canceled` dengan `finished_at` lebih tua dari `retention_days` (penerima ikut terhapus lewat cascade). |
+| Laporan impor + file | Lebih tua dari `retention_days`; file impor yatim tanpa baris laporan dihapus setelah 24 jam. |
+| Kontak | Hanya yang `unsubscribed` **dan** lebih tua dari `contact_retention_days`, kalau setelan itu diisi. |
+
+Kontak berlangganan tidak pernah dihapus oleh prune, dan email yang masih di antrean tidak pernah dihapus.
+
+## 14. Yang sengaja tidak masuk v1
 
 - Tracking open/click (pixel dan link wrapping) — mailroute adalah router, bukan marketing platform;
   menambahkannya berarti mengubah isi email user dan menyimpan event tambahan.
@@ -862,7 +875,7 @@ Butuh PostgreSQL dengan schema `testing` (`CREATE SCHEMA testing;`) sesuai `phpu
 - Rich text editor untuk template.
 - Multi-kanal (SMS/WhatsApp) — hanya bentuk skemanya yang disiapkan.
 
-## 14. Daftar file
+## 15. Daftar file
 
 Baru:
 
@@ -914,7 +927,7 @@ database/seeders/DemoSeeder.php               (+data contoh)
 README.md                                     (+bagian broadcast; catatan upload 12M, ekstensi PHP)
 ```
 
-## 15. Pertanyaan yang perlu diputuskan sebelum fase 3
+## 16. Pertanyaan yang perlu diputuskan sebelum fase 3
 
 1. Apakah satu kontak boleh berada di banyak list? (Rancangan ini: ya, pivot many-to-many.)
 2. Apakah broadcast boleh memakai template yang sedang diedit orang lain? (Rancangan ini: ya, snapshot

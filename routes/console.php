@@ -2,6 +2,8 @@
 
 use App\Jobs\DispatchBroadcastJob;
 use App\Models\Broadcast;
+use App\Models\Contact;
+use App\Models\ContactImport;
 use App\Models\Email;
 use App\Models\Role;
 use App\Models\Setting;
@@ -15,7 +17,7 @@ use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
 Artisan::command('emails:prune', function (QuotaManager $quota) {
-    $days = (int) Setting::get('retention_days');
+    $days = max(1, (int) Setting::get('retention_days'));
     $cutoff = now()->subDays($days);
     $deleted = 0;
 
@@ -29,9 +31,44 @@ Artisan::command('emails:prune', function (QuotaManager $quota) {
             $deleted += Email::whereIn('id', $emails->pluck('id'))->delete();
         });
 
+    // Finished campaigns go with the email history; running ones never do.
+    $broadcasts = Broadcast::whereIn('status', ['completed', 'canceled'])
+        ->where('finished_at', '<', $cutoff)
+        ->delete();
+
+    // Import reports older than the window, plus uploads nobody finished.
+    $imports = 0;
+    foreach (ContactImport::where('created_at', '<', $cutoff)->get() as $import) {
+        Storage::disk('local')->delete($import->filename);
+        $import->delete();
+        $imports++;
+    }
+
+    $orphans = 0;
+    foreach (Storage::disk('local')->files('imports') as $file) {
+        if (Storage::disk('local')->lastModified($file) >= now()->subDay()->timestamp) {
+            continue;
+        }
+        if (ContactImport::where('filename', $file)->exists()) {
+            continue;
+        }
+        Storage::disk('local')->delete($file);
+        $orphans++;
+    }
+
+    // Optional: forget people who unsubscribed long ago. Subscribed contacts are never touched.
+    $contactDays = Setting::get('contact_retention_days');
+    $contacts = $contactDays === null || (int) $contactDays < 1
+        ? 0
+        : Contact::where('status', 'unsubscribed')
+            ->where('unsubscribed_at', '<', now()->subDays((int) $contactDays))
+            ->delete();
+
     $quota->prune();
-    $this->info("Deleted {$deleted} emails older than {$days} days.");
-})->purpose('Delete emails, attempts and attachments past the retention period');
+
+    $this->info("Deleted {$deleted} emails, {$broadcasts} broadcast(s), {$imports} import report(s), "
+        ."{$orphans} orphan import file(s) and {$contacts} unsubscribed contact(s).");
+})->purpose('Delete emails, campaigns, import reports and old unsubscribed contacts past their retention');
 
 Artisan::command('app:create-admin {email?} {--name=Admin}', function () {
     $email = $this->argument('email') ?? text('Email', required: true);

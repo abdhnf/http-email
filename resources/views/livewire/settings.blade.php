@@ -65,6 +65,13 @@
                 </div>
             </div>
 
+            <div class="mt-4 sm:w-1/2">
+                <label for="s-bc-contacts" class="label">Hapus kontak unsubscribe setelah (hari)</label>
+                <input id="s-bc-contacts" type="number" min="1" max="3650" wire:model="contact_retention_days" class="field" placeholder="kosong = simpan selamanya">
+                <p class="mt-1.5 text-[12.5px] text-muted">Dijalankan oleh <code class="font-mono">emails:prune</code> setiap hari. Kontak berstatus berlangganan tidak pernah dihapus.</p>
+                @error('contact_retention_days') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+            </div>
+
             <div class="mt-4">
                 <label for="s-bc-footer" class="label">Baris footer kepatuhan <span class="font-normal text-muted">(opsional)</span></label>
                 <input id="s-bc-footer" wire:model="broadcast_footer" class="field" placeholder="PT Contoh Nusantara, Jl. Contoh 1, Jakarta">
