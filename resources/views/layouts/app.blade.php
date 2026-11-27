@@ -20,6 +20,7 @@
             ],
             'Audience' => [
                 ['contacts', 'Contacts', 'contact-card', 'view_contacts'],
+                ['templates', 'Templates', 'template', 'view_templates'],
             ],
             'Administration' => [
                 ['users', 'Users', 'users', 'manage_users'],

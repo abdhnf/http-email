@@ -1,6 +1,6 @@
 # Rancangan: Kontak, Template, dan Broadcast
 
-Status: fase 0 dan fase 1 **sudah jalan** (27 Nov 2026), fase 2–5 masih rancangan
+Status: fase 0, 1 dan 2 **sudah jalan** (27 Nov 2026), fase 3–5 masih rancangan
 Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4)
 
 | Yang sudah ada | Di mana |
@@ -12,7 +12,9 @@ Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4)
 | Impor background | `app/Jobs/ImportContactsJob.php` |
 | Halaman kontak + impor | `app/Livewire/Contacts/{Index,Import}.php` |
 | Unduhan template/ekspor/laporan | `app/Http/Controllers/ContactDownloadController.php` |
-| Tes | `tests/Unit/{AddressTest,ContactSpreadsheetTest}.php`, `tests/Feature/{ContactsTest,ContactImportTest}.php` |
+| Renderer variabel (bukan Blade) | `app/Broadcasts/TemplateRenderer.php` + `RenderedEmail` |
+| Template + editor + preview | `app/Models/Template.php`, `app/Livewire/Templates/{Index,Edit}.php` |
+| Tes | `tests/Unit/{AddressTest,ContactSpreadsheetTest,TemplateRendererTest}.php`, `tests/Feature/{ContactsTest,ContactImportTest,TemplatesTest}.php` |
 
 Deploy dev: `http://172.30.30.229:8090` (`mailroute-app.service`, worker: `mailroute-worker.service`).
 
@@ -457,6 +459,10 @@ perubahan perilaku — kandidat pertama di fase 0.
 
 ### 5.3 Template dan variabel
 
+> Sudah diimplementasikan: `app/Broadcasts/TemplateRenderer.php`, `RenderedEmail`, dan editor di
+> `/dashboard/templates`. Editor mengisi preview dengan data contoh (Raka Pratama / Lumen Nusantara), dan
+> variabel kustom yang benar-benar ada di tabel kontak ditawarkan sebagai tombol sisip.
+
 Sintaks: `{{ nama }}`, boleh ada spasi. Key yang dikenal:
 
 | Variabel | Sumber |
@@ -710,9 +716,9 @@ Di `app/Auth/Permission.php`:
 | `view_broadcasts` | View broadcasts | Audience |
 | `manage_broadcasts` | Create, pause, cancel broadcasts | Audience |
 
-Fase 1 baru menambahkan dua permission (`view_contacts`, `manage_contacts`); empat sisanya
-(`view_templates`, `manage_templates`, `view_broadcasts`, `manage_broadcasts`) menyusul di fase 2–3 supaya
-halaman Roles tidak menampilkan izin untuk fitur yang belum ada.
+Sampai fase 2 sudah ada empat permission (`view_contacts`, `manage_contacts`, `view_templates`,
+`manage_templates`); dua sisanya (`view_broadcasts`, `manage_broadcasts`) menyusul di fase 3 supaya halaman
+Roles tidak menampilkan izin untuk fitur yang belum ada.
 
 Konsekuensi yang harus ditangani: role non-owner yang sudah ada **tidak otomatis** mendapat permission
 baru. Tambahkan migration data kecil:
@@ -767,7 +773,7 @@ Tidak masuk v1. Rancangan supaya tidak perlu membongkar apa pun nanti:
 | --- | --- | --- | --- | --- |
 | **0. Fondasi** ✅ selesai | Ekstrak `App\Support\Address` dari `EmailIntake::validAddress()`; tambah icon & tone status; generalisasi props `email-body`; migration kolom `emails.broadcast_id` (nullable, tanpa FK; constraint menyusul di fase 3). | Tidak (refactor + kolom kosong) | Rendah | 0,5 hari |
 | **1. Kontak** ✅ selesai | `openspout/openspout:^4.33`; migration contacts/lists/imports, model, `Contacts\Index`, `Contacts\Import`, `CsvContactReader`/`XlsxContactReader`, `ImportContactsJob`, **generator template XLSX ber-style + route unduh**, ekspor CSV, permission, tes. | Tidak | Rendah | 3–4 hari |
-| **2. Template** | Model, renderer + unit test, `Templates\Index`, `Templates\Edit`, preview, sidebar variabel. | Tidak | Rendah | 2 hari |
+| **2. Template** ✅ selesai | Model + cache variabel, renderer (escape HTML, subjek bebas CRLF, `custom.key`), `Templates\Index`, `Templates\Edit` dengan click-to-insert, preview iframe, deteksi variabel tak dikenal, permission + tes. | Tidak | Rendah | 2 hari |
 | **3. Broadcast inti** | Model broadcast + recipients, `DispatchBroadcastJob`, `broadcasts:tick`, `Broadcasts\Index`, `Wizard`, `Show`, counter + rekonsiliasi. | Ya, tapi hanya *memanggil* `EmailIntake` | Sedang | 3–4 hari |
 | **4. Kepatuhan & operasi** | Rute unsubscribe + halaman, header `List-Unsubscribe`, footer otomatis, setelan baru, prune kontak. | Tidak (hanya header) | Sedang | 1–2 hari |
 | **5. Pemolesan** | DemoSeeder (list + kontak + 1 broadcast selesai untuk screenshot), README, dokumen ini diperbarui, perluasan test. | Tidak | Rendah | 1–2 hari |
