@@ -27,7 +27,7 @@
         </div>
     @endunless
 
-    <form id="tpl-form" wire:submit="save" class="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_400px]">
+    <form id="tpl-form" wire:submit="save" class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div class="space-y-4">
             <x-ui.card>
                 <div class="space-y-4">
@@ -39,7 +39,7 @@
                     <div>
                         <div class="flex items-center justify-between">
                             <label for="tpl-subject" class="label">Subjek</label>
-                            <span class="mb-1.5 text-[12px] text-subtle">klik variabel di kanan untuk menyisipkan</span>
+                            <span class="mb-1.5 text-[12px] text-subtle">klik chip variabel untuk menyisipkan</span>
                         </div>
                         <input id="tpl-subject" wire:model.live.debounce.500ms="subject" class="field"
                                x-on:focus="$wire.setTarget('subject')" placeholder="Halo &#123;&#123; name &#125;&#125;, ada kabar baru" autocomplete="off">
@@ -70,10 +70,30 @@
 
                 <div class="space-y-4 p-5">
                     <div>
-                        <label for="tpl-html" class="label">HTML</label>
-                        <textarea id="tpl-html" wire:model.live.debounce.500ms="html" rows="16" spellcheck="false"
+                        <div class="flex flex-wrap items-center gap-1">
+                            <label for="tpl-html" class="label mb-0 mr-1">HTML</label>
+                            <div class="mb-1.5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="Format teks HTML">
+                                @foreach ([
+                                    ['<strong>', '</strong>', 'B', 'Tebal'],
+                                    ['<em>', '</em>', 'I', 'Miring'],
+                                    ['<u>', '</u>', 'U', 'Garis bawah'],
+                                    ['<a href="">', '</a>', 'Link', 'Tautan'],
+                                    ['<h2>', '</h2>', 'H2', 'Judul bagian'],
+                                    ["<ul>\n  <li>", "</li>\n</ul>", 'Daftar', 'Daftar berbutir'],
+                                    ['<blockquote>', '</blockquote>', 'Kutip', 'Kutipan'],
+                                ] as [$open, $close, $label, $hint])
+                                    <button type="button" title="{{ $hint }}"
+                                            x-on:click="window.mailrouteWrapSelection($refs.body, @js($open), @js($close))"
+                                            class="grid h-8 min-w-8 place-items-center rounded-[4px] border border-line px-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:text-accent">
+                                        {{ $label }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                        <textarea id="tpl-html" x-ref="body" wire:model.live.debounce.500ms="html" rows="16" spellcheck="false"
                                   x-on:focus="$wire.setTarget('html')"
                                   class="field font-mono text-[12.5px] leading-relaxed" placeholder="<h1>Halo &#123;&#123; name &#125;&#125;</h1>"></textarea>
+                        <p class="mt-1.5 text-[12px] text-muted">Tombol format menyisipkan tag di sekitar teks yang dipilih. Tag tetap HTML biasa — tidak ada skrip yang dijalankan.</p>
                         @error('html') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
 
@@ -139,7 +159,7 @@
                 </div>
             </x-ui.card>
 
-            <x-ui.card :padding="false">
+            <x-ui.card :padding="false" class="lg:sticky lg:top-6">
                 <div class="border-b border-line px-5 py-3">
                     <p class="text-[14px] font-semibold">Preview</p>
                     <p class="text-[12px] text-muted">Data contoh: Raka Pratama, Lumen Nusantara.</p>
