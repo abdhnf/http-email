@@ -466,6 +466,11 @@ perubahan perilaku — kandidat pertama di fase 0.
 > Sudah diimplementasikan: `app/Broadcasts/TemplateRenderer.php`, `RenderedEmail`, dan editor di
 > `/dashboard/templates`. Editor mengisi preview dengan data contoh (Raka Pratama / Lumen Nusantara), dan
 > variabel kustom yang benar-benar ada di tabel kontak ditawarkan sebagai tombol sisip.
+>
+> Daftar kolom kustom diambil dari `app/Broadcasts/ContactFields.php` (cache 60 detik) dan cache-nya
+> dibuang setiap kontak disimpan/dihapus serta setiap impor selesai, jadi kolom baru langsung muncul
+> sebagai tombol tanpa menunggu TTL. Wizard broadcast memakai picker yang sama (tombol Subjek/HTML/Teks);
+> nilainya diisi dari data kontak saat dikirim, bukan diketik di template.
 
 Sintaks: `{{ nama }}`, boleh ada spasi. Key yang dikenal:
 
@@ -680,7 +685,7 @@ Sidebar (`resources/views/layouts/app.blade.php`, array `$sections`) mendapat sa
 | `/dashboard/templates` | `Livewire\Templates\Index` | Daftar template + preview ringkas, duplikat, hapus. |
 | `/dashboard/templates/{template}/edit` | `Livewire\Templates\Edit` | Form subjek + HTML/teks, sidebar variabel, preview dengan data contoh. |
 | `/dashboard/broadcasts` | `Livewire\Broadcasts\Index` | Daftar kampanye + status + progress bar. |
-| `/dashboard/broadcasts/create` | `Livewire\Broadcasts\Wizard` | 4 langkah: Audiens → Konten → Pengiriman → Review. |
+| `/dashboard/broadcasts/create` | `Livewire\Broadcasts\Wizard` | 4 langkah: Audiens → Konten (dengan picker variabel: Subjek/HTML/Teks) → Pengiriman → Review. |
 | `/dashboard/broadcasts/{broadcast}` | `Livewire\Broadcasts\Show` | Progress, counter, aksi pause/resume/cancel, tabel penerima (paginate 50) + error per penerima, tombol ke email di send log. |
 
 Tambahkan juga ke daftar redirect "landing page per role" di `routes/web.php` supaya role yang hanya

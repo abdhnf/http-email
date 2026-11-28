@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Broadcasts\ContactFields;
 use App\Support\Address;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +33,10 @@ class Contact extends Model
 
     protected static function booted(): void
     {
+        // A new or edited custom field must appear in the editors right away.
+        static::saved(fn () => ContactFields::forget());
+        static::deleted(fn () => ContactFields::forget());
+
         static::creating(function (Contact $contact) {
             $contact->token ??= Str::random(40);
             if ($contact->status === 'subscribed') {

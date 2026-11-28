@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Broadcasts\ContactFields;
 use App\Contacts\ContactFileReader;
 use App\Models\Contact;
 use App\Models\ContactImport;
@@ -54,6 +55,8 @@ class ImportContactsJob implements ShouldQueue
                 ]), 0, 100),
             ])->save();
         } finally {
+            // New custom columns may have arrived; the editors read this list.
+            ContactFields::forget();
             Storage::disk('local')->delete($import->filename);
         }
     }
