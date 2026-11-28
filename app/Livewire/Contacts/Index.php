@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Contacts;
 
+use App\Broadcasts\ContactFields;
 use App\Models\Contact;
 use App\Models\ContactList;
 use Illuminate\Database\Eloquent\Builder;
@@ -352,17 +353,7 @@ class Index extends Component
     /** @return list<string> custom field names already in use, offered as datalist suggestions */
     private function customKeys(): array
     {
-        return cache()->remember('contacts.custom.keys', 60, function () {
-            try {
-                $rows = DB::select(
-                    "select distinct k from contacts, lateral jsonb_object_keys(coalesce(custom, '{}'::jsonb)) as k order by k limit 40"
-                );
-            } catch (\Throwable) {
-                return [];
-            }
-
-            return array_map(fn ($row) => (string) $row->k, $rows);
-        });
+        return ContactFields::customKeys();
     }
 
     private function resetForm(): void

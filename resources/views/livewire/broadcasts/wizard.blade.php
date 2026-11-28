@@ -98,9 +98,43 @@
                             @error('form.text') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                         </div>
 
-                        <p class="text-[12.5px] text-muted">
-                            Variabel: <span class="font-mono">&#123;&#123; name &#125;&#125;</span>, <span class="font-mono">&#123;&#123; email &#125;&#125;</span>, <span class="font-mono">&#123;&#123; broadcast_name &#125;&#125;</span>, <span class="font-mono">&#123;&#123; unsubscribe_url &#125;&#125;</span>, plus kolom kustom kontak.
-                        </p>
+                        <div class="rounded-xl border border-line bg-surface-2/50 p-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="text-[12.5px] font-medium">Sisipkan variabel ke</p>
+                                <div class="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[11.5px]">
+                                    @foreach (['subject' => 'Subjek', 'html' => 'HTML', 'text' => 'Teks'] as $value => $label)
+                                        <button type="button" wire:click="setTarget('{{ $value }}')" @class([
+                                            'rounded-md px-2 py-0.5',
+                                            'bg-accent text-white' => $target === $value,
+                                            'text-muted hover:text-ink' => $target !== $value,
+                                        ])>{{ $label }}</button>
+                                    @endforeach
+                                </div>
+                                <span class="text-[11.5px] text-muted">nilainya diambil dari tiap kontak saat dikirim</span>
+                            </div>
+
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                @foreach ([
+                                    'name' => 'Nama penerima',
+                                    'email' => 'Alamat email',
+                                    'broadcast_name' => 'Nama kampanye',
+                                    'unsubscribe_url' => 'Tautan berhenti langganan',
+                                ] as $key => $hint)
+                                    <button type="button" wire:click="insert('{{ $key }}')" title="{{ $hint }}"
+                                            class="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[11.5px] text-muted transition-colors hover:border-accent hover:text-accent">{{ $key }}</button>
+                                @endforeach
+                                @foreach ($customKeys as $key)
+                                    <button type="button" wire:click="insert('{{ $key }}')"
+                                            class="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 font-mono text-[11.5px] text-accent transition-colors hover:border-accent">{{ $key }}</button>
+                                @endforeach
+                            </div>
+
+                            @if ($customKeys === [])
+                                <p class="mt-2 text-[11.5px] text-muted">
+                                    Belum ada kolom kustom. Tambahkan di halaman Contacts (dialog kontak, bagian Kolom kustom) atau lewat impor.
+                                </p>
+                            @endif
+                        </div>
                     </div>
                 </x-ui.card>
             @endif

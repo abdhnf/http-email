@@ -2,10 +2,9 @@
 
 namespace App\Livewire\Templates;
 
+use App\Broadcasts\ContactFields;
 use App\Broadcasts\TemplateRenderer;
 use App\Models\Template;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -139,19 +138,9 @@ class Edit extends Component
         ]);
     }
 
-    /** Custom field names present in the contact table, so the editor can offer real ones. */
+    /** @return list<string> */
     private function customKeys(): array
     {
-        return Cache::remember('contacts.custom.keys', 60, function () {
-            try {
-                $rows = DB::select(
-                    "select distinct k from contacts, lateral jsonb_object_keys(coalesce(custom, '{}'::jsonb)) as k order by k limit 40"
-                );
-            } catch (\Throwable) {
-                return [];
-            }
-
-            return array_map(fn ($row) => (string) $row->k, $rows);
-        });
+        return ContactFields::customKeys();
     }
 }

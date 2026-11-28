@@ -322,4 +322,20 @@ class BroadcastTest extends TestCase
         $this->assertSame(1, $broadcast->sent);
         $this->assertSame(100, $broadcast->progressPercent());
     }
+
+    public function test_the_wizard_inserts_variables_into_the_selected_field(): void
+    {
+        $this->actingAs($this->owner());
+        \App\Models\Contact::create(['email' => 'raka@example.test', 'custom' => ['kota' => 'Bandung']]);
+
+        Livewire::test(Wizard::class)
+            ->set('form.subject', 'Halo')
+            ->call('setTarget', 'subject')
+            ->call('insert', 'name')
+            ->assertSet('form.subject', 'Halo {{ name }}')
+            ->call('setTarget', 'html')
+            ->assertViewHas('customKeys', fn (array $keys) => in_array('kota', $keys, true))
+            ->call('insert', 'kota')
+            ->assertSet('form.html', fn (string $html) => str_contains($html, '{{ kota }}'));
+    }
 }

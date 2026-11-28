@@ -3,6 +3,7 @@
 namespace App\Livewire\Broadcasts;
 
 use App\Broadcasts\BroadcastLauncher;
+use App\Broadcasts\ContactFields;
 use App\Broadcasts\TemplateRenderer;
 use App\Models\Broadcast;
 use App\Models\Contact;
@@ -23,6 +24,9 @@ use Throwable;
 class Wizard extends Component
 {
     public int $step = 1;
+
+    /** Where a clicked variable lands while writing content. */
+    public string $target = 'html';
 
     public array $form = [
         'name' => '',
@@ -66,6 +70,22 @@ class Wizard extends Component
         $this->form['subject'] = (string) $template->subject;
         $this->form['html'] = (string) $template->html;
         $this->form['text'] = (string) $template->text;
+    }
+
+    public function setTarget(string $target): void
+    {
+        $this->target = in_array($target, ['subject', 'html', 'text'], true) ? $target : 'html';
+    }
+
+    public function insert(string $key): void
+    {
+        $field = $this->target;
+        $snippet = '{{ '.$key.' }}';
+        $current = (string) $this->form[$field];
+
+        $this->form[$field] = $current === '' || str_ends_with($current, ' ') || str_ends_with($current, "\n")
+            ? $current.$snippet
+            : $current.' '.$snippet;
     }
 
     public function next(): void
@@ -143,6 +163,7 @@ class Wizard extends Component
             'routes' => RoutingRule::where('is_active', true)->orderBy('priority')->get(),
             'audience' => $audience,
             'preview' => $preview,
+            'customKeys' => ContactFields::customKeys(),
         ]);
     }
 

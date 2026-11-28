@@ -169,4 +169,18 @@ class TemplatesTest extends TestCase
 
         $this->get('/dashboard/templates')->assertSee('Subject and body with placeholders', false);
     }
+
+    public function test_a_new_custom_field_is_offered_immediately(): void
+    {
+        $this->actingAs($this->owner());
+        $template = $this->template();
+
+        // Prime the cache with an empty list, the way a first page view would.
+        $this->assertSame([], \App\Broadcasts\ContactFields::customKeys());
+
+        Contact::create(['email' => 'raka@example.test', 'custom' => ['kota' => 'Bandung']]);
+
+        $this->assertContains('kota', \App\Broadcasts\ContactFields::customKeys());
+        $this->assertContains('kota', Livewire::test(Edit::class, ['template' => $template])->viewData('customKeys'));
+    }
 }
