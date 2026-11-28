@@ -349,4 +349,55 @@ class BroadcastTest extends TestCase
             ->assertSet('showPreview', true)
             ->assertSee('Preview email');
     }
+
+    public function test_the_review_step_groups_the_details_into_bento_cards(): void
+    {
+        $this->actingAs($this->owner());
+        $list = ContactList::create(['name' => 'Newsletter']);
+        $this->contact('raka@example.test', ['name' => 'Raka'])->lists()->attach($list);
+
+        Livewire::test(Wizard::class)
+            ->set('form.name', 'Bento Uji')
+            ->set('form.list_id', $list->id)
+            ->call('next')
+            ->set('form.from', 'Acme <hello@acme.test>')
+            ->set('form.subject', 'Halo {{ name }}')
+            ->set('form.text', 'Halo {{ name }}')
+            ->call('next')
+            ->set('form.per_minute', '60')
+            ->call('next')
+            ->assertSet('step', 4)
+            ->assertSee('Bento Uji')
+            ->assertSee('Identitas pengirim')
+            ->assertSee('Konten & target')
+            ->assertSee('Teknis pengiriman')
+            ->assertSee('Semua berstatus berlangganan')
+            ->assertSee('HTML + versi teks')
+            ->assertSee('60 email')
+            ->assertSee('Kirim sekarang')
+            ->assertSeeHtml('bg-accent');
+    }
+
+    public function test_the_review_step_shows_a_scheduled_delivery(): void
+    {
+        $this->actingAs($this->owner());
+        $list = ContactList::create(['name' => 'Newsletter']);
+        $this->contact('raka@example.test')->lists()->attach($list);
+        $at = now()->addDays(2)->setTime(9, 0);
+
+        Livewire::test(Wizard::class)
+            ->set('form.name', 'Terjadwal')
+            ->set('form.list_id', $list->id)
+            ->call('next')
+            ->set('form.from', 'Acme <hello@acme.test>')
+            ->set('form.subject', 'Halo')
+            ->call('next')
+            ->set('form.schedule_mode', 'later')
+            ->set('form.scheduled_at', $at->format('Y-m-d\TH:i'))
+            ->call('next')
+            ->assertSet('step', 4)
+            ->assertSee('Dijadwalkan')
+            ->assertSee($at->format('d M Y, H:i'))
+            ->assertDontSee('Kirim sekarang');
+    }
 }

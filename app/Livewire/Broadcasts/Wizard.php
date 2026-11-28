@@ -173,7 +173,49 @@ class Wizard extends Component
             'preview' => $preview,
             'customKeys' => ContactFields::customKeys(),
             'hasDefaultFrom' => filled(Setting::get('default_from')),
+            'reviewSchedule' => $this->reviewSchedule(),
+            'reviewBody' => $this->reviewBody(),
         ]);
+    }
+
+    /**
+     * Delivery time as the review step shows it.
+     *
+     * @return array{scheduled: bool, label: string, hint: string}
+     */
+    private function reviewSchedule(): array
+    {
+        $raw = trim((string) $this->form['scheduled_at']);
+
+        if ($this->form['schedule_mode'] !== 'later' || $raw === '') {
+            return ['scheduled' => false, 'label' => 'Kirim sekarang', 'hint' => 'Mulai begitu tombol ditekan'];
+        }
+
+        try {
+            $at = CarbonImmutable::parse($raw);
+        } catch (Throwable) {
+            return ['scheduled' => true, 'label' => $raw, 'hint' => 'Tanggal belum dikenali'];
+        }
+
+        return [
+            'scheduled' => true,
+            'label' => $at->format('d M Y, H:i'),
+            'hint' => $at->isFuture() ? 'Menunggu jadwal' : 'Jadwal sudah lewat',
+        ];
+    }
+
+    /** Which body versions the campaign actually carries. */
+    private function reviewBody(): string
+    {
+        $html = trim((string) $this->form['html']) !== '';
+        $text = trim((string) $this->form['text']) !== '';
+
+        return match (true) {
+            $html && $text => 'HTML + versi teks',
+            $html => 'HTML',
+            $text => 'Versi teks',
+            default => '—',
+        };
     }
 
     /** How many contacts this audience currently reaches. */
