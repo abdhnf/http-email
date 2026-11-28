@@ -39,6 +39,7 @@
         'template' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
         'broadcast' => '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',
         'power' => '<path d="M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0"/>',
+        'expand' => '<path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/>',
     ];
 @endphp
 

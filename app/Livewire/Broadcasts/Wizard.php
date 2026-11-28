@@ -28,6 +28,9 @@ class Wizard extends Component
     /** Where a clicked variable lands while writing content. */
     public string $target = 'html';
 
+    /** The preview dialog, for reading the email at a comfortable size. */
+    public bool $showPreview = false;
+
     public array $form = [
         'name' => '',
         'list_id' => null,
@@ -70,6 +73,11 @@ class Wizard extends Component
         $this->form['subject'] = (string) $template->subject;
         $this->form['html'] = (string) $template->html;
         $this->form['text'] = (string) $template->text;
+    }
+
+    public function openPreview(): void
+    {
+        $this->showPreview = true;
     }
 
     public function setTarget(string $target): void

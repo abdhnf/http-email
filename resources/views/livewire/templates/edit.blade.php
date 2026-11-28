@@ -27,7 +27,7 @@
         </div>
     @endunless
 
-    <form id="tpl-form" wire:submit="save" class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <form id="tpl-form" wire:submit="save" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div class="space-y-4">
             <x-ui.card>
                 <div class="space-y-4">
@@ -110,7 +110,7 @@
             </x-ui.card>
         </div>
 
-        <div class="space-y-4">
+        <div class="flex flex-col gap-4">
             <x-ui.card :padding="false">
                 <div class="border-b border-line px-5 py-3">
                     <p class="text-[14px] font-semibold">Variabel</p>
@@ -159,19 +159,34 @@
                 </div>
             </x-ui.card>
 
-            <x-ui.card :padding="false" class="lg:sticky lg:top-6">
-                <div class="border-b border-line px-5 py-3">
-                    <p class="text-[14px] font-semibold">Preview</p>
-                    <p class="text-[12px] text-muted">Data contoh: Raka Pratama, Lumen Nusantara.</p>
+            <x-ui.card :padding="false" class="flex flex-col lg:flex-1">
+                <div class="flex items-start justify-between gap-3 border-b border-line px-5 py-3">
+                    <div>
+                        <p class="text-[14px] font-semibold">Preview</p>
+                        <p class="text-[12px] text-muted">Data contoh: Raka Pratama, Lumen Nusantara.</p>
+                    </div>
+                    <x-ui.button variant="secondary" size="sm" wire:click="openPreview" class="shrink-0">
+                        <x-ui.icon name="expand" class="size-3.5" /> Perbesar
+                    </x-ui.button>
                 </div>
                 <div class="px-4 pt-3">
                     <p class="text-[12px] text-muted">Subjek</p>
                     <p class="truncate text-[13.5px] font-medium" title="{{ $preview->subject }}">{{ $preview->subject }}</p>
                 </div>
-                <div class="mt-2">
-                    <x-email-body :html="$preview->html" :text="$preview->text" height="h-[360px]" />
+                <div class="mt-2 flex min-h-0 flex-1 flex-col">
+                    <x-email-body :html="$preview->html" :text="$preview->text" height="h-[360px]" fill class="lg:min-h-0 lg:flex-1" />
                 </div>
             </x-ui.card>
         </div>
     </form>
+
+    @if ($showPreview)
+        <x-ui.modal title="Preview email" close="$set('showPreview', false)" wide>
+            <p class="text-[12px] text-muted">Subjek</p>
+            <p class="text-[14px] font-medium">{{ $preview->subject }}</p>
+            <div class="mt-3 overflow-hidden rounded-xl border border-line">
+                <x-email-body :html="$preview->html" :text="$preview->text" height="h-[55vh]" />
+            </div>
+        </x-ui.modal>
+    @endif
 </div>

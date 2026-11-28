@@ -183,4 +183,17 @@ class TemplatesTest extends TestCase
         $this->assertContains('kota', \App\Broadcasts\ContactFields::customKeys());
         $this->assertContains('kota', Livewire::test(Edit::class, ['template' => $template])->viewData('customKeys'));
     }
+
+    public function test_the_editor_opens_a_full_size_preview(): void
+    {
+        $this->actingAs($this->owner());
+
+        Livewire::test(Edit::class)
+            ->set('name', 'Preview uji')
+            ->set('subject', 'Halo {{ name }}')
+            ->set('html', '<p>Hai {{ name }}</p>')
+            ->call('openPreview')
+            ->assertSet('showPreview', true)
+            ->assertSee('Preview email');
+    }
 }

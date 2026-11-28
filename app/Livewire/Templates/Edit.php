@@ -27,6 +27,9 @@ class Edit extends Component
     /** Where a clicked variable lands: subject, html or text. */
     public string $target = 'html';
 
+    /** The preview dialog, for reading the email at a comfortable size. */
+    public bool $showPreview = false;
+
     public function boot(): void
     {
         $this->authorize('manage_templates');
@@ -47,6 +50,11 @@ class Edit extends Component
 
         $this->html = "<h1>Halo {{ name }}</h1>\n<p>Ada kabar dari {{ broadcast_name }}.</p>\n<p><a href=\"{{ unsubscribe_url }}\">Berhenti berlangganan</a></p>";
         $this->text = "Halo {{ name }},\n\nAda kabar dari {{ broadcast_name }}.\n\nBerhenti berlangganan: {{ unsubscribe_url }}";
+    }
+
+    public function openPreview(): void
+    {
+        $this->showPreview = true;
     }
 
     public function setTarget(string $target): void
