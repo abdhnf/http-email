@@ -338,4 +338,15 @@ class BroadcastTest extends TestCase
             ->call('insert', 'kota')
             ->assertSet('form.html', fn (string $html) => str_contains($html, '{{ kota }}'));
     }
+
+    public function test_the_wizard_opens_a_full_size_preview(): void
+    {
+        $this->actingAs($this->owner());
+
+        Livewire::test(Wizard::class)
+            ->set('form.subject', 'Halo {{ name }}')
+            ->call('openPreview')
+            ->assertSet('showPreview', true)
+            ->assertSee('Preview email');
+    }
 }

@@ -1,4 +1,4 @@
-<div>
+<div class="-mb-24 flex min-h-[calc(100dvh-5rem)] flex-col lg:min-h-[calc(100dvh-2.5rem)]">
     <x-ui.page-header eyebrow="Audience" title="New broadcast"
         description="Empat langkah: audiens, konten, pengiriman, lalu review. Isi di-snapshot saat mulai, jadi mengubah template nanti tidak mengubah kampanye yang sedang jalan.">
         <x-slot:actions>
@@ -74,8 +74,8 @@
     @endif
 
     @if ($step === 2)
-        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-            <x-ui.card>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <x-ui.card class="flex flex-col">
                 <p class="text-[15px] font-semibold">2. Konten</p>
                 <p class="mt-1 text-[13px] text-muted">Pilih template untuk mengisi semuanya sekaligus, atau tulis langsung di sini.</p>
 
@@ -95,7 +95,7 @@
                             <input id="wz-from" wire:model="form.from" class="field" placeholder="Acme &#60;hello@acme.com&#62;" autocomplete="off" required>
                             @error('form.from') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                             @unless ($hasDefaultFrom)
-                                <p class="mt-1.5 text-[12px] text-muted">Set alamat default di Settings → Sending supaya tidak diketik ulang tiap kampanye.</p>
+                                <p class="mt-1.5 text-[12px] text-muted">Set sekali di Settings → Sending.</p>
                             @endunless
                         </div>
                         <div>
@@ -182,18 +182,25 @@
                 </div>
             </x-ui.card>
 
-            <x-ui.card :padding="false" class="lg:sticky lg:top-6">
-                <div class="border-b border-line px-5 py-3">
-                    <p class="text-[14px] font-semibold">Preview</p>
-                    <p class="text-[12px] text-muted">Data contoh: Raka Pratama, Lumen Nusantara.</p>
+            <x-ui.card :padding="false" class="flex flex-col">
+                <div class="flex items-start justify-between gap-3 border-b border-line px-5 py-3">
+                    <div>
+                        <p class="text-[14px] font-semibold">Preview</p>
+                        <p class="text-[12px] text-muted">Data contoh: Raka Pratama, Lumen Nusantara.</p>
+                    </div>
+                    @if ($preview)
+                        <x-ui.button variant="secondary" size="sm" wire:click="openPreview" class="shrink-0">
+                            <x-ui.icon name="expand" class="size-3.5" /> Perbesar
+                        </x-ui.button>
+                    @endif
                 </div>
                 @if ($preview)
                     <div class="px-4 pt-3">
                         <p class="text-[12px] text-muted">Subjek</p>
                         <p class="truncate text-[13.5px] font-medium" title="{{ $preview->subject }}">{{ $preview->subject }}</p>
                     </div>
-                    <div class="mt-2">
-                        <x-email-body :html="$preview->html" :text="$preview->text" height="h-[380px]" />
+                    <div class="mt-2 flex min-h-0 flex-1 flex-col">
+                        <x-email-body :html="$preview->html" :text="$preview->text" height="h-[380px]" fill class="lg:min-h-0 lg:flex-1" />
                     </div>
                 @else
                     <x-ui.empty title="Belum ada isi" description="Preview muncul setelah subjek atau body diisi." />
@@ -275,7 +282,7 @@
     @endif
 
     {{-- Sticky step actions --}}
-    <div class="sticky bottom-0 z-20 -mx-4 mt-5 border-t border-line bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,23,42,0.35)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+    <div class="sticky bottom-0 z-20 mt-auto -mx-4 border-t border-line bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,23,42,0.35)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
         <div class="flex flex-wrap items-center gap-2">
             @if ($step > 1)
                 <x-ui.button variant="secondary" wire:click="back"><x-ui.icon name="chevron-left" class="size-4" /> Kembali</x-ui.button>
@@ -290,4 +297,18 @@
             <p class="text-[12.5px] text-muted sm:ml-auto">Langkah {{ $step }} dari 4</p>
         </div>
     </div>
+
+    @if ($showPreview)
+        <x-ui.modal title="Preview email" close="$set('showPreview', false)" wide>
+            @if ($preview)
+                <p class="text-[12px] text-muted">Subjek</p>
+                <p class="text-[14px] font-medium">{{ $preview->subject }}</p>
+                <div class="mt-3 overflow-hidden rounded-xl border border-line">
+                    <x-email-body :html="$preview->html" :text="$preview->text" height="h-[55vh]" />
+                </div>
+            @else
+                <p class="text-[13px] text-muted">Belum ada isi untuk dipreview.</p>
+            @endif
+        </x-ui.modal>
+    @endif
 </div>
