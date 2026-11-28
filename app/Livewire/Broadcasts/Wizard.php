@@ -164,6 +164,7 @@ class Wizard extends Component
             'audience' => $audience,
             'preview' => $preview,
             'customKeys' => ContactFields::customKeys(),
+            'hasDefaultFrom' => filled(Setting::get('default_from')),
         ]);
     }
 

@@ -107,6 +107,12 @@
                             </div>
                             @can('manage_contacts')
                                 <div class="flex shrink-0 items-center gap-0.5">
+                                    <button type="button" wire:click="toggleStatus({{ $c->id }})"
+                                            class="grid size-8 place-items-center rounded-[4px] text-muted hover:bg-surface-2 hover:text-ink"
+                                            title="{{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe again' }}"
+                                            aria-label="{{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe again' }} {{ $c->email }}">
+                                        <x-ui.icon name="power" class="size-4" />
+                                    </button>
                                     <button type="button" wire:click="edit({{ $c->id }})" class="grid size-8 place-items-center rounded-[4px] text-muted hover:bg-surface-2 hover:text-ink" aria-label="Edit {{ $c->email }}">
                                         <x-ui.icon name="settings" class="size-4" />
                                     </button>
@@ -124,7 +130,7 @@
                 <thead>
                     <tr class="text-left text-[12px] text-muted">
                         @can('manage_contacts')
-                            <th class="w-10 py-3 pl-4 pr-0">
+                            <th class="w-12 py-3 pl-5 pr-3">
                                 <input type="checkbox" @checked($allSelected) wire:click="togglePageSelection(@js($pageIds))"
                                        class="size-4 accent-[var(--c-accent)]" aria-label="Pilih semua kontak di halaman ini">
                             </th>
@@ -144,12 +150,12 @@
                             'bg-accent-soft/40' => in_array($c->id, $selected, true),
                         ])>
                             @can('manage_contacts')
-                                <td class="py-3 pl-4 pr-0">
+                                <td class="py-3 pl-5 pr-3">
                                     <input type="checkbox" wire:model.live="selected" value="{{ $c->id }}"
                                            class="size-4 accent-[var(--c-accent)]" aria-label="Pilih {{ $c->email }}">
                                 </td>
                             @endcan
-                            <td class="max-w-72 px-6 py-3">
+                            <td class="max-w-72 min-w-0 py-3 pl-3 pr-6">
                                 <p class="truncate font-medium">{{ $c->email }}</p>
                                 <p class="truncate text-[12px] text-muted">{{ $c->name ?: '—' }}</p>
                             </td>
@@ -238,7 +244,7 @@
 
     {{-- Contact dialog --}}
     @if ($showForm)
-        <x-ui.modal :title="$editingId ? 'Edit contact' : 'Add contact'" close="$set('showForm', false)">
+        <x-ui.modal :title="$editingId ? 'Edit contact' : 'Add contact'" close="$set('showForm', false)" wide>
             <form wire:submit="save" class="space-y-4">
                 <div>
                     <label for="ct-email" class="label">Email</label>
@@ -271,10 +277,16 @@
                     <div class="mt-3 space-y-2">
                         @foreach ($customRows as $i => $row)
                             <div wire:key="custom-{{ $i }}">
-                                <div class="flex items-start gap-2">
-                                    <input wire:model="customRows.{{ $i }}.key" list="custom-keys" class="field w-28 shrink-0 font-mono text-[12.5px]" placeholder="kota" aria-label="Nama kolom kustom">
-                                    <input wire:model="customRows.{{ $i }}.value" class="field" placeholder="Bandung" aria-label="Nilai kolom kustom">
-                                    <button type="button" wire:click="removeCustomRow({{ $i }})" class="grid size-9 shrink-0 place-items-center rounded-[4px] text-muted hover:bg-bad-soft hover:text-bad" aria-label="Hapus kolom">
+                                <div class="grid grid-cols-[6.5rem_minmax(0,1fr)_2.25rem] items-start gap-2">
+                                    <input wire:model="customRows.{{ $i }}.key" list="custom-keys"
+                                           class="field h-9 min-w-0 px-2 font-mono text-[12px]"
+                                           placeholder="kota" aria-label="Nama kolom kustom {{ $i + 1 }}">
+                                    <input wire:model="customRows.{{ $i }}.value"
+                                           class="field h-9 min-w-0 px-2 text-[13px]"
+                                           placeholder="Bandung" aria-label="Nilai kolom kustom {{ $i + 1 }}">
+                                    <button type="button" wire:click="removeCustomRow({{ $i }})"
+                                            class="grid size-9 place-items-center rounded-[4px] text-muted hover:bg-bad-soft hover:text-bad"
+                                            aria-label="Hapus kolom kustom {{ $i + 1 }}">
                                         <x-ui.icon name="x" class="size-4" />
                                     </button>
                                 </div>
