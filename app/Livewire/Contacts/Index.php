@@ -3,10 +3,10 @@
 namespace App\Livewire\Contacts;
 
 use App\Broadcasts\ContactFields;
+use App\Contacts\ContactTemplateWriter;
 use App\Models\Contact;
 use App\Models\ContactList;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -288,6 +288,7 @@ class Index extends Component
             'counts' => Contact::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
             'total' => Contact::count(),
             'customKeys' => $this->customKeys(),
+            'templateColumns' => ContactTemplateWriter::COLUMNS,
             'exportUrl' => route('contacts.export', array_filter([
                 'search' => $this->search, 'status' => $this->status, 'list' => $this->list, 'range' => $this->range,
             ])),

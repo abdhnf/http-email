@@ -126,6 +126,31 @@ class ContactsTest extends TestCase
             ->assertSee('No contacts yet');
     }
 
+    public function test_the_import_template_is_offered_on_the_contacts_page(): void
+    {
+        $this->actingAs($this->owner());
+
+        $this->get('/dashboard/contacts')
+            ->assertOk()
+            ->assertSee('Template impor')
+            // Column chips come from the writer, so the page follows the spreadsheet.
+            ->assertSee('email *')
+            ->assertSee('company')
+            ->assertSee('phone')
+            ->assertSee(route('contacts.template'), false)
+            ->assertSee(route('contacts.template.csv'), false);
+    }
+
+    public function test_readers_without_contact_management_do_not_get_the_template_card(): void
+    {
+        $this->actingAs($this->userWithRole('Developer'));
+
+        $this->get('/dashboard/contacts')
+            ->assertOk()
+            ->assertDontSee('Template impor')
+            ->assertDontSee(route('contacts.template'), false);
+    }
+
     public function test_custom_fields_are_edited_from_the_contact_dialog(): void
     {
         $this->actingAs($this->owner());
