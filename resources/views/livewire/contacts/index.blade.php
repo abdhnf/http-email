@@ -20,6 +20,41 @@
         </x-slot:actions>
     </x-ui.page-header>
 
+    @can('manage_contacts')
+        {{-- The import template, reachable without leaving the contacts page. --}}
+        <x-ui.card class="mb-5">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                    <p class="flex items-center gap-2 text-[14px] font-semibold">
+                        <x-ui.icon name="template" class="size-4 text-accent" /> Template impor
+                    </p>
+                    <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
+                        Header, contoh baris, dan sheet <span class="font-mono">Panduan</span> dalam satu file.
+                        Abu-abu = kolom dasar, biru = kolom kustom.
+                    </p>
+                    <ul class="mt-2.5 flex flex-wrap items-center gap-1.5" aria-label="Kolom template impor">
+                        @foreach ($templateColumns as $column)
+                            <li @class([
+                                'rounded px-1.5 py-0.5 text-[11.5px]',
+                                'bg-accent-soft font-medium text-accent' => $column['custom'],
+                                'bg-surface-2 text-muted' => ! $column['custom'],
+                            ])>{{ $column['key'] }}{{ $column['key'] === 'email' ? ' *' : '' }}</li>
+                        @endforeach
+                        <li class="rounded bg-accent-soft px-1.5 py-0.5 text-[11.5px] text-accent">+ kolom sendiri</li>
+                    </ul>
+                </div>
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    <x-ui.button variant="secondary" :href="route('contacts.template')" x-on:click.prevent="window.location = $el.href">
+                        <x-ui.icon name="download" class="size-4" /> Unduh .xlsx
+                    </x-ui.button>
+                    <x-ui.button variant="ghost" :href="route('contacts.template.csv')" x-on:click.prevent="window.location = $el.href">
+                        CSV
+                    </x-ui.button>
+                </div>
+            </div>
+        </x-ui.card>
+    @endcan
+
     {{-- Status tabs --}}
     <div class="-mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
         @foreach (['' => 'All'] + array_combine(\App\Models\Contact::STATUSES, array_map('ucfirst', \App\Models\Contact::STATUSES)) as $value => $label)
