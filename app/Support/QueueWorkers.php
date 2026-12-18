@@ -62,17 +62,19 @@ class QueueWorkers
 
     /**
      * True while the scheduler itself runs, the only time the worker events are needed.
-     *
-     * schedule:finish must be on the list: a background event releases its overlap lock by running
-     * schedule:finish, which looks the event up in the schedule. Without it the lock is never
-     * released and each worker only starts every other minute.
+     * (schedule:finish is on the list because background events call it when they end.)
      */
     public static function scheduling(): bool
     {
         return in_array($_SERVER['argv'][1] ?? '', ['schedule:run', 'schedule:work', 'schedule:finish', 'schedule:list', 'schedule:test'], true);
     }
 
-    /** One background worker per slot, every minute; each lives ~55s and the next minute's takes over. */
+    /**
+     * One background worker per slot, every minute. Each lives 60 seconds and the next minute's starts
+     * right as it ends, so there is no gap. There is deliberately no overlap lock: the database queue
+     * hands every job to a single worker, and the lock (released by schedule:finish after each worker)
+     * proved unreliable, leaving most slots without a worker.
+     */
     public static function register(Schedule $schedule): void
     {
         try {
@@ -83,9 +85,8 @@ class QueueWorkers
         }
 
         foreach (range(1, $count) as $i) {
-            $schedule->command("queue:work --queue=emails,default --sleep=2 --max-time=55 --tries=4 --name=mailroute-{$i}")
+            $schedule->command("queue:work --queue=emails,default --sleep=2 --max-time=60 --tries=4 --name=mailroute-{$i}")
                 ->everyMinute()
-                ->withoutOverlapping(2)
                 ->runInBackground();
         }
     }

@@ -112,12 +112,12 @@ class QueueWorkersTest extends TestCase
         foreach ($events as $i => $event) {
             $this->assertStringContainsString('queue:work', $event->command);
             $this->assertStringContainsString('--name=mailroute-'.($i + 1), $event->command);
-            $this->assertStringContainsString('--max-time=55', $event->command);
+            $this->assertStringContainsString('--max-time=60', $event->command, 'lives a full minute so the next worker takes over without a gap');
             $this->assertSame('* * * * *', $event->expression);
             $this->assertTrue($event->runInBackground);
-            $this->assertTrue($event->withoutOverlapping);
+            $this->assertFalse($event->withoutOverlapping, 'no overlap lock: it was never released reliably');
         }
-        $this->assertCount(3, array_unique(array_map(fn ($e) => $e->mutexName(), $events)), 'each worker has its own overlap lock');
+        $this->assertCount(3, array_unique(array_map(fn ($e) => $e->command, $events)), 'each worker has its own name');
     }
 
     public function test_auto_registers_as_many_workers_as_cores_allow(): void
