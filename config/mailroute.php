@@ -14,6 +14,11 @@ return [
     // Emergency switch: ignore the reCAPTCHA setting (e.g. wrong keys locked everyone out).
     'captcha_disabled' => (bool) env('MAILROUTE_CAPTCHA_DISABLED', false),
 
+    // Queue workers started by the scheduler (shared hosting). "Auto" runs one per CPU core up to this cap;
+    // the number can also be fixed in Settings. MAILROUTE_QUEUE_CORES overrides the core detection.
+    'queue_max_workers' => (int) env('MAILROUTE_QUEUE_MAX_WORKERS', 8),
+    'queue_cores' => (int) env('MAILROUTE_QUEUE_CORES', 0),
+
     // Required (as ?setup=...) to create the first admin from the login page in production.
     'setup_token' => env('MAILROUTE_SETUP_TOKEN'),
 

@@ -5,6 +5,8 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Routing\QuotaManager;
+use App\Support\QueueWorkers;
+use Illuminate\Console\Scheduling\Schedule as Scheduler;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
@@ -51,11 +53,9 @@ Artisan::command('app:captcha-off', function () {
 
 Schedule::command('emails:prune')->dailyAt('03:00');
 
-// Shared hosting without a process manager: let cron start a worker every
-// minute that polls the queue for ~55 seconds, so mail still goes out quickly.
-if (config('mailroute.queue_via_scheduler')) {
-    Schedule::command('queue:work --queue=emails,default --sleep=2 --max-time=55 --tries=4')
-        ->everyMinute()
-        ->withoutOverlapping(2)
-        ->runInBackground();
+// Shared hosting without a process manager: let cron start the queue workers every minute, each polling
+// the queue for ~55 seconds. How many follows the CPU cores ("auto") or the number set under Settings;
+// that is read from the database, so it only happens while the scheduler itself runs.
+if (config('mailroute.queue_via_scheduler') && QueueWorkers::scheduling()) {
+    QueueWorkers::register(app(Scheduler::class));
 }

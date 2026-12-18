@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Auth\Captcha;
 use App\Models\Setting;
+use App\Support\QueueWorkers;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -25,6 +26,11 @@ class Settings extends Component
 
     public int $breaker_cooldown_seconds = 300;
 
+    /** "auto" follows the CPU cores; "manual" runs queue_workers_manual workers. */
+    public string $queue_mode = 'auto';
+
+    public int $queue_workers_manual = 2;
+
     public string $captcha_mode = 'off';
 
     public string $captcha_site_key = '';
@@ -40,6 +46,9 @@ class Settings extends Component
             $this->{$key} = Setting::get($key) ?? $this->{$key};
         }
 
+        $this->queue_mode = QueueWorkers::mode();
+        $this->queue_workers_manual = QueueWorkers::manual() ?? QueueWorkers::auto();
+
         $this->captcha_mode = $captcha->mode();
         $this->captcha_site_key = $captcha->siteKey();
         $this->captcha_min_score = $captcha->minScore();
@@ -52,11 +61,17 @@ class Settings extends Component
             'retention_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'breaker_threshold' => ['required', 'integer', 'min:1', 'max:100'],
             'breaker_cooldown_seconds' => ['required', 'integer', 'min:10', 'max:86400'],
-        ]);
+            'queue_mode' => ['required', Rule::in(['auto', 'manual'])],
+            'queue_workers_manual' => [$this->queue_mode === 'manual' ? 'required' : 'nullable', 'integer', 'min:1', 'max:'.QueueWorkers::HARD_MAX],
+        ], [], ['queue_workers_manual' => 'number of workers']);
+
+        $workers = $data['queue_mode'] === 'manual' ? (int) $data['queue_workers_manual'] : 'auto';
+        unset($data['queue_mode'], $data['queue_workers_manual']);
 
         foreach ($data as $key => $value) {
             Setting::put($key, $value === '' ? null : $value);
         }
+        Setting::put('queue_workers', $workers);
 
         $this->dispatch('toast', message: 'Settings saved');
     }
@@ -104,6 +119,14 @@ class Settings extends Component
             'hasSecret' => $captcha->hasSecret(),
             'captchaActive' => $captcha->enabled(),
             'killSwitch' => (bool) config('mailroute.captcha_disabled'),
+            'workers' => [
+                'cores' => QueueWorkers::cores(),
+                'auto' => QueueWorkers::auto(),
+                'max' => QueueWorkers::maxAuto(),
+                'limit' => QueueWorkers::HARD_MAX,
+                'running' => QueueWorkers::desired(),
+                'viaScheduler' => (bool) config('mailroute.queue_via_scheduler'),
+            ],
         ]);
     }
 }

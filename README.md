@@ -196,14 +196,17 @@ WantedBy=multi-user.target
 * * * * * cd /var/www/mailroute && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-**Shared hosting (cPanel)**: clone into the subdomain folder, keep `APP_ENV=production` and `APP_DEBUG=false`, set `SESSION_SECURE_COOKIE=true` behind HTTPS, point the document root at `public/` (or rewrite to it with `.htaccess`), set `MAILROUTE_QUEUE_VIA_SCHEDULER=true`, and add the single `schedule:run` cron above. The scheduler then starts a worker every minute that polls the queue for 55 seconds. If outgoing SMTP is redirected to the local mail server, turn off *SMTP Restrictions* in WHM to use external SMTP providers.
+**Shared hosting (cPanel)**: clone into the subdomain folder, keep `APP_ENV=production` and `APP_DEBUG=false`, set `SESSION_SECURE_COOKIE=true` behind HTTPS, point the document root at `public/` (or rewrite to it with `.htaccess`), set `MAILROUTE_QUEUE_VIA_SCHEDULER=true`, and add the single `schedule:run` cron above. The scheduler then starts queue workers every minute, each polling the queue for 55 seconds. By default it runs one worker per CPU core (up to `MAILROUTE_QUEUE_MAX_WORKERS`, 8), so a large batch is sent in parallel; under *Settings → Queue workers* you can switch to a fixed number. If outgoing SMTP is redirected to the local mail server, turn off *SMTP Restrictions* in WHM to use external SMTP providers.
 
 ## Configuration
 
 | Variable | Default | |
 | --- | --- | --- |
 | `MAILROUTE_API_RATE_LIMIT` | `600` | API requests per minute per key |
-| `MAILROUTE_QUEUE_VIA_SCHEDULER` | `false` | Start the queue worker from cron (shared hosting) |
+| `MAILROUTE_QUEUE_VIA_SCHEDULER` | `false` | Start the queue workers from cron (shared hosting) |
+| `MAILROUTE_QUEUE_MAX_WORKERS` | `8` | Most workers "auto" starts (one per CPU core up to this); a fixed number can be set under Settings |
+| `MAILROUTE_QUEUE_CORES` | | Override the detected CPU core count (for hosts that report it wrongly) |
+| `DB_QUEUE_RETRY_AFTER` | `180` | Seconds before a reserved job is handed to another worker; keep it above the 120 s job timeout |
 | `MAILROUTE_SETUP_TOKEN` | | Required as `?setup=` to create the first admin from the login page (any environment, except a direct local visit under `APP_ENV=local`) |
 | `MAILROUTE_ALLOW_PRIVATE_ATTACHMENT_URLS` | `false` | Allow `attachments[].path` to fetch private/internal addresses and non-80/443 ports |
 | `MAILROUTE_LOGIN_MAX_ATTEMPTS` | `5` | Wrong passwords before an account is locked |

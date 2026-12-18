@@ -30,6 +30,55 @@
         </x-ui.card>
 
         <x-ui.card>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 class="text-[15px] font-semibold">Queue workers</h2>
+                    <p class="mt-1 text-[13px] text-muted">Emails are sent by background workers. More workers send in parallel, so a large batch clears faster.</p>
+                </div>
+                <x-ui.badge tone="neutral" dot>{{ $workers['running'] }} {{ str('worker')->plural($workers['running']) }} now</x-ui.badge>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label @class([
+                    'flex cursor-pointer flex-col gap-1 rounded-xl border p-3 text-sm transition-colors',
+                    'border-accent bg-accent-soft' => $queue_mode === 'auto',
+                    'border-line hover:bg-surface-2' => $queue_mode !== 'auto',
+                ])>
+                    <span class="flex items-center gap-2 font-medium">
+                        <input type="radio" wire:model.live="queue_mode" value="auto" class="accent-[#1677ff]"> Auto
+                    </span>
+                    <span class="text-[12.5px] text-muted">One worker per CPU core, at most {{ $workers['max'] }}. This server has {{ $workers['cores'] }} {{ str('core')->plural($workers['cores']) }}, so auto runs {{ $workers['auto'] }}.</span>
+                </label>
+                <label @class([
+                    'flex cursor-pointer flex-col gap-1 rounded-xl border p-3 text-sm transition-colors',
+                    'border-accent bg-accent-soft' => $queue_mode === 'manual',
+                    'border-line hover:bg-surface-2' => $queue_mode !== 'manual',
+                ])>
+                    <span class="flex items-center gap-2 font-medium">
+                        <input type="radio" wire:model.live="queue_mode" value="manual" class="accent-[#1677ff]"> Manual
+                    </span>
+                    <span class="text-[12.5px] text-muted">Always run the number of workers you choose.</span>
+                </label>
+            </div>
+
+            @if ($queue_mode === 'manual')
+                <div class="mt-4 sm:w-1/2">
+                    <label for="s-workers" class="label">Number of workers</label>
+                    <input id="s-workers" type="number" min="1" max="{{ $workers['limit'] }}" wire:model="queue_workers_manual" class="field">
+                    @error('queue_workers_manual') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                </div>
+            @endif
+
+            <p class="mt-3 text-[12.5px] text-muted">Each worker uses roughly 80 MB of memory. Changes apply within a minute.</p>
+            @unless ($workers['viaScheduler'])
+                <p class="mt-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-[12.5px] text-warn">
+                    Workers are started by your own process manager here (systemd or Supervisor), so this setting is not used.
+                    On shared hosting set <code class="font-mono">MAILROUTE_QUEUE_VIA_SCHEDULER=true</code> in <code class="font-mono">.env</code>.
+                </p>
+            @endunless
+        </x-ui.card>
+
+        <x-ui.card>
             <h2 class="text-[15px] font-semibold">Data retention</h2>
             <div class="mt-4 sm:w-1/2">
                 <label for="s-retention" class="label">Keep emails for (days)</label>
