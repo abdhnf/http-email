@@ -138,8 +138,10 @@ class QueueWorkersTest extends TestCase
             $_SERVER['argv'] = ['artisan', 'migrate'];
             $this->assertFalse(QueueWorkers::scheduling());
 
-            $_SERVER['argv'] = ['artisan', 'schedule:run'];
-            $this->assertTrue(QueueWorkers::scheduling());
+            foreach (['schedule:run', 'schedule:work', 'schedule:list', 'schedule:finish'] as $command) {
+                $_SERVER['argv'] = ['artisan', $command];
+                $this->assertTrue(QueueWorkers::scheduling(), $command);
+            }
         } finally {
             $_SERVER['argv'] = $argv;
         }

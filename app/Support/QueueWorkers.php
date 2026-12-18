@@ -60,10 +60,16 @@ class QueueWorkers
         return self::manual() ?? self::auto();
     }
 
-    /** True while the scheduler itself runs, the only time the worker events are needed. */
+    /**
+     * True while the scheduler itself runs, the only time the worker events are needed.
+     *
+     * schedule:finish must be on the list: a background event releases its overlap lock by running
+     * schedule:finish, which looks the event up in the schedule. Without it the lock is never
+     * released and each worker only starts every other minute.
+     */
     public static function scheduling(): bool
     {
-        return in_array($_SERVER['argv'][1] ?? '', ['schedule:run', 'schedule:work', 'schedule:list', 'schedule:test'], true);
+        return in_array($_SERVER['argv'][1] ?? '', ['schedule:run', 'schedule:work', 'schedule:finish', 'schedule:list', 'schedule:test'], true);
     }
 
     /** One background worker per slot, every minute; each lives ~55s and the next minute's takes over. */
