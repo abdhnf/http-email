@@ -127,6 +127,7 @@
 
     {{-- Drawer --}}
     @if ($preview)
+        @php $canRead = $preview->contentVisibleTo(auth()->user()); @endphp
         <div class="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[1px]" wire:click="close" x-data x-on:keydown.escape.window="$wire.close()"></div>
         <aside class="fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl flex-col border-l border-line bg-surface shadow-2xl [animation:drawer-in_.25s_ease-out]" role="dialog" aria-modal="true" aria-label="Email {{ $preview->subject }}">
             <div class="flex items-start gap-3 border-b border-line px-6 py-4">
@@ -152,15 +153,15 @@
                 @endif
 
                 <div class="mx-6 overflow-hidden rounded-2xl border border-line">
-                    @can('view_email_content')
+                    @if ($canRead)
                         <x-email-body :email="$preview" height="h-[360px] sm:h-[420px]" />
                     @else
                         <div class="flex flex-col items-center px-6 py-12 text-center">
                             <x-ui.icon name="shield" class="size-6 text-subtle" />
                             <p class="mt-2 text-sm font-medium">Content hidden</p>
-                            <p class="mt-1 text-[13px] text-muted">Your role can see delivery details but not email content.</p>
+                            <p class="mt-1 text-[13px] text-muted">{{ $preview->mailbox_id ? 'This was sent from the inbox. Only members of that mailbox can read it.' : 'Your role can see delivery details but not email content.' }}</p>
                         </div>
-                    @endcan
+                    @endif
                 </div>
 
                 @if ($preview->attachments->isNotEmpty())
@@ -168,13 +169,13 @@
                         <p class="eyebrow mb-2">Attachments</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach ($preview->attachments as $att)
-                                @can('view_email_content')
+                                @if ($canRead)
                                     <a href="{{ route('emails.attachment', [$preview, $att]) }}" class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] hover:bg-surface-2">
                                         <x-ui.icon name="paperclip" class="size-4 text-muted" />{{ $att->filename }}
                                     </a>
                                 @else
                                     <span class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px]"><x-ui.icon name="paperclip" class="size-4 text-muted" />{{ $att->filename }}</span>
-                                @endcan
+                                @endif
                             @endforeach
                         </div>
                     </div>
@@ -198,9 +199,9 @@
 
             <div class="flex flex-wrap gap-2 border-t border-line bg-canvas/60 px-6 py-3">
                 <x-ui.button size="sm" :href="route('emails.show', $preview)"><x-ui.icon name="external" class="size-4" /> Open full view</x-ui.button>
-                @can('view_email_content')
+                @if ($canRead)
                     <x-ui.button size="sm" variant="secondary" :href="route('emails.eml', $preview)" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" class="size-4" /> .eml</x-ui.button>
-                @endcan
+                @endif
                 @can('send_emails')
                     <x-ui.button size="sm" variant="secondary" :href="route('compose', ['from_email' => $preview->id])"><x-ui.icon name="copy" class="size-4" /> Duplicate</x-ui.button>
                 @endcan

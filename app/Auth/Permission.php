@@ -15,6 +15,8 @@ final class Permission
         'send_emails' => ['Compose & send', 'Send emails from the dashboard.', 'Emails'],
         'manage_emails' => ['Retry & cancel', 'Retry failed emails and cancel scheduled ones.', 'Emails'],
         'export_emails' => ['Export CSV', 'Download the send log as CSV.', 'Emails'],
+        'view_inbox' => ['Open the inbox', 'Read and answer mail, only in mailboxes the user is a member of.', 'Inbox'],
+        'manage_mailboxes' => ['Manage mailboxes', 'Create receiving addresses and choose who can open them.', 'Inbox'],
         'view_contacts' => ['View contacts', 'See contacts, lists and import history.', 'Audience'],
         'manage_contacts' => ['Manage contacts', 'Add, import, edit and delete contacts and lists.', 'Audience'],
         'view_templates' => ['View templates', 'See message templates and their preview.', 'Audience'],

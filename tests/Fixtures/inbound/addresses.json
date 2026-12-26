@@ -1,0 +1,15 @@
+[
+    ["info@uns.test", "info@uns.test"],
+    ["Info@UNS.test", "info@uns.test"],
+    ["info+news@uns.test", "info@uns.test"],
+    ["INFO+a+b@Uns.Test", "info@uns.test"],
+    ["<info@uns.test>", "info@uns.test"],
+    [" info@uns.test ", "info@uns.test"],
+    ["budi.s_1@mail.uns.test", "budi.s_1@mail.uns.test"],
+    ["+tag@uns.test", "+tag@uns.test"],
+    ["\"a@b\"@uns.test", "\"a@b\"@uns.test"],
+    ["info", ""],
+    ["@uns.test", ""],
+    ["info@", ""],
+    ["", ""]
+]

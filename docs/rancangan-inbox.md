@@ -1,6 +1,6 @@
 # Rancangan: Inbox (terima, baca, balas)
 
-Status: **rancangan**, belum ada kode (26 Des 2026)
+Status: **fase 1–4 selesai di branch `feat/inbox`**, fase 5 kurang impor D1, fase 6 belum (26 Des 2026). Perbedaan dengan rancangan: bagian 12
 Target: mailroute (Laravel 13, Livewire 4, PostgreSQL, Tailwind 4) + satu Cloudflare Worker kecil
 Branch: `feat/inbox`
 
@@ -446,11 +446,12 @@ Catatan:
 
 Setiap tahap bisa di-merge sendiri. Menu Inbox belum terlihat sampai role diberi izin.
 
-- [ ] **Fase 1: terima.** Migration, model, tanda tangan, endpoint, parser, dan tesnya.
-- [ ] **Fase 2: Worker.** `workers/inbound/` beserta tes dan README. Coba lewat `wrangler dev`.
-- [ ] **Fase 3: baca.** Izin, scope akses, halaman Mailboxes (per domain) dan Inbox, unduhan, CSP.
-- [ ] **Fase 4: balas.** `ReplyComposer`, kolom baru di `emails`, dan **tiga perubahan di 4.5**.
-- [ ] **Fase 5: pelengkap.** Telegram, retensi, impor D1.
+- [x] **Fase 1: terima.** Migration, model, tanda tangan, endpoint, parser, dan tesnya.
+- [x] **Fase 2: Worker.** `workers/inbound/` beserta tes dan README. Coba lewat `wrangler dev`.
+- [x] **Fase 3: baca.** Izin, scope akses, halaman Mailboxes (per domain) dan Inbox, unduhan, CSP.
+- [x] **Fase 4: balas.** `ReplyComposer`, kolom baru di `emails`, dan **tiga perubahan di 4.5**.
+- [x] **Fase 5a: pelengkap.** Telegram dan retensi.
+- [ ] **Fase 5b: impor D1.** Butuh skema database Mail Flare.
 - [ ] **Fase 6: pindah.** Bagian 8.
 
 Selesai kalau: email 20 MB sampai utuh, email yang masuk saat mailroute mati muncul sendiri setelah hidup, balasan
@@ -475,3 +476,15 @@ masuk ke percakapan yang sama di Gmail, dua domain tidak saling tercampur, dan b
 | srv-prod mati lama | Inbox tidak bisa dibuka, tapi email aman di `pending/` sampai 7 hari, lalu di `failed/` 30 hari |
 | Disk penuh | `.eml` dan lampiran tersimpan dua kali. Pantau ukuran `storage/app` |
 | Backup | Backup database saja tidak cukup; `inbound/` dan `inbound-attachments/` harus ikut |
+
+## 12. Perbedaan implementasi dengan rancangan
+
+| Bagian | Yang dibuat | Alasan |
+| --- | --- | --- |
+| 4.5 | `emails.mailbox_id` memakai `restrictOnDelete`, bukan `nullOnDelete` | Kalau menjadi null, balasan lama ikut terbaca di Send log dan API publik |
+| 4.5 | `emails:prune` melewati baris dengan `thread_id`, bukan `mailbox_id` | Setelah percakapannya dihapus, balasannya ikut retensi biasa dan tidak tertinggal selamanya |
+| 3.2 | 401, 403, 3xx, dan balasan lain yang tidak dikenal tetap di `pending/` | Hanya 404, 413, dan 422 yang berarti emailnya memang ditolak |
+| 3.2 | Penanda R2 `config/requeue` mengirim ulang isi `failed/` | Wrangler tidak bisa menyalin envelope di `customMetadata`, jadi pemindahan manual akan merusaknya |
+| 5.3 | `inbound:recover` tiap 30 menit | Email yang tersimpan tapi gagal masuk antrean tetap diproses |
+| 5.3 | Isi teks dan HTML di database dibatasi 2 MB | Menjaga batas memori; `.eml` tetap utuh |
+| 6.4 | `cid:` diberi ID baru saat diteruskan | Symfony Mailer menolak Content-ID tanpa `@` |

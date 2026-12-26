@@ -18,6 +18,7 @@ class Email extends Model
         'api_key_id', 'from', 'to', 'cc', 'bcc', 'reply_to', 'subject', 'html', 'text',
         'headers', 'tags', 'status', 'routing_rule_id', 'provider_id', 'forced_route', 'broadcast_id',
         'provider_message_id', 'attempts', 'scheduled_at', 'sent_at', 'failed_reason', 'idempotency_key',
+        'mailbox_id', 'thread_id', 'sent_by_user_id',
     ];
 
     protected function casts(): array
@@ -47,6 +48,28 @@ class Email extends Model
     public function broadcast(): BelongsTo
     {
         return $this->belongsTo(Broadcast::class);
+    }
+
+    /** Set when the email was sent from the inbox. */
+    public function mailbox(): BelongsTo
+    {
+        return $this->belongsTo(Mailbox::class);
+    }
+
+    public function sentBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sent_by_user_id');
+    }
+
+    /**
+     * Whether a user may read the body and attachments. Mail sent from the inbox belongs to its mailbox:
+     * the send log permission is not enough, not even for owners.
+     */
+    public function contentVisibleTo(?User $user): bool
+    {
+        return $user !== null
+            && $user->can('view_email_content')
+            && ($this->mailbox_id === null || (bool) $this->mailbox?->hasMember($user));
     }
 
     public function routingRule(): BelongsTo

@@ -1,10 +1,13 @@
 <?php
 
 use App\Jobs\DispatchBroadcastJob;
+use App\Jobs\ParseInboundEmailJob;
 use App\Models\Broadcast;
 use App\Models\Contact;
 use App\Models\ContactImport;
 use App\Models\Email;
+use App\Models\InboundEmail;
+use App\Models\MailThread;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -23,6 +26,8 @@ Artisan::command('emails:prune', function (QuotaManager $quota) {
 
     Email::where('created_at', '<', $cutoff)
         ->whereNotIn('status', ['queued', 'sending', 'scheduled'])
+        // Replies stay as long as their conversation does (see inbound:prune).
+        ->whereNull('thread_id')
         ->select('id')
         ->chunkById(500, function ($emails) use (&$deleted) {
             foreach ($emails as $email) {
@@ -70,6 +75,42 @@ Artisan::command('emails:prune', function (QuotaManager $quota) {
         ."{$orphans} orphan import file(s) and {$contacts} unsubscribed contact(s).");
 })->purpose('Delete emails, campaigns, import reports and old unsubscribed contacts past their retention');
 
+Artisan::command('inbound:prune', function () {
+    $days = Setting::get('inbound_retention_days');
+    $deleted = 0;
+
+    InboundEmail::where(fn ($q) => $q
+        ->where('trashed_at', '<', now()->subDays(InboundEmail::TRASH_DAYS))
+        ->when((int) $days >= 1, fn ($q) => $q->orWhere('received_at', '<', now()->subDays((int) $days))))
+        ->select(['id', 'raw_path'])
+        ->chunkById(200, function ($emails) use (&$deleted) {
+            foreach ($emails as $email) {
+                $email->purge();
+                $deleted++;
+            }
+        });
+
+    // Replies of a removed conversation lose their thread_id and then follow the normal email retention.
+    $threads = MailThread::whereDoesntHave('inboundEmails')->delete();
+
+    // Uploads that were interrupted.
+    foreach (Storage::disk('local')->files('inbound/tmp') as $file) {
+        if (Storage::disk('local')->lastModified($file) < now()->subDay()->timestamp) {
+            Storage::disk('local')->delete($file);
+        }
+    }
+
+    $this->info("Deleted {$deleted} received email(s) and {$threads} empty conversation(s).");
+})->purpose('Delete received mail that is past its retention or has been in the trash for 30 days');
+
+Artisan::command('inbound:recover', function () {
+    // Stored but never parsed: the queue was down or the worker was killed.
+    $ids = InboundEmail::where('status', 'received')->where('created_at', '<', now()->subMinutes(30))->limit(200)->pluck('id');
+    $ids->each(fn ($id) => ParseInboundEmailJob::dispatch($id));
+
+    $this->info("Queued {$ids->count()} received email(s) for parsing again.");
+})->purpose('Parse received mail that is stuck');
+
 Artisan::command('app:create-admin {email?} {--name=Admin}', function () {
     $email = $this->argument('email') ?? text('Email', required: true);
     $pass = password('Password (min 10 characters)', required: true, validate: fn ($v) => strlen($v) < 10 ? 'At least 10 characters.' : null);
@@ -102,6 +143,8 @@ Artisan::command('broadcasts:tick', function () {
     $this->info("Tick: {$due->count()} scheduled campaign(s) started.");
 })->purpose('Top up the queue for running broadcasts and start scheduled ones');
 
+Schedule::command('inbound:prune')->dailyAt('02:50');
+Schedule::command('inbound:recover')->everyThirtyMinutes()->withoutOverlapping();
 Schedule::command('emails:prune')->dailyAt('03:00');
 Schedule::command('broadcasts:tick')->everyMinute()->withoutOverlapping();
 

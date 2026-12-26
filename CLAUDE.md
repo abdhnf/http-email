@@ -7,6 +7,7 @@ Self-hosted email router: Resend-compatible HTTP API in front of many SMTP/HTTP 
 - `app/Jobs/SendEmailJob.php`: walks the candidate providers, records `email_attempts`, retries with backoff.
 - `app/Routing/`: `EmailRouter` (rule matching, failover/weighted ordering), `QuotaManager` (atomic Postgres upsert per minute/hour/day), `CircuitBreaker`.
 - `app/Mail/Drivers/`: one driver per provider type; `DriverException` classifies failures as retryable / provider fault / permanent.
+- `app/Inbound/` + `app/Http/Controllers/InboundController.php` + `workers/inbound/`: receiving mail. The Worker stores to R2 and posts the raw `.eml`; `ParseInboundEmailJob` parses and threads it. Every inbox query goes through `accessibleBy($user)` (mailbox membership, owners too); `emails` rows with a `mailbox_id` are private to that mailbox. Address rules are shared by PHP and the Worker via `tests/Fixtures/inbound/addresses.json`.
 - `app/Livewire/` + `resources/views/livewire/`: dashboard. Design tokens in `resources/css/app.css`, shared UI in `resources/views/components/ui/`.
 
 ## Conventions

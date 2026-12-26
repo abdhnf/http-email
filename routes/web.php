@@ -3,6 +3,7 @@
 use App\Http\Controllers\ContactDownloadController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\EmailDownloadController;
+use App\Http\Controllers\InboundDownloadController;
 use App\Livewire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +30,7 @@ Route::post('/logout', function (Request $request) {
 Route::middleware('auth')->prefix('dashboard')->group(function () {
     // Landing page: the first section this user's role can open.
     Route::get('/start', function (Request $request) {
-        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'view_templates' => 'templates', 'view_broadcasts' => 'broadcasts', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
+        foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'view_inbox' => 'inbox', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'view_templates' => 'templates', 'view_broadcasts' => 'broadcasts', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
             if ($request->user()->can($permission)) {
                 return redirect()->route($route);
             }
@@ -50,6 +51,15 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
     });
     Route::get('/emails-export', [EmailDownloadController::class, 'export'])->name('emails.export')->middleware('can:export_emails');
     Route::get('/send', Livewire\Compose::class)->name('compose')->middleware('can:send_emails');
+
+    // Permission opens the menu; membership of the mailbox is checked per query.
+    Route::middleware('can:view_inbox')->group(function () {
+        Route::get('/inbox', Livewire\Inbox\Index::class)->name('inbox');
+        Route::get('/inbox/{thread}', Livewire\Inbox\Show::class)->name('inbox.show')->whereNumber('thread');
+        Route::get('/inbox/{email}/eml', [InboundDownloadController::class, 'eml'])->name('inbox.eml')->whereUuid('email');
+        Route::get('/inbox/{email}/attachments/{attachment}', [InboundDownloadController::class, 'attachment'])->name('inbox.attachment')->whereUuid('email')->whereNumber('attachment');
+    });
+    Route::get('/mailboxes', Livewire\Mailboxes::class)->name('mailboxes')->middleware('can:manage_mailboxes');
 
     Route::middleware('can:view_contacts')->group(function () {
         Route::get('/contacts', Livewire\Contacts\Index::class)->name('contacts');

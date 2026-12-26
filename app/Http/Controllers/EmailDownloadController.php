@@ -7,6 +7,7 @@ use App\Mail\Drivers\SmtpDriver;
 use App\Mail\OutgoingMessage;
 use App\Models\Email;
 use App\Models\EmailAttachment;
+use App\Support\Address;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -18,11 +19,15 @@ class EmailDownloadController extends Controller
     /** The email as an RFC 822 .eml file, openable in any mail client. */
     public function eml(Email $email): Response
     {
+        abort_unless($email->contentVisibleTo(request()->user()), 404);
+
         $email->load('attachments');
         $mime = (new SmtpDriver([]))->buildMime(OutgoingMessage::fromEmail($email));
         $mime->date($email->created_at->toDateTimeImmutable());
-        if ($email->provider_message_id) {
-            $mime->getHeaders()->addIdHeader('Message-ID', trim($email->provider_message_id, '<>'));
+        // Some providers return an internal id (Resend: a UUID) that is not a valid Message-ID.
+        $messageId = trim((string) $email->provider_message_id, '<>');
+        if (Address::isValid($messageId)) {
+            $mime->getHeaders()->addIdHeader('Message-ID', $messageId);
         }
 
         return response($mime->toString(), 200, [
@@ -33,6 +38,7 @@ class EmailDownloadController extends Controller
 
     public function attachment(Email $email, EmailAttachment $attachment): Response
     {
+        abort_unless($email->contentVisibleTo(request()->user()), 404);
         abort_unless($attachment->email_id === $email->id, 404);
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 

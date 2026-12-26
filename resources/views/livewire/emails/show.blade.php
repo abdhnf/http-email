@@ -1,3 +1,4 @@
+@php $canRead = $email->contentVisibleTo(auth()->user()); @endphp
 <div @if (in_array($email->status, ['queued', 'sending', 'scheduled'])) wire:poll.5s @endif>
     <a href="{{ route('emails') }}" wire:navigate class="mb-5 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink">
         <x-ui.icon name="chevron-left" class="size-3.5" />
@@ -7,9 +8,9 @@
     <x-ui.page-header :title="$email->subject">
         <x-slot:actions>
             <x-ui.status :status="$email->status" class="text-[13px]" />
-            @can('view_email_content')
+            @if ($canRead)
                 <x-ui.button variant="secondary" size="sm" :href="route('emails.eml', $email)" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" class="size-4" /> Download .eml</x-ui.button>
-            @endcan
+            @endif
             @can('send_emails')
                 <x-ui.button variant="secondary" size="sm" :href="route('compose', ['from_email' => $email->id])"><x-ui.icon name="copy" class="size-4" /> Duplicate</x-ui.button>
             @endcan
@@ -48,15 +49,15 @@
             </x-ui.card>
 
             <x-ui.card :padding="false" class="overflow-hidden">
-                @can('view_email_content')
+                @if ($canRead)
                     <x-email-body :email="$email" height="h-[420px] sm:h-[600px]" />
                 @else
                     <div class="flex flex-col items-center px-6 py-16 text-center">
                         <x-ui.icon name="shield" class="size-6 text-subtle" />
                         <p class="mt-2 text-sm font-medium">Content hidden</p>
-                        <p class="mt-1 text-[13px] text-muted">Your role can see delivery details but not email content.</p>
+                        <p class="mt-1 text-[13px] text-muted">{{ $email->mailbox_id ? 'This was sent from the inbox. Only members of that mailbox can read it.' : 'Your role can see delivery details but not email content.' }}</p>
                     </div>
-                @endcan
+                @endif
             </x-ui.card>
         </div>
 
@@ -108,11 +109,11 @@
                             <dt class="text-[12px] text-muted">Attachments</dt>
                             @foreach ($email->attachments as $att)
                                 <dd class="truncate">
-                                    @can('view_email_content')
+                                    @if ($canRead)
                                         <a href="{{ route('emails.attachment', [$email, $att]) }}" class="text-accent hover:underline">{{ $att->filename }}</a>
                                     @else
                                         {{ $att->filename }}
-                                    @endcan
+                                    @endif
                                     <span class="text-muted">· {{ $att->size < 1024 ? $att->size.' B' : ($att->size < 1048576 ? round($att->size / 1024, 1).' KB' : round($att->size / 1048576, 1).' MB') }}</span></dd>
                             @endforeach
                         </div>

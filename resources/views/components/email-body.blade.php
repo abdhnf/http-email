@@ -1,9 +1,10 @@
-@props(['email' => null, 'html' => null, 'text' => null, 'height' => 'h-[520px]', 'fill' => false])
+@props(['email' => null, 'html' => null, 'text' => null, 'height' => 'h-[520px]', 'fill' => false, 'srcdoc' => null])
 
 @php
     // Bisa dipanggil dengan model Email atau dengan isi mentah (preview template).
     $bodyHtml = $html ?? $email?->html;
     $bodyText = $text ?? $email?->text;
+    // $srcdoc: what the preview shows instead of the source, for mail from strangers (App\Inbound\SafeHtml).
     // With $fill the panel grows into a stretched card; on phones it keeps a fixed height.
     $panelHeight = $fill ? 'h-[360px] lg:h-full' : $height;
 @endphp
@@ -27,7 +28,7 @@
     </div>
     <div x-show="tab === 'html'" @class(['bg-white', 'lg:flex lg:min-h-0 lg:flex-1' => $fill])>
         @if ($bodyHtml)
-            <iframe srcdoc="{{ $bodyHtml }}" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" class="{{ $panelHeight }} w-full" title="Email preview"></iframe>
+            <iframe srcdoc="{{ $srcdoc ?? $bodyHtml }}" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" class="{{ $panelHeight }} w-full" title="Email preview"></iframe>
         @else
             <p class="p-6 text-sm text-slate-500">This email has no HTML body.</p>
         @endif

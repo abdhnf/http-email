@@ -85,6 +85,33 @@
         </div>
     </form>
 
+    {{-- Inbox --}}
+    <form wire:submit="saveInbox" class="mt-8 max-w-2xl space-y-4">
+        <x-ui.card>
+            <h2 class="text-[15px] font-semibold">Inbox</h2>
+            <div class="mt-4 sm:w-1/2">
+                <label for="s-inbound-days" class="label">Keep received mail for (days)</label>
+                <input id="s-inbound-days" type="number" min="1" max="3650" wire:model="inbound_retention_days" class="field" placeholder="Empty = forever">
+                <p class="mt-1.5 text-[12.5px] text-muted">Applies to all received mail, starred too. The trash is emptied after {{ \App\Models\InboundEmail::TRASH_DAYS }} days either way.</p>
+                @error('inbound_retention_days') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+            </div>
+            <div class="mt-4">
+                <label for="s-telegram" class="label">Telegram bot token <span class="font-normal text-muted">(optional)</span></label>
+                <input id="s-telegram" wire:model="telegram_bot_token" type="password" class="field font-mono text-[13px]" autocomplete="new-password"
+                       placeholder="{{ $hasTelegramToken ? 'Saved (encrypted). Leave blank to keep it.' : '' }}">
+                <p class="mt-1.5 text-[12.5px] text-muted">Sends new-mail notifications to the chat ID set on each mailbox.</p>
+                @error('telegram_bot_token') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+            </div>
+        </x-ui.card>
+
+        <div class="flex flex-wrap justify-end gap-2">
+            @if ($hasTelegramToken)
+                <x-ui.button variant="ghost" wire:click="forgetTelegramToken" wire:confirm="Remove the bot token and stop all notifications?" class="mr-auto text-bad hover:bg-bad-soft hover:text-bad">Remove bot token</x-ui.button>
+            @endif
+            <x-ui.button type="submit">Save inbox settings</x-ui.button>
+        </div>
+    </form>
+
     {{-- Sign-in captcha --}}
     <form wire:submit="saveCaptcha" class="mt-8 max-w-2xl">
         <x-ui.card>

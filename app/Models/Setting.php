@@ -20,6 +20,12 @@ class Setting extends Model
         'broadcast_footer' => null,
     ];
 
+    /** Inbox: days to keep received mail (null = forever). The bot token is stored encrypted. */
+    public const INBOX_DEFAULTS = [
+        'inbound_retention_days' => null,
+        'telegram_bot_token' => null,
+    ];
+
     /** Settings with their own handling (captcha_secret is stored encrypted and never sent to the browser). */
     public const CAPTCHA_DEFAULTS = [
         'captcha_mode' => 'off',
@@ -47,7 +53,7 @@ class Setting extends Model
     {
         $all = Cache::remember('settings.all', 60, fn () => self::pluck('value', 'key')->all());
 
-        return $all[$key] ?? self::DEFAULTS[$key] ?? self::CAPTCHA_DEFAULTS[$key] ?? null;
+        return $all[$key] ?? self::DEFAULTS[$key] ?? self::CAPTCHA_DEFAULTS[$key] ?? self::INBOX_DEFAULTS[$key] ?? null;
     }
 
     public static function put(string $key, mixed $value): void

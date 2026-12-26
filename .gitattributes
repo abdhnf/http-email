@@ -9,3 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Mail fixtures: every byte counts, including CRLF.
+*.eml -text

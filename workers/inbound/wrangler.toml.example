@@ -1,0 +1,23 @@
+# Copy to wrangler.toml (ignored by git) and adjust.
+name = "mailroute-inbound"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# No public URL: this Worker only receives email and runs on a schedule.
+workers_dev = false
+preview_urls = false
+
+[[r2_buckets]]
+binding = "INBOUND"
+bucket_name = "mailroute-inbound"
+
+[vars]
+MAILROUTE_URL = "https://mail.example.com"
+
+# INBOUND_SECRET is a secret, not a var: npx wrangler secret put INBOUND_SECRET
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true

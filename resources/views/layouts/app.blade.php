@@ -12,6 +12,10 @@
                 ['emails', 'Emails', 'mail', 'view_emails'],
                 ['compose', 'Send email', 'send', 'send_emails'],
             ],
+            'Inbox' => [
+                ['inbox', 'Inbox', 'inbox', 'view_inbox'],
+                ['mailboxes', 'Mailboxes', 'at', 'manage_mailboxes'],
+            ],
             'Delivery' => [
                 ['providers', 'Providers', 'server', 'manage_providers'],
                 ['routing', 'Routing', 'route', 'manage_routing'],

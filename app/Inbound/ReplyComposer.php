@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Inbound;
+
+use App\Models\Email;
+use App\Models\InboundEmail;
+use App\Models\User;
+use App\Services\EmailIntake;
+use App\Support\Address;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Builds replies and forwards for received mail. They are ordinary `emails` rows, so routing,
+ * quotas, failover and retries apply to them like to everything else.
+ */
+class ReplyComposer
+{
+    public const MODES = ['reply', 'reply_all', 'forward'];
+
+    private const MAX_QUOTE_CHARS = 20000;
+
+    /** Mail servers cut or refuse very long headers; the first id and the latest ones matter most. */
+    private const MAX_REFERENCES = 20;
+
+    public function __construct(private readonly EmailIntake $intake) {}
+
+    /**
+     * Prefilled recipients and subject.
+     *
+     * @return array{to: list<string>, cc: list<string>, subject: string}
+     */
+    public function draft(InboundEmail $email, string $mode): array
+    {
+        $subject = $email->subject ?? '';
+        if ($mode === 'forward') {
+            return ['to' => [], 'cc' => [], 'subject' => $this->prefixed('Fwd:', '/^(fwd?|tr|wg):/i', $subject)];
+        }
+
+        $to = $this->valid($email->reply_to ?: [$this->from($email)]);
+        $cc = [];
+        if ($mode === 'reply_all') {
+            $skip = array_map(Address::mailbox(...), array_map(Address::emailOnly(...), $to));
+            $skip[] = $email->mailbox->address;
+            foreach ($this->valid([...($email->to ?? []), ...($email->cc ?? [])]) as $address) {
+                $key = Address::mailbox(Address::emailOnly($address));
+                if (! in_array($key, $skip, true)) {
+                    $skip[] = $key;
+                    $cc[] = $address;
+                }
+            }
+        }
+
+        return ['to' => $to, 'cc' => $cc, 'subject' => $this->prefixed('Re:', '/^(re|aw|sv|bls):/i', $subject)];
+    }
+
+    /**
+     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, quote?: bool}  $input
+     *
+     * @throws AuthorizationException when the user may not reply from this mailbox
+     * @throws ValidationException
+     */
+    public function send(InboundEmail $email, User $user, string $mode, array $input): Email
+    {
+        $mailbox = $email->mailbox;
+        if (! in_array($mode, self::MODES, true) || ! $user->can('view_inbox') || ! $mailbox->canReply($user)) {
+            throw new AuthorizationException('You cannot reply from this mailbox.');
+        }
+
+        // From and Reply-To always come from the mailbox, never from the browser.
+        $payload = [
+            'from' => $mailbox->sender(),
+            'reply_to' => [$mailbox->address],
+            'to' => $input['to'],
+            'cc' => $input['cc'] ?: null,
+            'subject' => trim($input['subject']) !== '' ? $input['subject'] : '(no subject)',
+            'tags' => [['name' => 'source', 'value' => 'inbox']],
+        ];
+
+        $payload += $mode === 'forward'
+            ? $this->forwarded($email, $input['body'])
+            : [
+                'text' => $input['body'].(($input['quote'] ?? true) ? $this->quoted($email) : ''),
+                'headers' => $this->threadHeaders($email) ?: null,
+            ];
+
+        $sent = $this->intake->create($this->intake->normalize($payload), mailbox: [
+            'mailbox_id' => $mailbox->id,
+            'thread_id' => $email->thread_id,
+            'sent_by_user_id' => $user->id,
+        ]);
+        $email->thread?->touchLastMessage($sent->created_at);
+
+        return $sent;
+    }
+
+    /** @return array<string, string> */
+    private function threadHeaders(InboundEmail $email): array
+    {
+        $clean = fn (?string $id) => preg_replace('/[^\x21-\x7E]+|[<>]/', '', (string) $id);
+        $id = $clean($email->message_id);
+        if ($id === '') {
+            return [];
+        }
+
+        $references = array_values(array_unique(array_filter([...array_map($clean, $email->references ?? []), $id])));
+        if (count($references) > self::MAX_REFERENCES) {
+            $references = [$references[0], ...array_slice($references, 1 - self::MAX_REFERENCES)];
+        }
+
+        return [
+            'In-Reply-To' => "<{$id}>",
+            'References' => implode(' ', array_map(fn ($r) => "<{$r}>", $references)),
+        ];
+    }
+
+    private function quoted(InboundEmail $email): string
+    {
+        $lines = preg_split('/\r\n|\r|\n/', $this->plainText($email));
+
+        return "\n\nOn {$email->received_at->format('j M Y, H:i')} UTC, {$this->from($email)} wrote:\n"
+            .implode("\n", array_map(fn ($line) => rtrim('> '.$line), $lines));
+    }
+
+    /** @return array{text: string, html?: string, attachments?: list<array<string, mixed>>} */
+    private function forwarded(InboundEmail $email, string $note): array
+    {
+        $header = implode("\n", array_filter([
+            '---------- Forwarded message ----------',
+            'From: '.$this->from($email),
+            'Date: '.$email->received_at->format('j M Y, H:i').' UTC',
+            'Subject: '.($email->subject ?? '(no subject)'),
+            'To: '.implode(', ', $email->to ?? [$email->envelope_to]),
+            $email->cc ? 'Cc: '.implode(', ', $email->cc) : null,
+        ]));
+
+        $out = ['text' => "{$note}\n\n{$header}\n\n".$this->plainText($email, null)];
+        $html = $email->html;
+
+        foreach ($email->attachments as $i => $attachment) {
+            $item = [
+                'filename' => $attachment->filename,
+                'content' => base64_encode((string) Storage::disk('local')->get($attachment->path)),
+                'content_type' => $attachment->content_type,
+            ];
+            if ($item['content'] === '') {
+                continue; // an empty file cannot be sent through the intake
+            }
+            if ($attachment->content_id && $html !== null && str_contains($html, "cid:{$attachment->content_id}")) {
+                // Senders use ids that our MIME library refuses, so inline images get fresh ones.
+                $item['content_id'] = "inline-{$i}@mailroute";
+                $html = str_replace("cid:{$attachment->content_id}", "cid:{$item['content_id']}", $html);
+            }
+            $out['attachments'][] = $item;
+        }
+
+        if ($html !== null) {
+            $out['html'] = '<div>'.nl2br(e("{$note}\n\n{$header}"))."</div><br>\n".$html;
+        }
+
+        return $out;
+    }
+
+    private function plainText(InboundEmail $email, ?int $limit = self::MAX_QUOTE_CHARS): string
+    {
+        $text = trim((string) $email->text) !== '' ? $email->text : MimeParser::htmlToText($email->html);
+
+        return trim($limit === null ? $text : mb_substr($text, 0, $limit));
+    }
+
+    private function from(InboundEmail $email): string
+    {
+        $address = (string) $email->from_email;
+
+        return $email->from_name ? "{$this->quotedName($email->from_name)} <{$address}>" : $address;
+    }
+
+    private function quotedName(string $name): string
+    {
+        return '"'.str_replace(['\\', '"'], ['\\\\', '\\"'], $name).'"';
+    }
+
+    /**
+     * @param  list<string>  $addresses
+     * @return list<string>
+     */
+    private function valid(array $addresses): array
+    {
+        return array_values(array_filter($addresses, Address::isValid(...)));
+    }
+
+    private function prefixed(string $prefix, string $already, string $subject): string
+    {
+        return mb_substr(preg_match($already, $subject) ? $subject : trim("{$prefix} {$subject}"), 0, 900);
+    }
+}

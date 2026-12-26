@@ -39,6 +39,12 @@
         'template' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
         'broadcast' => '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',
         'power' => '<path d="M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0"/>',
+        'inbox' => '<path d="M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>',
+        'at' => '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 5 2.2V12a9 9 0 1 0-3.5 7.1"/>',
+        'star' => '<path d="m12 3.5 2.7 5.4 6 .9-4.3 4.2 1 6-5.4-2.8L6.6 20l1-6-4.3-4.2 6-.9z"/>',
+        'archive' => '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+        'reply' => '<path d="m9 6-6 6 6 6M3 12h11a7 7 0 0 1 7 7"/>',
+        'forward' => '<path d="m15 6 6 6-6 6M21 12H10a7 7 0 0 0-7 7"/>',
         'expand' => '<path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/>',
     ];
 @endphp

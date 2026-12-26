@@ -17,6 +17,13 @@ return [
     // Required (as ?setup=...) to create the first admin from the login page in production.
     'setup_token' => env('MAILROUTE_SETUP_TOKEN'),
 
+    // Shared with the Cloudflare Worker in workers/inbound. Empty = receiving is off.
+    'inbound_secret' => env('MAILROUTE_INBOUND_SECRET'),
+    // Still accepted while the Worker is being switched to a new secret.
+    'inbound_secret_previous' => env('MAILROUTE_INBOUND_SECRET_PREVIOUS'),
+    // Cloudflare Email Routing accepts 25 MiB; one extra MiB of headroom.
+    'inbound_max_bytes' => 26 * 1024 * 1024,
+
     // attachments[].path may only fetch public hosts on ports 80/443; set true to allow private/internal URLs.
     'allow_private_attachment_urls' => (bool) env('MAILROUTE_ALLOW_PRIVATE_ATTACHMENT_URLS', false),
 ];

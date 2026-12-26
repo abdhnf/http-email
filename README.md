@@ -110,6 +110,9 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
   campaign with a queue window, pause/resume/cancel and a per-recipient delivery log. Every broadcast
   email is a normal email, so routing, quotas and failover still apply, and it carries a working
   `List-Unsubscribe` link.
+- **Inbox**: receive mail for any number of domains through a small Cloudflare Worker, read it in conversations,
+  and reply, reply all or forward. Only the members of a mailbox can open it, owners included. Remote images are
+  blocked until you ask for them, and replies use the same routing and failover as everything else.
 - **Compose** and schedule emails from the browser through the same routing as the API.
 - **Users and dynamic roles**, deactivation that signs people out immediately, and protection against removing the last owner.
 - **Sign-in protection**: 5 wrong passwords lock an account for 30 minutes (20 per IP), and optional Google reCAPTCHA v2 or v3.
@@ -208,6 +211,15 @@ restarted.
 
 **Shared hosting (cPanel)**: clone into the subdomain folder, keep `APP_ENV=production` and `APP_DEBUG=false`, set `SESSION_SECURE_COOKIE=true` behind HTTPS, point the document root at `public/` (or rewrite to it with `.htaccess`), set `MAILROUTE_QUEUE_VIA_SCHEDULER=true`, and add the single `schedule:run` cron above. The scheduler then starts a worker every minute that polls the queue for 55 seconds. If outgoing SMTP is redirected to the local mail server, turn off *SMTP Restrictions* in WHM to use external SMTP providers.
 
+### Receiving mail (optional)
+
+Cloudflare Email Routing hands each email to the Worker in [`workers/inbound`](workers/inbound/README.md), which keeps
+it in R2 until mailroute has stored it. Set `MAILROUTE_INBOUND_SECRET`, add mailboxes in the dashboard, and give roles
+the *Open the inbox* permission. Then add a routing rule for every mailbox domain, to a provider where that domain is
+verified and that has no *Default sender*; otherwise replies leave with another From address.
+
+Back up `storage/app/private/inbound` and `inbound-attachments` together with the database.
+
 ## Configuration
 
 | Variable | Default | |
@@ -216,6 +228,8 @@ restarted.
 | `MAILROUTE_QUEUE_VIA_SCHEDULER` | `false` | Start the queue worker from cron (shared hosting) |
 | `MAILROUTE_SETUP_TOKEN` | | Required as `?setup=` to create the first admin from the login page (any environment, except a direct local visit under `APP_ENV=local`) |
 | `MAILROUTE_ALLOW_PRIVATE_ATTACHMENT_URLS` | `false` | Allow `attachments[].path` to fetch private/internal addresses and non-80/443 ports |
+| `MAILROUTE_INBOUND_SECRET` | | Shared with the inbound Worker. Empty turns receiving off |
+| `MAILROUTE_INBOUND_SECRET_PREVIOUS` | | Old secret, still accepted during a rotation |
 | `MAILROUTE_LOGIN_MAX_ATTEMPTS` | `5` | Wrong passwords before an account is locked |
 | `MAILROUTE_LOGIN_LOCKOUT_MINUTES` | `30` | Lockout length |
 | `MAILROUTE_CAPTCHA_DISABLED` | `false` | Ignore the reCAPTCHA setting (recovery switch) |

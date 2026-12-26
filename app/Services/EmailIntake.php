@@ -105,8 +105,10 @@ class EmailIntake
     /**
      * Store a normalised payload and queue it. Returns the existing email when
      * the idempotency key was seen before for this API key.
+     *
+     * @param  array{mailbox_id?: int, thread_id?: ?int, sent_by_user_id?: int}  $mailbox  set for mail sent from the inbox
      */
-    public function create(array $data, ?ApiKey $key = null, ?string $idempotencyKey = null, ?string $forcedRoute = null): Email
+    public function create(array $data, ?ApiKey $key = null, ?string $idempotencyKey = null, ?string $forcedRoute = null, array $mailbox = []): Email
     {
         if ($idempotencyKey !== null) {
             $existing = $this->findIdempotent($key, $idempotencyKey);
@@ -116,7 +118,7 @@ class EmailIntake
         }
 
         try {
-            return $this->store($data, $key, $idempotencyKey, $forcedRoute);
+            return $this->store($data, $key, $idempotencyKey, $forcedRoute, $mailbox);
         } catch (UniqueConstraintViolationException $e) {
             // Two concurrent requests with the same Idempotency-Key: the other one won.
             return $this->findIdempotent($key, $idempotencyKey) ?? throw $e;
@@ -128,13 +130,13 @@ class EmailIntake
         return Email::where('api_key_id', $key?->id)->where('idempotency_key', $idempotencyKey)->first();
     }
 
-    private function store(array $data, ?ApiKey $key, ?string $idempotencyKey, ?string $forcedRoute): Email
+    private function store(array $data, ?ApiKey $key, ?string $idempotencyKey, ?string $forcedRoute, array $mailbox): Email
     {
 
         $attachments = $this->resolveAttachments($data['attachments'] ?? []);
         $scheduled = $data['scheduled_at'] && $data['scheduled_at']->isFuture() ? $data['scheduled_at'] : null;
 
-        $email = DB::transaction(function () use ($data, $key, $idempotencyKey, $forcedRoute, $attachments, $scheduled) {
+        $email = DB::transaction(function () use ($data, $key, $idempotencyKey, $forcedRoute, $mailbox, $attachments, $scheduled) {
             $email = Email::create([
                 'api_key_id' => $key?->id,
                 'from' => $data['from'],
@@ -151,6 +153,9 @@ class EmailIntake
                 'scheduled_at' => $scheduled,
                 'forced_route' => $forcedRoute,
                 'idempotency_key' => $idempotencyKey,
+                'mailbox_id' => $mailbox['mailbox_id'] ?? null,
+                'thread_id' => $mailbox['thread_id'] ?? null,
+                'sent_by_user_id' => $mailbox['sent_by_user_id'] ?? null,
             ]);
 
             foreach ($attachments as $i => $a) {

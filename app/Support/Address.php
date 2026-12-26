@@ -32,6 +32,24 @@ final class Address
         }
     }
 
+    /**
+     * Envelope recipient -> mailbox address: lowercase, without "+tag". '' when it is not an address.
+     * workers/inbound normalises the same way; both are tested with tests/Fixtures/inbound/addresses.json.
+     */
+    public static function mailbox(string $address): string
+    {
+        $address = strtolower(trim($address, " \t\r\n<>"));
+        $at = strrpos($address, '@');
+        if ($at === false || $at === 0 || $at === strlen($address) - 1) {
+            return '';
+        }
+
+        $local = substr($address, 0, $at);
+        $plus = strpos($local, '+');
+
+        return ($plus ? substr($local, 0, $plus) : $local).substr($address, $at);
+    }
+
     public static function domainOf(string $address): string
     {
         if (preg_match('/<([^>]+)>/', $address, $m)) {

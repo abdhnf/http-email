@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Auth\Captcha;
+use App\Inbound\Telegram;
 use App\Models\Setting;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
@@ -44,12 +45,19 @@ class Settings extends Component
     /** Delete unsubscribed contacts older than this many days; empty keeps them forever. */
     public ?int $contact_retention_days = null;
 
+    /** Days to keep received mail; empty keeps it forever. */
+    public ?int $inbound_retention_days = null;
+
+    /** Only filled when the admin types a new token; the stored one never reaches the browser. */
+    public string $telegram_bot_token = '';
+
     public function mount(Captcha $captcha): void
     {
         foreach (array_keys(Setting::DEFAULTS) as $key) {
             $this->{$key} = Setting::get($key) ?? $this->{$key};
         }
 
+        $this->inbound_retention_days = Setting::get('inbound_retention_days');
         $this->captcha_mode = $captcha->mode();
         $this->captcha_site_key = $captcha->siteKey();
         $this->captcha_min_score = $captcha->minScore();
@@ -124,6 +132,30 @@ class Settings extends Component
         $this->dispatch('toast', message: 'Broadcast settings saved');
     }
 
+    public function saveInbox(): void
+    {
+        $data = $this->validate([
+            'inbound_retention_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            'telegram_bot_token' => ['nullable', 'string', 'max:200', 'regex:/\A\s*\d+:[\w-]+\s*\z/'],
+        ], ['telegram_bot_token.regex' => 'A bot token looks like 123456:ABC-DEF. Copy it from @BotFather.'], [
+            'inbound_retention_days' => 'retention',
+        ]);
+
+        Setting::put('inbound_retention_days', $data['inbound_retention_days'] === null ? null : (int) $data['inbound_retention_days']);
+        if (trim($this->telegram_bot_token) !== '') {
+            Telegram::storeToken(trim($this->telegram_bot_token));
+        }
+
+        $this->telegram_bot_token = '';
+        $this->dispatch('toast', message: 'Inbox settings saved');
+    }
+
+    public function forgetTelegramToken(): void
+    {
+        Telegram::storeToken(null);
+        $this->dispatch('toast', message: 'Bot token removed. Notifications are off.');
+    }
+
     public function forgetCaptchaSecret(): void
     {
         Captcha::storeSecret(null);
@@ -132,9 +164,10 @@ class Settings extends Component
         $this->dispatch('toast', message: 'Secret key removed and captcha turned off');
     }
 
-    public function render(Captcha $captcha)
+    public function render(Captcha $captcha, Telegram $telegram)
     {
         return view('livewire.settings', [
+            'hasTelegramToken' => $telegram->configured(),
             'hasSecret' => $captcha->hasSecret(),
             'captchaActive' => $captcha->enabled(),
             'killSwitch' => (bool) config('mailroute.captcha_disabled'),

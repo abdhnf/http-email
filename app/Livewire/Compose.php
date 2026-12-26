@@ -49,9 +49,9 @@ class Compose extends Component
         $this->from = (string) Setting::get('default_from');
         $this->html = "<h1>Hello!</h1>\n<p>Write your message here.</p>";
 
-        if ($this->copyOf !== '' && preg_match('/^[0-9a-f-]{36}$/i', $this->copyOf) && auth()->user()->can('view_email_content')) {
+        if ($this->copyOf !== '' && preg_match('/^[0-9a-f-]{36}$/i', $this->copyOf)) {
             $source = Email::find($this->copyOf);
-            if ($source) {
+            if ($source?->contentVisibleTo(auth()->user())) {
                 $this->from = $source->from;
                 $this->to = implode(', ', $source->to ?? []);
                 $this->cc = implode(', ', $source->cc ?? []);

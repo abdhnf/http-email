@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
 use App\Models\Email;
 use App\Services\EmailIntake;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -56,9 +57,9 @@ class EmailController extends Controller
     {
         $limit = min(100, max(1, (int) $request->query('limit', 20)));
 
-        $query = Email::query()->orderByDesc('created_at')->orderByDesc('id');
+        $query = $this->emails()->orderByDesc('created_at')->orderByDesc('id');
         if ($after = $request->query('after')) {
-            $cursor = Email::find($after);
+            $cursor = $this->emails()->find($after);
             if ($cursor) {
                 $query->where('created_at', '<', $cursor->created_at);
             }
@@ -147,7 +148,13 @@ class EmailController extends Controller
             abort(404);
         }
 
-        return Email::with('provider')->findOrFail($id);
+        return $this->emails()->with('provider')->findOrFail($id);
+    }
+
+    /** Mail sent from the inbox is private to its mailbox and never visible to API keys. */
+    private function emails(): Builder
+    {
+        return Email::query()->whereNull('mailbox_id');
     }
 
     private function key(Request $request): ?ApiKey
