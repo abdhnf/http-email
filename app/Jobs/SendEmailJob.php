@@ -54,7 +54,7 @@ class SendEmailJob implements ShouldQueue
         // route that is too narrow (or whose providers are all out of quota) never fails an email while
         // another provider could still send it.
         $routed = $router->candidates($email, $rule);
-        $candidates = $routed->concat($router->fallbackCandidates($routed))->values();
+        $candidates = $routed->concat($router->fallbackCandidates($email, $routed))->values();
 
         $email->forceFill([
             'status' => 'sending',
@@ -63,8 +63,15 @@ class SendEmailJob implements ShouldQueue
         ])->save();
 
         if ($candidates->isEmpty()) {
+            // Only a change to the providers can solve this, so waiting or retrying would just hide it.
+            if ($router->senderIsRefused($email)) {
+                $this->markFailed($email, "No active provider can send from @{$email->fromDomain()}: each one has a default sender on another domain. Add a provider for this domain, or clear the default sender of one that has it verified.");
+
+                return;
+            }
+
             // Everything is resting (cooldown): wait for the first provider instead of burning retry rounds.
-            if ($this->waitForCapacity($email, $router->nextAvailability(), 'All providers are resting')) {
+            if ($this->waitForCapacity($email, $router->nextAvailability($email), 'All providers are resting')) {
                 return;
             }
 

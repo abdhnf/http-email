@@ -84,6 +84,13 @@ class ProviderSenderTest extends TestCase
         $this->assertSame('Acme <hello@notify.acme.test>', $email->fresh()->from);
     }
 
+    public function test_mail_from_an_inbox_keeps_its_own_from(): void
+    {
+        $m = new OutgoingMessage(id: 'm1', from: 'Info <info@acme.test>', to: ['user@example.com'], subject: 'Hi', text: 'Hi', fromMailbox: true);
+
+        $this->assertSame($m, $m->forProvider($this->providerWithFrom('Acme <noreply@acme.test>')));
+    }
+
     public function test_unverified_domain_error_fails_over_without_tripping_the_breaker(): void
     {
         Http::fake(['api.resend.com/*' => Http::response(['statusCode' => 403, 'name' => 'validation_error', 'message' => 'The notify.zenhosta.com domain is not verified. Please, add and verify your domain on https://resend.com/domains'], 403)]);

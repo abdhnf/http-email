@@ -3,12 +3,16 @@
 namespace Tests\Feature;
 
 use App\Inbound\ReplyComposer;
+use App\Jobs\SendEmailJob;
 use App\Mail\Drivers\SmtpDriver;
+use App\Models\Email;
 use App\Models\InboundEmail;
+use App\Models\Provider;
 use App\Models\User;
 use App\Support\Address;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\SendsInbound;
 use Tests\TestCase;
 
@@ -124,5 +128,80 @@ class InboxReplyTest extends TestCase
         // The inline id must be one the SMTP driver accepts.
         $mime = (new SmtpDriver([]))->buildMime($this->drivers->messages[0])->toString();
         $this->assertStringContainsString('inline-0@mailroute', $mime);
+    }
+
+    /** Replaces the provider of setUp() with these: name => default sender. */
+    private function providers(array $senders): void
+    {
+        Provider::query()->delete();
+        $priority = 0;
+        foreach ($senders as $name => $from) {
+            $this->provider($name, ['from_address' => $from, 'priority' => $priority += 10]);
+        }
+    }
+
+    public function test_the_default_sender_of_a_provider_on_the_same_domain_does_not_replace_the_mailbox(): void
+    {
+        $this->providers(['Same' => 'UNS <noreply@UNS.test>']);
+
+        $sent = $this->send($this->received($this->fixture('sederhana')));
+
+        $this->assertSame('sent', $sent->fresh()->status);
+        $this->assertSame('info@uns.test', Address::emailOnly($this->drivers->messages[0]->from));
+        $this->assertSame('Info UNS', Address::displayName($this->drivers->messages[0]->from));
+        $this->assertSame(['info@uns.test'], $this->drivers->messages[0]->replyTo);
+    }
+
+    public function test_providers_of_another_domain_are_skipped_by_the_route_and_as_a_fallback(): void
+    {
+        // A subdomain is another domain too.
+        $this->providers(['Other' => 'noreply@other.test', 'Sub' => 'noreply@mail.uns.test', 'Same' => 'noreply@uns.test', 'Open' => null]);
+        $this->rule('Default', ['Other' => [1, 1000], 'Same' => [2, 1]], ['is_default' => true, 'strategy' => 'weighted']);
+        $this->drivers->behave('Same', 'transient');
+
+        $sent = $this->send($this->received($this->fixture('sederhana')));
+
+        // "Same" comes from the route, "Open" is the fallback; the other two are never asked.
+        $this->assertSame(['Same', 'Open'], array_column($this->drivers->sent, 0));
+        $this->assertSame('sent', $sent->fresh()->status);
+        $this->assertSame('info@uns.test', Address::emailOnly($this->drivers->messages[1]->from));
+    }
+
+    public function test_a_reply_fails_with_an_explanation_when_no_provider_may_send_it(): void
+    {
+        $this->providers(['Other' => 'noreply@other.test']);
+
+        $sent = $this->send($this->received($this->fixture('sederhana')))->fresh();
+
+        $this->assertSame('failed', $sent->status);
+        $this->assertStringContainsString('No active provider can send from @uns.test', $sent->failed_reason);
+        $this->assertSame([], $this->drivers->sent);
+    }
+
+    public function test_a_reply_waits_only_for_a_resting_provider_that_may_send_it(): void
+    {
+        $email = $this->received($this->fixture('sederhana'));
+        Queue::fake();
+        $this->providers(['Other' => 'noreply@other.test', 'Same' => 'noreply@uns.test']);
+        Provider::where('name', 'Other')->update(['cooldown_until' => now()->addMinutes(5)]);
+        Provider::where('name', 'Same')->update(['cooldown_until' => now()->addHour()]);
+        $sent = $this->send($email);
+
+        $job = (new SendEmailJob($sent->id))->withFakeQueueInteractions();
+        app()->call([$job, 'handle']);
+
+        $this->assertSame('queued', $sent->fresh()->status);
+        $this->assertStringContainsString('Waiting for sending capacity until '.now()->addHour()->utc()->format('H:i'), $sent->fresh()->failed_reason);
+    }
+
+    public function test_other_mail_still_uses_every_provider_with_its_default_sender(): void
+    {
+        $this->providers(['Other' => 'noreply@other.test']);
+
+        $email = Email::create(['from' => 'Info <info@uns.test>', 'to' => ['user@example.com'], 'subject' => 'Hi', 'text' => 'Hi', 'status' => 'queued']);
+        dispatch_sync(new SendEmailJob($email->id));
+
+        $this->assertSame('sent', $email->fresh()->status);
+        $this->assertSame('noreply@other.test', Address::emailOnly($this->drivers->messages[0]->from));
     }
 }

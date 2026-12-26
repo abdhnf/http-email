@@ -5,6 +5,7 @@ namespace App\Routing;
 use App\Models\Email;
 use App\Models\Provider;
 use App\Models\RoutingRule;
+use App\Support\Address;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -72,12 +73,12 @@ class EmailRouter
         $rule ??= $this->ruleFor($email);
 
         if ($rule) {
-            $providers = $rule->providers->filter(fn (Provider $p) => $p->isAvailable())->values();
+            $providers = $rule->providers->filter(fn (Provider $p) => $p->isAvailable() && $this->canSend($p, $email))->values();
             $priority = fn (Provider $p) => [$p->pivot->priority, $p->id];
             $weight = fn (Provider $p) => (int) $p->pivot->weight;
             $strategy = $rule->strategy;
         } else {
-            $providers = Provider::where('is_active', true)->get()->filter(fn (Provider $p) => $p->isAvailable())->values();
+            $providers = Provider::where('is_active', true)->get()->filter(fn (Provider $p) => $p->isAvailable() && $this->canSend($p, $email))->values();
             $priority = fn (Provider $p) => [$p->priority, $p->id];
             $weight = fn (Provider $p) => (int) $p->weight;
             $strategy = 'failover';
@@ -103,20 +104,42 @@ class EmailRouter
      * @param  Collection<int, Provider>  $already  the route's own candidates
      * @return Collection<int, Provider>
      */
-    public function fallbackCandidates(Collection $already): Collection
+    public function fallbackCandidates(Email $email, Collection $already): Collection
     {
         $taken = $already->pluck('id');
 
         return Provider::where('is_active', true)->get()
-            ->filter(fn (Provider $p) => ! $taken->contains($p->id) && $p->isAvailable())
+            ->filter(fn (Provider $p) => ! $taken->contains($p->id) && $p->isAvailable() && $this->canSend($p, $email))
             ->sortBy(fn (Provider $p) => [$p->priority, $p->id])
             ->values();
     }
 
-    /** When the first resting (cooling down) active provider can be used again, or null when none is resting. */
-    public function nextAvailability(): ?CarbonImmutable
+    /**
+     * Mail from an inbox has to leave with the address of its mailbox, so it skips every provider whose default
+     * sender is on another domain. All other mail may use any provider.
+     */
+    public function canSend(Provider $provider, Email $email): bool
     {
-        $at = Provider::where('is_active', true)->where('cooldown_until', '>', now())->min('cooldown_until');
+        $default = trim((string) $provider->from_address);
+
+        return $email->mailbox_id === null
+            || $default === ''
+            || Address::domainOf($default) === $email->fromDomain();
+    }
+
+    /** True when there are active providers, but not one of them (resting ones included) may send this email. */
+    public function senderIsRefused(Email $email): bool
+    {
+        $active = Provider::where('is_active', true)->get();
+
+        return $active->isNotEmpty() && ! $active->contains(fn (Provider $p) => $this->canSend($p, $email));
+    }
+
+    /** When the first resting (cooling down) provider that may send this email can be used again, or null. */
+    public function nextAvailability(Email $email): ?CarbonImmutable
+    {
+        $at = Provider::where('is_active', true)->where('cooldown_until', '>', now())->orderBy('cooldown_until')->get()
+            ->first(fn (Provider $p) => $this->canSend($p, $email))?->cooldown_until;
 
         return $at ? CarbonImmutable::parse($at) : null;
     }

@@ -34,6 +34,7 @@ final class OutgoingMessage
         public readonly array $headers = [],
         public readonly array $tags = [],
         public readonly array $attachments = [],
+        public readonly bool $fromMailbox = false,
     ) {}
 
     public static function fromEmail(Email $email): self
@@ -58,6 +59,7 @@ final class OutgoingMessage
             headers: $email->headers ?? [],
             tags: $email->tags ?? [],
             attachments: $attachments,
+            fromMailbox: $email->mailbox_id !== null,
         );
     }
 
@@ -65,11 +67,14 @@ final class OutgoingMessage
      * The message as it is sent through one provider. A provider with a default sender replaces the From
      * (keeping the display name of the original when the default has none) and the original sender
      * becomes the Reply-To, so replies still reach whoever the email was written for.
+     *
+     * Mail from an inbox always keeps the mailbox address: EmailRouter::canSend() has already left out the
+     * providers whose default sender is on another domain.
      */
     public function forProvider(Provider $provider): self
     {
         $default = trim((string) $provider->from_address);
-        if ($default === '') {
+        if ($default === '' || $this->fromMailbox) {
             return $this;
         }
 

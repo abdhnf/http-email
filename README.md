@@ -182,7 +182,7 @@ Errors use Resend's shape (`{"statusCode":422,"name":"validation_error","message
 3. Paused providers and providers cooling down after repeated failures are dropped. Failover orders the rest by priority; weighted draws the first by weight and keeps the others as fallbacks.
 4. Each candidate must reserve a slot in its minute, hour and day limits (one atomic Postgres upsert), otherwise it is skipped.
 5. A provider fault moves the email to the next candidate in the same run; a rejected recipient fails the email; if all candidates fail, the job retries with backoff.
-6. **Default sender per provider.** A provider can have its own *Default sender (From)*, e.g. an address on the domain verified with that provider. Mail sent through it uses that From, and the original sender becomes the Reply-To (unless the email set one). Providers without one send with the From of each email. A "domain is not verified" answer from Resend, SendGrid or Mailgun moves the email to the next provider without counting a failure against the first.
+6. **Default sender per provider.** A provider can have its own *Default sender (From)*, e.g. an address on the domain verified with that provider. Mail sent through it uses that From, and the original sender becomes the Reply-To (unless the email set one). Providers without one send with the From of each email. Replies from the inbox are the exception: they keep the mailbox address and skip providers whose default sender is on another domain. A "domain is not verified" answer from Resend, SendGrid or Mailgun moves the email to the next provider without counting a failure against the first.
 
 ## Deploy
 
@@ -215,8 +215,9 @@ restarted.
 
 Cloudflare Email Routing hands each email to the Worker in [`workers/inbound`](workers/inbound/README.md), which keeps
 it in R2 until mailroute has stored it. Set `MAILROUTE_INBOUND_SECRET`, add mailboxes in the dashboard, and give roles
-the *Open the inbox* permission. Then add a routing rule for every mailbox domain, to a provider where that domain is
-verified and that has no *Default sender*; otherwise replies leave with another From address.
+the *Open the inbox* permission. Replies always leave with the mailbox address, so every mailbox domain needs a provider
+where it is verified. Providers with a *Default sender* on another domain are skipped; when none is left, the reply fails
+and says why.
 
 Back up `storage/app/private/inbound` and `inbound-attachments` together with the database.
 

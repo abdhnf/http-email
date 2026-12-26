@@ -376,11 +376,10 @@ Email masuk adalah konten tidak tepercaya, berbeda dari email keluar yang dituli
 - Cek `can_reply` di server.
 - Meneruskan menyertakan lampiran asli, dengan batas 40 MB yang sudah ada.
 
-**Perhatian pada provider:** kalau provider punya *Default sender*, `OutgoingMessage::forProvider()` mengganti `From`,
-sehingga balasan tampak datang dari alamat lain. `SendEmailJob` juga mencoba semua provider lain sebagai cadangan
-terakhir. Karena itu buat routing rule untuk **setiap** domain mailbox (misalnya `uns.web.id`) ke provider yang
-domainnya sudah terverifikasi dan tanpa *Default sender*. `reply_to` di atas menjaga balasan tetap kembali ke mailbox walau
-provider cadangan yang terpakai.
+**Perhatian pada provider:** email dari Inbox selalu berangkat dengan alamat mailbox. *Default sender* provider tidak
+menggantinya, dan provider yang *Default sender*-nya di domain lain dilewati, juga sebagai cadangan terakhir. Provider
+tanpa *Default sender* tetap dicoba, jadi pastikan domain mailbox (misalnya `uns.web.id`) sudah terverifikasi di sana.
+Kalau tidak ada provider aktif yang cocok, email langsung `failed` dengan penjelasannya.
 
 ### 6.5 Telegram
 
