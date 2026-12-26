@@ -1,9 +1,6 @@
 <div>
-    <x-ui.page-header eyebrow="Administration" title="Roles & permissions" description="Create roles and pick exactly what they can do. Changes apply to every user with that role right away.">
+    <x-ui.page-header title="Roles & permissions" description="Create roles and pick exactly what they can do. Changes apply to every user with that role right away.">
         <x-slot:actions>
-            @can('manage_users')
-                <x-ui.button variant="secondary" :href="route('users')"><x-ui.icon name="users" class="size-4" /> Users</x-ui.button>
-            @endcan
             <x-ui.button wire:click="create"><x-ui.icon name="plus" class="size-4" /> New role</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
@@ -54,13 +51,13 @@
             <form id="role-form" wire:submit="save" class="space-y-5">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="r-name" class="label">Name</label>
-                        <input id="r-name" wire:model="name" class="field" placeholder="e.g. Support">
+                        <label for="r-name" class="form-label">Name</label>
+                        <input id="r-name" wire:model="name" class="form-control" placeholder="e.g. Support">
                         @error('name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label for="r-desc" class="label">Description</label>
-                        <input id="r-desc" wire:model="description" class="field" placeholder="What this role is for">
+                        <label for="r-desc" class="form-label">Description</label>
+                        <input id="r-desc" wire:model="description" class="form-control" placeholder="What this role is for">
                     </div>
                 </div>
 
@@ -74,7 +71,7 @@
                             </div>
                             @foreach ($items as $key => [$label, $desc])
                                 <label wire:key="p-{{ $key }}" class="flex cursor-pointer items-start gap-3 border-t border-line px-4 py-3 text-sm hover:bg-surface-2/50">
-                                    <input type="checkbox" wire:model.live="permissions" value="{{ $key }}" class="mt-0.5 size-4 accent-[#1677ff]">
+                                    <input type="checkbox" wire:model.live="permissions" value="{{ $key }}" class="mt-0.5 form-check-input">
                                     <span><span class="font-medium">{{ $label }}</span><br><span class="text-[12.5px] text-muted">{{ $desc }}</span></span>
                                 </label>
                             @endforeach

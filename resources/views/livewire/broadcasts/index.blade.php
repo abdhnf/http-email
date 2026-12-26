@@ -1,5 +1,5 @@
 <div>
-    <x-ui.page-header eyebrow="Audience" title="Broadcasts"
+    <x-ui.page-header title="Broadcasts"
         description="Setiap penerima jadi satu email sendiri, dengan nama dan kolom kustomnya tersendiri. Routing, kuota dan failover tetap sama seperti email biasa.">
         <x-slot:actions>
             @can('manage_broadcasts')
@@ -8,23 +8,19 @@
         </x-slot:actions>
     </x-ui.page-header>
 
-    <div class="-mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+    <div class="rz-cat-pills mb-4" role="group" aria-label="Filter">
         @foreach (['' => 'All'] + array_combine(\App\Models\Broadcast::STATUSES, array_map('ucfirst', \App\Models\Broadcast::STATUSES)) as $value => $label)
-            <button type="button" wire:click="$set('status', '{{ $value }}')" @class([
-                '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] transition-colors',
-                'border-accent font-medium text-ink' => $status === $value,
-                'border-transparent text-muted hover:text-ink' => $status !== $value,
-            ])>
+            <button type="button" wire:click="$set('status', '{{ $value }}')" @class(['rz-cat-pill', 'is-active' => $status === $value]) aria-pressed="{{ $status === $value ? 'true' : 'false' }}">
                 {{ $label }}
-                <span class="rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums text-muted">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
+                <span class="text-[11px] tabular-nums">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
             </button>
         @endforeach
     </div>
 
     <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="relative sm:w-80">
-            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-            <input wire:model.live.debounce.400ms="search" type="search" class="field pl-9" placeholder="Search campaign name or subject" aria-label="Search broadcasts">
+            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input wire:model.live.debounce.400ms="search" type="search" class="form-control pl-9" placeholder="Search campaign name or subject" aria-label="Search broadcasts">
         </div>
         @if ($search || $status)
             <x-ui.button variant="ghost" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
@@ -70,13 +66,13 @@
                                 'bg-ok' => $b->status === 'completed',
                                 'bg-accent' => in_array($b->status, ['running', 'scheduled'], true),
                                 'bg-warn' => $b->status === 'paused',
-                                'bg-subtle' => in_array($b->status, ['draft', 'canceled'], true),
+                                'bg-muted/60' => in_array($b->status, ['draft', 'canceled'], true),
                             ]) style="width: {{ max(1, $b->progressPercent()) }}%"></div>
                         </div>
                         @if ($b->failed > 0)
                             <p class="mt-1 text-[12px] text-bad">{{ number_format($b->failed) }} gagal</p>
                         @else
-                            <p class="mt-1 text-[12px] text-subtle">{{ $b->progressPercent() }}%</p>
+                            <p class="mt-1 text-[12px] text-muted">{{ $b->progressPercent() }}%</p>
                         @endif
                     </div>
 

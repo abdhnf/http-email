@@ -1,5 +1,5 @@
 <div @if ($broadcast->status === 'running') wire:poll.5s="refreshCounters" @endif>
-    <x-ui.page-header eyebrow="Broadcast" :title="$broadcast->name"
+    <x-ui.page-header :title="$broadcast->name"
         :description="$broadcast->subject">
         <x-slot:actions>
             <x-ui.button variant="ghost" :href="route('broadcasts')"><x-ui.icon name="chevron-left" class="size-4" /> Broadcasts</x-ui.button>
@@ -65,7 +65,7 @@
                 'bg-ok' => $broadcast->status === 'completed',
                 'bg-accent' => in_array($broadcast->status, ['running', 'scheduled'], true),
                 'bg-warn' => $broadcast->status === 'paused',
-                'bg-subtle' => $broadcast->status === 'canceled',
+                'bg-muted/60' => $broadcast->status === 'canceled',
             ]) style="width: {{ max(1, $broadcast->progressPercent()) }}%"></div>
         </div>
         <p class="mt-2 text-[12.5px] text-muted">
@@ -75,60 +75,56 @@
     </x-ui.card>
 
     <div class="mt-6">
-        <div class="-mx-4 mb-3 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+        <div class="rz-cat-pills mb-3" role="group" aria-label="Filter">
             @foreach (['' => 'All'] + array_combine(\App\Models\BroadcastRecipient::STATUSES, array_map('ucfirst', \App\Models\BroadcastRecipient::STATUSES)) as $value => $label)
-                <button type="button" wire:click="$set('status', '{{ $value }}')" @class([
-                    '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] transition-colors',
-                    'border-accent font-medium text-ink' => $status === $value,
-                    'border-transparent text-muted hover:text-ink' => $status !== $value,
-                ])>
+                <button type="button" wire:click="$set('status', '{{ $value }}')" @class(['rz-cat-pill', 'is-active' => $status === $value]) aria-pressed="{{ $status === $value ? 'true' : 'false' }}">
                     {{ $label }}
-                    <span class="rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums text-muted">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
+                    <span class="text-[11px] tabular-nums">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
                 </button>
             @endforeach
         </div>
 
         <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
             <div class="relative sm:w-80">
-                <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-                <input wire:model.live.debounce.400ms="search" type="search" class="field pl-9" placeholder="Search recipient" aria-label="Search recipients">
+                <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <input wire:model.live.debounce.400ms="search" type="search" class="form-control pl-9" placeholder="Search recipient" aria-label="Search recipients">
             </div>
             <span class="text-[13px] text-muted sm:ml-auto">{{ number_format($recipients->total()) }} penerima</span>
         </div>
 
-        <x-ui.card :padding="false" class="overflow-x-auto">
+        <x-ui.card :padding="false" class="overflow-x-auto" tabindex="0" role="region" aria-label="Penerima">
             @if ($recipients->isEmpty())
                 <x-ui.empty title="Belum ada penerima" description="Penerima muncul di sini setelah broadcast dimulai." />
             @else
-                <table class="w-full min-w-[640px] text-sm">
+                <table class="table min-w-[640px]">
                     <thead>
-                        <tr class="text-left text-[12px] text-muted">
-                            <th class="px-6 py-3 font-medium">Penerima</th>
-                            <th class="px-3 py-3 font-medium">Status</th>
-                            <th class="px-3 py-3 font-medium">Catatan</th>
-                            <th class="px-6 py-3 text-right font-medium">Email</th>
+                        <tr>
+                            <th>Penerima</th>
+                            <th>Status</th>
+                            <th>Catatan</th>
+                            <th class="text-right">Email</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($recipients as $r)
                             <tr wire:key="rc-{{ $r->id }}" class="border-t border-line">
-                                <td class="max-w-64 px-6 py-3">
+                                <td class="max-w-64">
                                     <p class="truncate font-medium">{{ $r->address }}</p>
                                     <p class="truncate text-[12px] text-muted">{{ $r->name ?: '—' }}</p>
                                 </td>
-                                <td class="px-3 py-3"><x-ui.status :status="$r->status" /></td>
-                                <td class="max-w-72 px-3 py-3 text-[12.5px] text-muted">
+                                <td><x-ui.status :status="$r->status" /></td>
+                                <td class="max-w-72 text-[12.5px] text-muted">
                                     <span class="line-clamp-1" title="{{ $r->error }}">{{ $r->error ?: '—' }}</span>
                                 </td>
-                                <td class="whitespace-nowrap px-6 py-3 text-right">
+                                <td class="whitespace-nowrap text-right">
                                     @if ($r->email_id)
                                         @can('view_emails')
                                             <x-ui.button variant="ghost" size="sm" :href="route('emails.show', $r->email_id)">Lihat</x-ui.button>
                                         @else
-                                            <span class="font-mono text-[11.5px] text-subtle">{{ Str::limit($r->email_id, 8, '…') }}</span>
+                                            <span class="font-mono text-[11.5px] text-muted">{{ Str::limit($r->email_id, 8, '…') }}</span>
                                         @endcan
                                     @else
-                                        <span class="text-subtle">—</span>
+                                        <span class="text-muted">—</span>
                                     @endif
                                 </td>
                             </tr>

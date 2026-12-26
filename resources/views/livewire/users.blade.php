@@ -1,17 +1,14 @@
 <div>
-    <x-ui.page-header eyebrow="Administration" title="Users" description="People who can sign in to this dashboard. What each person can do comes from their role.">
+    <x-ui.page-header title="Users" description="People who can sign in to this dashboard. What each person can do comes from their role.">
         <x-slot:actions>
-            @can('manage_roles')
-                <x-ui.button variant="secondary" :href="route('roles')"><x-ui.icon name="shield" class="size-4" /> Roles</x-ui.button>
-            @endcan
             <x-ui.button wire:click="create"><x-ui.icon name="plus" class="size-4" /> Add user</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 
     <div class="mb-4 sm:w-80">
         <div class="relative">
-            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-            <input wire:model.live.debounce.300ms="search" type="search" class="field pl-9" placeholder="Search name or email" aria-label="Search users">
+            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input wire:model.live.debounce.300ms="search" type="search" class="form-control pl-9" placeholder="Search name or email" aria-label="Search users">
         </div>
     </div>
 
@@ -19,7 +16,7 @@
         {{-- Phones: one card per user --}}
         <ul class="divide-y divide-line md:hidden">
             @forelse ($users as $u)
-                <li wire:key="mu-{{ $u->id }}" @class(['px-4 py-4', 'opacity-60' => ! $u->is_active])>
+                <li wire:key="mu-{{ $u->id }}" class="px-4 py-4">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{{ $u->initials() }}</span>
                         <div class="min-w-0 flex-1">
@@ -49,20 +46,20 @@
             @endforelse
         </ul>
 
-        <table class="hidden w-full min-w-[720px] text-sm md:table">
+        <table class="table min-w-[720px] max-md:hidden">
             <thead>
-                <tr class="text-left text-[12px] text-muted">
-                    <th class="px-6 py-3 font-medium">User</th>
-                    <th class="px-3 py-3 font-medium">Role</th>
-                    <th class="px-3 py-3 font-medium">Status</th>
-                    <th class="px-3 py-3 font-medium">Last sign-in</th>
-                    <th class="px-6 py-3"></th>
+                <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last sign-in</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($users as $u)
-                    <tr wire:key="u-{{ $u->id }}" @class(['border-t border-line', 'opacity-60' => ! $u->is_active])>
-                        <td class="px-6 py-3">
+                    <tr wire:key="u-{{ $u->id }}" >
+                        <td>
                             <div class="flex items-center gap-3">
                                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{{ $u->initials() }}</span>
                                 <div class="min-w-0">
@@ -71,16 +68,16 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="px-3 py-3">
+                        <td>
                             @if ($u->role)
                                 <x-ui.badge :tone="$u->role->is_owner ? 'accent' : 'neutral'">{{ $u->role->name }}</x-ui.badge>
                             @else
                                 <x-ui.badge tone="warn">No role</x-ui.badge>
                             @endif
                         </td>
-                        <td class="px-3 py-3"><x-ui.badge :tone="$u->is_active ? 'ok' : 'neutral'" dot>{{ $u->is_active ? 'Active' : 'Deactivated' }}</x-ui.badge></td>
-                        <td class="px-3 py-3 text-muted">{{ $u->last_login_at?->diffForHumans() ?? 'Never' }}</td>
-                        <td class="px-6 py-3">
+                        <td><x-ui.badge :tone="$u->is_active ? 'ok' : 'neutral'" dot>{{ $u->is_active ? 'Active' : 'Deactivated' }}</x-ui.badge></td>
+                        <td class="text-muted">{{ $u->last_login_at?->diffForHumans() ?? 'Never' }}</td>
+                        <td>
                             <div class="flex justify-end gap-1">
                                 <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $u->id }})">Edit</x-ui.button>
                                 @unless ($u->is(auth()->user()))
@@ -102,23 +99,23 @@
             <form id="user-form" wire:submit="save" class="space-y-4">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="u-name" class="label">Name</label>
-                        <input id="u-name" wire:model="form.name" class="field" autocomplete="off">
+                        <label for="u-name" class="form-label">Name</label>
+                        <input id="u-name" wire:model="form.name" class="form-control" autocomplete="off">
                         @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label for="u-email" class="label">Email</label>
-                        <input id="u-email" wire:model="form.email" type="email" class="field" autocomplete="off">
+                        <label for="u-email" class="form-label">Email</label>
+                        <input id="u-email" wire:model="form.email" type="email" class="form-control" autocomplete="off">
                         @error('form.email') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
                 <div>
-                    <span class="label">Role</span>
+                    <span class="form-label">Role</span>
                     <div class="space-y-2">
                         @foreach ($roles as $r)
                             <label wire:key="ro-{{ $r->id }}" @class(['flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors', 'border-accent bg-accent-soft' => (int) $form['role_id'] === $r->id, 'border-line hover:bg-surface-2' => (int) $form['role_id'] !== $r->id])>
-                                <input type="radio" wire:model.live="form.role_id" value="{{ $r->id }}" class="mt-0.5 accent-[#1677ff]">
+                                <input type="radio" wire:model.live="form.role_id" value="{{ $r->id }}" class="mt-0.5 form-check-input">
                                 <span class="min-w-0">
                                     <span class="font-medium">{{ $r->name }}</span>
                                     <span class="ml-1 text-[12px] text-muted">{{ $r->is_owner ? 'all permissions' : count($r->effectivePermissions()).' permissions' }}</span>
@@ -131,13 +128,13 @@
                 </div>
 
                 <div>
-                    <label for="u-password" class="label">{{ $editingId ? 'New password' : 'Password' }}</label>
-                    <input id="u-password" wire:model="form.password" type="password" class="field" autocomplete="new-password" placeholder="{{ $editingId ? 'Leave blank to keep current' : 'At least 10 characters' }}">
+                    <label for="u-password" class="form-label">{{ $editingId ? 'New password' : 'Password' }}</label>
+                    <input id="u-password" wire:model="form.password" type="password" class="form-control" autocomplete="new-password" placeholder="{{ $editingId ? 'Leave blank to keep current' : 'At least 10 characters' }}">
                     @error('form.password') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
 
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="checkbox" wire:model="form.is_active" class="size-4 accent-[#1677ff]"> Active (can sign in)
+                    <input type="checkbox" wire:model="form.is_active" class="form-check-input"> Active (can sign in)
                 </label>
                 @error('form.is_active') <p class="text-[13px] text-bad">{{ $message }}</p> @enderror
             </form>

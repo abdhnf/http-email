@@ -1,5 +1,5 @@
-<div class="-mb-24 flex min-h-[calc(100dvh-5rem)] flex-col lg:min-h-[calc(100dvh-2.5rem)]">
-    <x-ui.page-header eyebrow="Audience" title="New broadcast"
+<div class="flex min-h-[calc(100dvh-14rem)] flex-col md:-mb-24 md:min-h-[calc(100dvh-9.5rem)] lg:-mb-10 lg:min-h-[calc(100dvh-7rem)]">
+    <x-ui.page-header title="New broadcast"
         description="Empat langkah: audiens, konten, pengiriman, lalu review. Isi di-snapshot saat mulai, jadi mengubah template nanti tidak mengubah kampanye yang sedang jalan.">
         <x-slot:actions>
             <x-ui.button variant="ghost" :href="route('broadcasts')"><x-ui.icon name="chevron-left" class="size-4" /> Broadcasts</x-ui.button>
@@ -7,18 +7,12 @@
     </x-ui.page-header>
 
     {{-- Stepper --}}
-    <ol class="mb-4 hidden flex-wrap items-center gap-x-2 gap-y-2 text-[12.5px] sm:flex">
+    <ol class="rz-stepper mb-4 max-sm:hidden">
         @foreach ([1 => 'Audiens', 2 => 'Konten', 3 => 'Pengiriman', 4 => 'Review'] as $number => $label)
-            <li class="flex items-center gap-2">
-                <span @class([
-                    'grid size-6 place-items-center rounded-full text-[11.5px] font-semibold',
-                    'bg-accent text-white' => $step === $number,
-                    'bg-ok-soft text-ok' => $step > $number,
-                    'bg-surface-2 text-muted' => $step < $number,
-                ])>{{ $step > $number ? '✓' : $number }}</span>
-                <span @class(['font-medium text-ink' => $step === $number, 'text-muted' => $step !== $number])>{{ $label }}</span>
+            <li @class(['rz-step-item', 'is-active' => $step === $number, 'is-done' => $step > $number]) @if ($step === $number) aria-current="step" @endif>
+                <span class="rz-step-num">@if ($step > $number)<x-ui.icon name="check" class="size-3" />@else{{ $number }}@endif</span>
+                {{ $label }}
             </li>
-            @if (! $loop->last)<li class="text-subtle" aria-hidden="true">›</li>@endif
         @endforeach
     </ol>
 
@@ -54,13 +48,13 @@
 
             <div class="mt-4 space-y-4">
                 <div>
-                    <label for="wz-name" class="label">Nama broadcast</label>
-                    <input id="wz-name" wire:model="form.name" class="field" placeholder="Newsletter November" required>
+                    <label for="wz-name" class="form-label">Nama broadcast</label>
+                    <input id="wz-name" wire:model="form.name" class="form-control" placeholder="Newsletter November" required>
                     @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="wz-list" class="label">List / grup</label>
-                    <select id="wz-list" wire:model.live="form.list_id" class="field">
+                    <label for="wz-list" class="form-label">List / grup</label>
+                    <select id="wz-list" wire:model.live="form.list_id" class="form-select">
                         <option value="">Semua kontak berlangganan</option>
                         @foreach ($lists as $l)
                             <option value="{{ $l->id }}">{{ $l->name }} ({{ $l->contacts_count }})</option>
@@ -83,8 +77,8 @@
 
                 <div class="mt-4 space-y-4">
                     <div>
-                        <label for="wz-tpl" class="label">Template <span class="font-normal text-muted">(opsional)</span></label>
-                        <select id="wz-tpl" wire:model.live="form.template_id" class="field">
+                        <label for="wz-tpl" class="form-label">Template <span class="font-normal text-muted">(opsional)</span></label>
+                        <select id="wz-tpl" wire:model.live="form.template_id" class="form-select">
                             <option value="">Tanpa template (tulis langsung)</option>
                             @foreach ($templates as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
                         </select>
@@ -93,29 +87,29 @@
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="wz-from" class="label">Pengirim (From)</label>
-                            <input id="wz-from" wire:model="form.from" class="field" placeholder="Acme &#60;hello@acme.com&#62;" autocomplete="off" required>
+                            <label for="wz-from" class="form-label">Pengirim (From)</label>
+                            <input id="wz-from" wire:model="form.from" class="form-control" placeholder="Acme &#60;hello@acme.com&#62;" autocomplete="off" required>
                             @error('form.from') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                             @unless ($hasDefaultFrom)
                                 <p class="mt-1.5 text-[12px] text-muted">Set sekali di Settings → Sending.</p>
                             @endunless
                         </div>
                         <div>
-                            <label for="wz-reply" class="label">Reply-To <span class="font-normal text-muted">(opsional)</span></label>
-                            <input id="wz-reply" wire:model="form.reply_to" class="field" placeholder="support@acme.com" autocomplete="off">
+                            <label for="wz-reply" class="form-label">Reply-To <span class="font-normal text-muted">(opsional)</span></label>
+                            <input id="wz-reply" wire:model="form.reply_to" class="form-control" placeholder="support@acme.com" autocomplete="off">
                             @error('form.reply_to') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
                     <div>
-                        <label for="wz-subject" class="label">Subjek</label>
-                        <input id="wz-subject" wire:model.live.debounce.500ms="form.subject" class="field" placeholder="Halo &#123;&#123; name &#125;&#125;, ada kabar baru" required>
+                        <label for="wz-subject" class="form-label">Subjek</label>
+                        <input id="wz-subject" wire:model.live.debounce.500ms="form.subject" class="form-control" placeholder="Halo &#123;&#123; name &#125;&#125;, ada kabar baru" required>
                         @error('form.subject') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
                         <div class="flex flex-wrap items-center gap-1">
-                            <label for="wz-html" class="label mb-0 mr-1">Body HTML</label>
+                            <label for="wz-html" class="form-label mb-0 mr-1">Body HTML</label>
                             <div class="mb-1.5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="Format teks HTML">
                                 @foreach ([
                                     ['<strong>', '</strong>', 'B', 'Tebal'],
@@ -128,30 +122,30 @@
                                 ] as [$open, $close, $label, $hint])
                                     <button type="button" title="{{ $hint }}"
                                             x-on:click="window.mailrouteWrapSelection($refs.body, @js($open), @js($close))"
-                                            class="grid h-8 min-w-8 place-items-center rounded-[4px] border border-line px-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:text-accent">
+                                            class="grid h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 place-items-center rounded-control border border-line px-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:text-accent">
                                         {{ $label }}
                                     </button>
                                 @endforeach
                             </div>
                         </div>
-                        <textarea id="wz-html" x-ref="body" wire:model.live.debounce.500ms="form.html" rows="14" spellcheck="false" class="field font-mono text-[12.5px] leading-relaxed"></textarea>
+                        <textarea id="wz-html" x-ref="body" wire:model.live.debounce.500ms="form.html" rows="14" spellcheck="false" class="form-control font-mono text-[12.5px] leading-relaxed"></textarea>
                         @error('form.html') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label for="wz-text" class="label">Versi teks <span class="font-normal text-muted">(opsional)</span></label>
-                        <textarea id="wz-text" wire:model="form.text" rows="4" class="field text-[13px] leading-relaxed"></textarea>
+                        <label for="wz-text" class="form-label">Versi teks <span class="font-normal text-muted">(opsional)</span></label>
+                        <textarea id="wz-text" wire:model="form.text" rows="4" class="form-control text-[13px] leading-relaxed"></textarea>
                         @error('form.text') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="rounded-xl border border-line bg-surface-2/50 p-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <p class="text-[12.5px] font-medium">Sisipkan variabel ke</p>
-                            <div class="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[11.5px]">
+                            <div class="inline-flex rounded-control border border-line bg-surface p-0.5 text-[11.5px]">
                                 @foreach (['subject' => 'Subjek', 'html' => 'HTML', 'text' => 'Teks'] as $value => $label)
                                     <button type="button" wire:click="setTarget('{{ $value }}')" @class([
                                         'rounded-md px-2 py-0.5',
-                                        'bg-accent text-white' => $target === $value,
+                                        'bg-accent text-accent-fg' => $target === $value,
                                         'text-muted hover:text-ink' => $target !== $value,
                                     ])>{{ $label }}</button>
                                 @endforeach
@@ -219,35 +213,35 @@
             <div class="mt-4 space-y-4">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="wz-route" class="label">Rute <span class="font-normal text-muted">(opsional)</span></label>
-                        <select id="wz-route" wire:model="form.route" class="field">
+                        <label for="wz-route" class="form-label">Rute <span class="font-normal text-muted">(opsional)</span></label>
+                        <select id="wz-route" wire:model="form.route" class="form-select">
                             <option value="">Ikuti aturan routing</option>
                             @foreach ($routes as $r)<option value="{{ $r->name }}">{{ $r->name }}</option>@endforeach
                         </select>
                         @error('form.route') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label for="wz-rate" class="label">Maksimal per menit <span class="font-normal text-muted">(opsional)</span></label>
-                        <input id="wz-rate" wire:model="form.per_minute" class="field" inputmode="numeric" placeholder="mis. 60">
+                        <label for="wz-rate" class="form-label">Maksimal per menit <span class="font-normal text-muted">(opsional)</span></label>
+                        <input id="wz-rate" wire:model="form.per_minute" class="form-control" inputmode="numeric" placeholder="mis. 60">
                         @error('form.per_minute') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
                 <div class="border-t border-line pt-4">
-                    <span class="label">Waktu kirim</span>
+                    <span class="form-label">Waktu kirim</span>
                     <div class="mt-1 flex flex-col gap-2 text-[13px] sm:flex-row sm:gap-6">
                         <label class="flex cursor-pointer items-center gap-2">
-                            <input type="radio" wire:model.live="form.schedule_mode" value="now" class="size-4 accent-[var(--c-accent)]"> Kirim sekarang
+                            <input type="radio" wire:model.live="form.schedule_mode" value="now" class="form-check-input"> Kirim sekarang
                         </label>
                         <label class="flex cursor-pointer items-center gap-2">
-                            <input type="radio" wire:model.live="form.schedule_mode" value="later" class="size-4 accent-[var(--c-accent)]"> Jadwalkan
+                            <input type="radio" wire:model.live="form.schedule_mode" value="later" class="form-check-input"> Jadwalkan
                         </label>
                     </div>
 
                     @if ($form['schedule_mode'] === 'later')
                         <div class="mt-3 sm:w-64">
                             <label for="wz-when" class="sr-only">Tanggal dan jam</label>
-                            <input id="wz-when" type="datetime-local" wire:model="form.scheduled_at" class="field">
+                            <input id="wz-when" type="datetime-local" wire:model="form.scheduled_at" class="form-control">
                             @error('form.scheduled_at') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                         </div>
                     @endif
@@ -284,8 +278,8 @@
                         <p class="mt-1 break-words text-[16px] font-semibold sm:text-[17px]">{{ $form['name'] !== '' ? $form['name'] : '—' }}</p>
                     </div>
                     <div class="mt-3 flex min-w-0 flex-wrap items-center gap-2">
-                        <div class="flex min-w-[12rem] flex-1 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12px] text-muted">
-                            <x-ui.icon name="mail" class="size-3.5 shrink-0 text-subtle" />
+                        <div class="flex min-w-[12rem] flex-1 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 py-1.5 text-[12px] text-muted">
+                            <x-ui.icon name="mail" class="size-3.5 shrink-0 text-muted" />
                             <span class="shrink-0">Subjek:</span>
                             <span class="truncate font-medium text-ink" title="{{ $form['subject'] }}">{{ $form['subject'] !== '' ? $form['subject'] : '—' }}</span>
                         </div>
@@ -298,14 +292,14 @@
                     <p class="mt-2 text-[12px] text-muted">Body: <span class="font-medium text-ink">{{ $reviewBody }}</span></p>
                 </div>
 
-                <div class="flex flex-col justify-between rounded-xl bg-accent p-4 text-white sm:p-5">
+                <div class="flex flex-col justify-between rounded-xl bg-accent p-4 text-accent-fg sm:p-5">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-[11px] font-semibold uppercase tracking-wide text-white">Penerima</p>
-                        <x-ui.icon name="users" class="size-4 text-white" />
+                        <p class="text-[11px] font-semibold uppercase tracking-wide text-accent-fg">Penerima</p>
+                        <x-ui.icon name="users" class="size-4 text-accent-fg" />
                     </div>
                     <div class="mt-2">
                         <p class="text-[24px] font-bold leading-none tabular-nums">{{ number_format($audience) }}<span class="ml-1 text-[13px] font-medium">kontak</span></p>
-                        <p class="mt-1.5 text-[12px] text-white">Semua berstatus berlangganan</p>
+                        <p class="mt-1.5 text-[12px] text-accent-fg">Semua berstatus berlangganan</p>
                     </div>
                 </div>
             </div>
@@ -313,7 +307,7 @@
             {{-- Grouped details --}}
             <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div class="rounded-xl border border-line p-4">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
                         <x-ui.icon name="contact-card" class="size-3.5" /> Identitas pengirim
                     </p>
                     <dl class="mt-3 space-y-2.5 text-[13px]">
@@ -323,13 +317,13 @@
                         </div>
                         <div class="border-t border-line pt-2">
                             <dt class="text-[12px] text-muted">Reply-To</dt>
-                            <dd class="font-medium break-all {{ $form['reply_to'] !== '' ? '' : 'text-subtle' }}">{{ $form['reply_to'] !== '' ? $form['reply_to'] : '—' }}</dd>
+                            <dd class="font-medium break-all {{ $form['reply_to'] !== '' ? '' : 'text-muted' }}">{{ $form['reply_to'] !== '' ? $form['reply_to'] : '—' }}</dd>
                         </div>
                     </dl>
                 </div>
 
                 <div class="rounded-xl border border-line p-4">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
                         <x-ui.icon name="template" class="size-3.5" /> Konten &amp; target
                     </p>
                     <dl class="mt-3 space-y-2.5 text-[13px]">
@@ -345,7 +339,7 @@
                 </div>
 
                 <div class="rounded-xl border border-line p-4">
-                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-subtle">
+                    <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
                         <x-ui.icon name="route" class="size-3.5" /> Teknis pengiriman
                     </p>
                     <dl class="mt-3 space-y-2.5 text-[13px]">
@@ -355,7 +349,7 @@
                                 @if ($form['route'] !== '')
                                     <span class="inline-flex items-center rounded-md bg-surface-2 px-2 py-0.5 text-[12px] font-semibold">{{ $form['route'] }}</span>
                                 @else
-                                    <span class="text-subtle">Ikuti aturan routing</span>
+                                    <span class="text-muted">Ikuti aturan routing</span>
                                 @endif
                             </dd>
                         </div>
@@ -376,7 +370,7 @@
     @endif
 
     {{-- Sticky step actions --}}
-    <div class="sticky bottom-0 z-20 mt-auto -mx-4 border-t border-line bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,23,42,0.35)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+    <div class="sticky bottom-0 z-20 mt-auto -mx-4 border-t border-line bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,23,42,0.35)] backdrop-blur max-md:bottom-[calc(4.6rem+env(safe-area-inset-bottom))] max-md:pb-3">
         <div class="flex flex-wrap items-center gap-2">
             @if ($step > 1)
                 <x-ui.button variant="secondary" wire:click="back"><x-ui.icon name="chevron-left" class="size-4" /> Kembali</x-ui.button>

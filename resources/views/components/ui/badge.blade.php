@@ -10,7 +10,7 @@
     ];
 @endphp
 
-<span {{ $attributes->class('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium '.$tones[$tone]) }}>
-    @if ($dot)<span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>@endif
+<span {{ $attributes->class('badge '.$tones[$tone]) }}>
+    @if ($dot)<span class="rz-dot" aria-hidden="true"></span>@endif
     {{ $slot }}
 </span>

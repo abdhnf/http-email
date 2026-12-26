@@ -1,5 +1,5 @@
 <div @if ($pending) wire:poll.5s @endif>
-    <a href="{{ route('inbox') }}" wire:navigate class="mb-5 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink">
+    <a href="{{ route('inbox') }}" wire:navigate class="mb-5 inline-flex items-center gap-1 text-[13px] text-muted pointer-coarse:mb-2 pointer-coarse:min-h-11 hover:text-ink">
         <x-ui.icon name="chevron-left" class="size-3.5" />
         Inbox
     </a>
@@ -20,7 +20,7 @@
     </x-ui.page-header>
 
     @if ($inTrash)
-        <p class="mb-4 rounded-2xl border border-line bg-surface-2 px-5 py-3.5 text-sm">This conversation is in the trash and will be deleted {{ \App\Models\InboundEmail::TRASH_DAYS }} days after it was put there.</p>
+        <p class="mb-4 rounded-card border border-line bg-surface-2 px-5 py-3.5 text-sm">This conversation is in the trash and will be deleted {{ \App\Models\InboundEmail::TRASH_DAYS }} days after it was put there.</p>
     @endif
 
     <ol class="space-y-4">
@@ -36,7 +36,7 @@
                 <x-ui.card :padding="false" class="overflow-hidden">
                     <div class="flex items-start gap-2 px-3 py-2 sm:px-4">
                         <button type="button" wire:click="toggle('{{ $email->id }}')" aria-expanded="{{ $isOpen ? 'true' : 'false' }}" aria-controls="body-{{ $email->id }}"
-                                class="min-w-0 flex-1 cursor-pointer rounded-lg px-2 py-2 text-left transition-colors hover:bg-surface-2">
+                                class="min-w-0 flex-1 cursor-pointer rounded-control px-2 py-2 text-left transition-colors hover:bg-surface-2">
                             <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <span class="text-[14px] font-semibold">{{ $name }}</span>
                                 @if ($sent)
@@ -56,7 +56,7 @@
                             <span class="hidden whitespace-nowrap px-1 text-[12.5px] text-muted sm:inline" title="{{ $at }} UTC">{{ $at->format('j M Y, H:i') }}</span>
                             @unless ($sent)
                                 <button type="button" wire:click="toggleStar('{{ $email->id }}')" aria-pressed="{{ $email->is_starred ? 'true' : 'false' }}" aria-label="{{ $email->is_starred ? 'Remove star' : 'Star this message' }}"
-                                        @class(['grid size-9 cursor-pointer place-items-center rounded-[4px] transition-colors hover:bg-surface-2 hover:text-warn', 'text-warn' => $email->is_starred, 'text-subtle' => ! $email->is_starred])>
+                                        @class(['grid size-9 pointer-coarse:size-11 cursor-pointer place-items-center rounded-control transition-colors hover:bg-surface-2 hover:text-warn', 'text-warn' => $email->is_starred, 'text-muted' => ! $email->is_starred])>
                                     <x-ui.icon name="star" :class="'size-[18px] shrink-0'.($email->is_starred ? ' fill-current' : '')" />
                                 </button>
                             @endunless
@@ -106,12 +106,12 @@
                                         @foreach ($email->attachments as $attachment)
                                             <li class="max-w-full">
                                                 @if ($sent)
-                                                    <span class="inline-flex max-w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px]">
+                                                    <span class="inline-flex max-w-full items-center gap-2 rounded-control border border-line px-3 py-2 text-[13px]">
                                                         <x-ui.icon name="paperclip" class="size-4 text-muted" /><span class="truncate">{{ $attachment->filename }}</span>
                                                         <span class="shrink-0 text-muted">{{ Number::fileSize($attachment->size) }}</span>
                                                     </span>
                                                 @else
-                                                    <a href="{{ route('inbox.attachment', [$email->id, $attachment->id]) }}" class="inline-flex max-w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] transition-colors hover:bg-surface-2">
+                                                    <a href="{{ route('inbox.attachment', [$email->id, $attachment->id]) }}" class="inline-flex max-w-full items-center gap-2 rounded-control border border-line px-3 py-2 text-[13px] transition-colors hover:bg-surface-2">
                                                         <x-ui.icon name="download" class="size-4 text-muted" /><span class="truncate">{{ $attachment->filename }}</span>
                                                         <span class="shrink-0 text-muted">{{ Number::fileSize($attachment->size) }}</span>
                                                     </a>
@@ -131,7 +131,7 @@
                                         @endif
                                         <x-ui.button size="sm" variant="secondary" wire:click="compose('{{ $email->id }}', 'forward')"><x-ui.icon name="forward" class="size-4" /> Forward</x-ui.button>
                                     @endif
-                                    <a href="{{ route('inbox.eml', $email->id) }}" class="inline-flex h-8 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:ml-auto"><x-ui.icon name="download" class="size-4" /> Original (.eml)</a>
+                                    <a href="{{ route('inbox.eml', $email->id) }}" class="inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-control px-3 text-[13px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:ml-auto"><x-ui.icon name="download" class="size-4" /> Original (.eml)</a>
                                 </div>
                             @endunless
                         </div>
@@ -154,30 +154,30 @@
                 <div class="mt-4 space-y-4">
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="r-to" class="label">To</label>
-                            <input id="r-to" wire:model="to" class="field" autocomplete="off" placeholder="Separate addresses with a comma">
+                            <label for="r-to" class="form-label">To</label>
+                            <input id="r-to" wire:model="to" class="form-control" autocomplete="off" placeholder="Separate addresses with a comma">
                             @error('to') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label for="r-cc" class="label">Cc</label>
-                            <input id="r-cc" wire:model="cc" class="field" autocomplete="off">
+                            <label for="r-cc" class="form-label">Cc</label>
+                            <input id="r-cc" wire:model="cc" class="form-control" autocomplete="off">
                             @error('cc') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                         </div>
                     </div>
                     <div>
-                        <label for="r-subject" class="label">Subject</label>
-                        <input id="r-subject" wire:model="subject" class="field" autocomplete="off">
+                        <label for="r-subject" class="form-label">Subject</label>
+                        <input id="r-subject" wire:model="subject" class="form-control" autocomplete="off">
                         @error('subject') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label for="r-body" class="label">Message</label>
-                        <textarea id="r-body" wire:model="body" rows="8" class="field leading-relaxed"></textarea>
+                        <label for="r-body" class="form-label">Message</label>
+                        <textarea id="r-body" wire:model="body" rows="8" class="form-control leading-relaxed"></textarea>
                         @error('body') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     @if ($composeMode === 'forward')
                         <p class="text-[13px] text-muted">The original message and its attachments are added below your text.</p>
                     @else
-                        <label class="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" wire:model="quote" class="size-4 accent-[#1677ff]"> Include the original message</label>
+                        <label class="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" wire:model="quote" class="form-check-input"> Include the original message</label>
                     @endif
                 </div>
 

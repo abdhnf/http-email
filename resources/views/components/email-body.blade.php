@@ -16,11 +16,11 @@
         <div class="flex gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist">
             @foreach (['html' => 'Preview', 'text' => 'Plain text', 'source' => 'HTML source'] as $key => $label)
                 <button type="button" role="tab" x-on:click="tab = '{{ $key }}'" :aria-selected="tab === '{{ $key }}'"
-                        class="-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px] transition-colors"
+                        class="-mb-px pointer-coarse:min-h-11 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] transition-colors"
                         :class="tab === '{{ $key }}' ? 'border-accent font-medium text-ink' : 'border-transparent text-muted hover:text-ink'">{{ $label }}</button>
             @endforeach
         </div>
-        <button type="button" class="mb-1.5 inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink"
+        <button type="button" class="mb-1.5 pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink"
                 x-show="tab !== 'html'" x-cloak
                 x-on:click="navigator.clipboard.writeText(tab === 'text' ? @js($bodyText ?? '') : @js($bodyHtml ?? '')); copied = true; setTimeout(() => copied = false, 1500)">
             <x-ui.icon name="copy" class="size-3.5" /><span x-text="copied ? 'Copied' : 'Copy'">Copy</span>

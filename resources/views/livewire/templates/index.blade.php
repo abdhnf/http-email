@@ -1,5 +1,5 @@
 <div>
-    <x-ui.page-header eyebrow="Audience" title="Templates"
+    <x-ui.page-header title="Templates"
         description="Subject and body with placeholders that get filled in per contact when a broadcast is sent.">
         <x-slot:actions>
             @can('manage_templates')
@@ -10,8 +10,8 @@
 
     <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <div class="relative sm:w-80">
-            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-            <input wire:model.live.debounce.400ms="search" type="search" class="field pl-9" placeholder="Search name, subject or variable" aria-label="Search templates">
+            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input wire:model.live.debounce.400ms="search" type="search" class="form-control pl-9" placeholder="Search name, subject or variable" aria-label="Search templates">
         </div>
         <span class="text-[13px] text-muted sm:ml-auto">{{ number_format($templates->total()) }} of {{ number_format($total) }} {{ Str::plural('template', $total) }}</span>
     </div>
@@ -44,11 +44,11 @@
                                     <span class="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted">{{ $v }}</span>
                                 @endforeach
                                 @if (count($t->variables) > 5)
-                                    <span class="text-[11px] text-subtle">+{{ count($t->variables) - 5 }}</span>
+                                    <span class="text-[11px] text-muted">+{{ count($t->variables) - 5 }}</span>
                                 @endif
                             </div>
                         @else
-                            <p class="mt-3 text-[12px] text-subtle">No variables — every recipient gets the same text.</p>
+                            <p class="mt-3 text-[12px] text-muted">No variables — every recipient gets the same text.</p>
                         @endif
 
                         @unless ($t->usesUnsubscribeLink())
@@ -63,7 +63,7 @@
                         @can('manage_templates')
                             <x-ui.button variant="ghost" size="sm" wire:click="duplicate({{ $t->id }})">Duplicate</x-ui.button>
                             <button type="button" wire:click="delete({{ $t->id }})" wire:confirm="Delete template {{ $t->name }}?"
-                                    class="ml-auto grid size-8 place-items-center rounded-[4px] text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete {{ $t->name }}">
+                                    class="ml-auto grid size-8 pointer-coarse:size-11 place-items-center rounded-control text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete {{ $t->name }}">
                                 <x-ui.icon name="trash" class="size-4" />
                             </button>
                         @endcan

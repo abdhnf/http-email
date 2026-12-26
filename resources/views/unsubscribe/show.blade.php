@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-palette="{{ config('mailroute.palette') }}">
 <head>
     @include('layouts.head', ['title' => 'Berhenti berlangganan'])
 </head>
@@ -20,7 +20,7 @@
 
                 <form method="POST" action="{{ route('unsubscribe.confirm', $token) }}" class="mt-6">
                     @csrf
-                    <button type="submit" class="inline-flex h-10 w-full items-center justify-center rounded-[4px] bg-accent px-4 text-[15px] font-medium text-white transition-colors hover:bg-accent-hover">
+                    <button type="submit" class="btn btn-primary btn-lg w-full">
                         Ya, berhenti berlangganan
                     </button>
                 </form>

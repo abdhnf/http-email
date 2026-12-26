@@ -1,5 +1,5 @@
 <div>
-    <x-ui.page-header eyebrow="Audience" title="Contacts"
+    <x-ui.page-header title="Contacts"
         description="Everyone a broadcast can reach. Addresses are stored lowercased, and one address is one contact.">
         <x-slot:actions>
             <x-ui.button variant="secondary" wire:click="openLists">
@@ -56,32 +56,28 @@
     @endcan
 
     {{-- Status tabs --}}
-    <div class="-mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+    <div class="rz-cat-pills mb-4" role="group" aria-label="Filter">
         @foreach (['' => 'All'] + array_combine(\App\Models\Contact::STATUSES, array_map('ucfirst', \App\Models\Contact::STATUSES)) as $value => $label)
-            <button type="button" wire:click="$set('status', '{{ $value }}')" @class([
-                '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] transition-colors',
-                'border-accent font-medium text-ink' => $status === $value,
-                'border-transparent text-muted hover:text-ink' => $status !== $value,
-            ])>
+            <button type="button" wire:click="$set('status', '{{ $value }}')" @class(['rz-cat-pill', 'is-active' => $status === $value]) aria-pressed="{{ $status === $value ? 'true' : 'false' }}">
                 {{ $label }}
-                <span class="rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums text-muted">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
+                <span class="text-[11px] tabular-nums">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
             </button>
         @endforeach
     </div>
 
     <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="relative sm:w-80">
-            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-            <input wire:model.live.debounce.400ms="search" type="search" class="field pl-9" placeholder="Search address, name or custom field" aria-label="Search contacts">
+            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input wire:model.live.debounce.400ms="search" type="search" class="form-control pl-9" placeholder="Search address, name or custom field" aria-label="Search contacts">
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex">
-            <select wire:model.live="list" class="field sm:w-44" aria-label="List">
+            <select wire:model.live="list" class="form-select sm:w-44" aria-label="List">
                 <option value="">All lists</option>
                 @foreach ($lists as $l)
                     <option value="{{ $l->id }}">{{ $l->name }} ({{ $l->contacts_count }})</option>
                 @endforeach
             </select>
-            <select wire:model.live="range" class="field sm:w-40" aria-label="Time range">
+            <select wire:model.live="range" class="form-select sm:w-40" aria-label="Time range">
                 <option value="">Any time</option>
                 <option value="1h">Last hour</option>
                 <option value="24h">Last 24 hours</option>
@@ -99,14 +95,13 @@
         @if (count($selected) > 0)
             <div class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-2.5">
                 <p class="text-[13px] font-medium text-accent">{{ count($selected) }} dipilih</p>
-                <select wire:model="bulkListId" class="field h-8 w-44 py-0 text-[13px]" aria-label="Pilih list tujuan">
+                <select wire:model="bulkListId" class="form-select h-8 pointer-coarse:h-11 w-44 py-0 text-[13px]" aria-label="Pilih list tujuan">
                     <option value="">Pilih list…</option>
                     @foreach ($lists as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
                 </select>
                 <x-ui.button variant="secondary" size="sm" wire:click="bulkAddToList">Tambah ke list</x-ui.button>
                 <x-ui.button variant="secondary" size="sm" wire:click="bulkUnsubscribe" wire:confirm="Unsubscribe {{ count($selected) }} kontak terpilih?">Unsubscribe</x-ui.button>
-                <button type="button" wire:click="bulkDelete" wire:confirm="Hapus {{ count($selected) }} kontak terpilih? Tindakan ini tidak bisa dibatalkan."
-                        class="inline-flex h-8 items-center rounded-[4px] border border-line bg-surface px-3 text-[13px] font-medium text-bad hover:bg-bad-soft">Hapus</button>
+                <x-ui.button variant="danger" size="sm" wire:click="bulkDelete" wire:confirm="Hapus {{ count($selected) }} kontak terpilih? Tindakan ini tidak bisa dibatalkan.">Hapus</x-ui.button>
                 <x-ui.button variant="ghost" size="sm" wire:click="clearSelection">Batal</x-ui.button>
                 @error('bulkListId') <span class="text-[12.5px] text-bad">{{ $message }}</span> @enderror
             </div>
@@ -129,7 +124,7 @@
                         <div class="flex items-start gap-3">
                             @can('manage_contacts')
                                 <input type="checkbox" wire:model.live="selected" value="{{ $c->id }}"
-                                       class="mt-1 size-4 shrink-0 accent-[var(--c-accent)]" aria-label="Pilih {{ $c->email }}">
+                                       class="mt-1 size-4 shrink-0 form-check-input" aria-label="Pilih {{ $c->email }}">
                             @endcan
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-[14px] font-medium">{{ $c->email }}</p>
@@ -143,15 +138,15 @@
                             @can('manage_contacts')
                                 <div class="flex shrink-0 items-center gap-0.5">
                                     <button type="button" wire:click="toggleStatus({{ $c->id }})"
-                                            class="grid size-8 place-items-center rounded-[4px] text-muted hover:bg-surface-2 hover:text-ink"
+                                            class="grid size-8 pointer-coarse:size-11 place-items-center rounded-control text-muted hover:bg-surface-2 hover:text-ink"
                                             title="{{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe again' }}"
                                             aria-label="{{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe again' }} {{ $c->email }}">
                                         <x-ui.icon name="power" class="size-4" />
                                     </button>
-                                    <button type="button" wire:click="edit({{ $c->id }})" class="grid size-8 place-items-center rounded-[4px] text-muted hover:bg-surface-2 hover:text-ink" aria-label="Edit {{ $c->email }}">
+                                    <button type="button" wire:click="edit({{ $c->id }})" class="grid size-8 pointer-coarse:size-11 place-items-center rounded-control text-muted hover:bg-surface-2 hover:text-ink" aria-label="Edit {{ $c->email }}">
                                         <x-ui.icon name="settings" class="size-4" />
                                     </button>
-                                    <button type="button" wire:click="delete({{ $c->id }})" wire:confirm="Delete {{ $c->email }}?" class="grid size-8 place-items-center rounded-[4px] text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete {{ $c->email }}">
+                                    <button type="button" wire:click="delete({{ $c->id }})" wire:confirm="Delete {{ $c->email }}?" class="grid size-8 pointer-coarse:size-11 place-items-center rounded-control text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete {{ $c->email }}">
                                         <x-ui.icon name="trash" class="size-4" />
                                     </button>
                                 </div>
@@ -161,21 +156,21 @@
                 @endforeach
             </ul>
 
-            <table class="hidden w-full min-w-[760px] text-sm md:table">
+            <table class="table min-w-[760px] max-md:hidden">
                 <thead>
-                    <tr class="text-left text-[12px] text-muted">
+                    <tr>
                         @can('manage_contacts')
-                            <th class="w-12 py-3 pl-5 pr-3">
+                            <th class="w-12">
                                 <input type="checkbox" @checked($allSelected) wire:click="togglePageSelection(@js($pageIds))"
-                                       class="size-4 accent-[var(--c-accent)]" aria-label="Pilih semua kontak di halaman ini">
+                                       class="form-check-input" aria-label="Pilih semua kontak di halaman ini">
                             </th>
                         @endcan
-                        <th class="px-6 py-3 font-medium">Contact</th>
-                        <th class="px-3 py-3 font-medium">Status</th>
-                        <th class="px-3 py-3 font-medium">Lists</th>
-                        <th class="px-3 py-3 font-medium">Custom</th>
-                        <th class="px-6 py-3 text-right font-medium">Added</th>
-                        @can('manage_contacts')<th class="px-6 py-3"><span class="sr-only">Actions</span></th>@endcan
+                        <th>Contact</th>
+                        <th>Status</th>
+                        <th>Lists</th>
+                        <th>Custom</th>
+                        <th class="text-right">Added</th>
+                        @can('manage_contacts')<th><span class="sr-only">Actions</span></th>@endcan
                     </tr>
                 </thead>
                 <tbody>
@@ -185,41 +180,41 @@
                             'bg-accent-soft/40' => in_array($c->id, $selected, true),
                         ])>
                             @can('manage_contacts')
-                                <td class="py-3 pl-5 pr-3">
+                                <td>
                                     <input type="checkbox" wire:model.live="selected" value="{{ $c->id }}"
-                                           class="size-4 accent-[var(--c-accent)]" aria-label="Pilih {{ $c->email }}">
+                                           class="form-check-input" aria-label="Pilih {{ $c->email }}">
                                 </td>
                             @endcan
-                            <td class="max-w-72 min-w-0 py-3 pl-3 pr-6">
+                            <td class="max-w-72 min-w-0">
                                 <p class="truncate font-medium">{{ $c->email }}</p>
                                 <p class="truncate text-[12px] text-muted">{{ $c->name ?: '—' }}</p>
                             </td>
-                            <td class="px-3 py-3"><x-ui.status :status="$c->status" /></td>
-                            <td class="px-3 py-3">
+                            <td><x-ui.status :status="$c->status" /></td>
+                            <td>
                                 @forelse ($c->lists as $l)
                                     <span class="mr-1 inline-block rounded bg-surface-2 px-1.5 py-0.5 text-[11.5px] text-muted">{{ $l->name }}</span>
                                 @empty
-                                    <span class="text-subtle">—</span>
+                                    <span class="text-muted">—</span>
                                 @endforelse
                             </td>
-                            <td class="max-w-64 px-3 py-3 text-[12.5px] text-muted">
+                            <td class="max-w-64 text-[12.5px] text-muted">
                                 @if (! empty($c->custom))
                                     <span class="line-clamp-1" title="{{ collect($c->custom)->map(fn ($v, $k) => $k.': '.$v)->implode(' · ') }}">
                                         {{ collect($c->custom)->take(2)->map(fn ($v, $k) => $k.': '.$v)->implode(' · ') }}
                                     </span>
                                 @else
-                                    <span class="text-subtle">—</span>
+                                    <span class="text-muted">—</span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap px-6 py-3 text-right text-muted" title="{{ $c->created_at }}">{{ $c->created_at->diffForHumans() }}</td>
+                            <td class="whitespace-nowrap text-right text-muted" title="{{ $c->created_at }}">{{ $c->created_at->diffForHumans() }}</td>
                             @can('manage_contacts')
-                                <td class="whitespace-nowrap px-6 py-3 text-right">
+                                <td class="whitespace-nowrap text-right">
                                     <div class="flex items-center justify-end gap-1">
                                         <x-ui.button variant="ghost" size="sm" wire:click="toggleStatus({{ $c->id }})">
                                             {{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe' }}
                                         </x-ui.button>
                                         <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $c->id }})">Edit</x-ui.button>
-                                        <button type="button" wire:click="delete({{ $c->id }})" wire:confirm="Delete {{ $c->email }}?" class="grid size-8 place-items-center rounded-[4px] text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete {{ $c->email }}">
+                                        <button type="button" wire:click="delete({{ $c->id }})" wire:confirm="Delete {{ $c->email }}?" class="grid size-8 pointer-coarse:size-11 place-items-center rounded-control text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete {{ $c->email }}">
                                             <x-ui.icon name="trash" class="size-4" />
                                         </button>
                                     </div>
@@ -240,8 +235,8 @@
             @can('manage_contacts')
                 <form wire:submit="createList" class="flex items-end gap-2 border-b border-line pb-4">
                     <div class="min-w-0 flex-1">
-                        <label for="lst-name" class="label">List baru</label>
-                        <input id="lst-name" wire:model="listName" class="field" placeholder="Newsletter November" autocomplete="off">
+                        <label for="lst-name" class="form-label">List baru</label>
+                        <input id="lst-name" wire:model="listName" class="form-control" placeholder="Newsletter November" autocomplete="off">
                         @error('listName') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     <x-ui.button type="submit" class="shrink-0"><x-ui.icon name="plus" class="size-4" /> Buat</x-ui.button>
@@ -262,7 +257,7 @@
                             @can('manage_contacts')
                                 <button type="button" wire:click="deleteList({{ $l->id }})"
                                         wire:confirm="Delete list {{ $l->name }}? Kontaknya tetap ada, hanya pengelompokannya yang dihapus."
-                                        class="grid size-8 place-items-center rounded-[4px] text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete list {{ $l->name }}">
+                                        class="grid size-8 pointer-coarse:size-11 place-items-center rounded-control text-muted hover:bg-bad-soft hover:text-bad" aria-label="Delete list {{ $l->name }}">
                                     <x-ui.icon name="trash" class="size-4" />
                                 </button>
                             @endcan
@@ -282,18 +277,18 @@
         <x-ui.modal :title="$editingId ? 'Edit contact' : 'Add contact'" close="$set('showForm', false)" wide>
             <form wire:submit="save" class="space-y-4">
                 <div>
-                    <label for="ct-email" class="label">Email</label>
-                    <input id="ct-email" wire:model="form.email" class="field" type="email" placeholder="nama@contoh.com" autocomplete="off" required>
+                    <label for="ct-email" class="form-label">Email</label>
+                    <input id="ct-email" wire:model="form.email" class="form-control" type="email" placeholder="nama@contoh.com" autocomplete="off" required>
                     @error('form.email') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="ct-name" class="label">Name <span class="font-normal text-muted">(optional, dipakai template sebagai &#123;&#123; name &#125;&#125;)</span></label>
-                    <input id="ct-name" wire:model="form.name" class="field" placeholder="Raka Pratama" autocomplete="off">
+                    <label for="ct-name" class="form-label">Name <span class="font-normal text-muted">(optional, dipakai template sebagai &#123;&#123; name &#125;&#125;)</span></label>
+                    <input id="ct-name" wire:model="form.name" class="form-control" placeholder="Raka Pratama" autocomplete="off">
                     @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="ct-list" class="label">List</label>
-                    <select id="ct-list" wire:model="form.list_id" class="field">
+                    <label for="ct-list" class="form-label">List</label>
+                    <select id="ct-list" wire:model="form.list_id" class="form-select">
                         <option value="">No list</option>
                         @foreach ($lists as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
                     </select>
@@ -314,13 +309,13 @@
                             <div wire:key="custom-{{ $i }}">
                                 <div class="grid grid-cols-[6.5rem_minmax(0,1fr)_2.25rem] items-start gap-2">
                                     <input wire:model="customRows.{{ $i }}.key" list="custom-keys"
-                                           class="field h-9 min-w-0 px-2 font-mono text-[12px]"
+                                           class="form-control h-9 min-w-0 px-2 font-mono text-[12px]"
                                            placeholder="kota" aria-label="Nama kolom kustom {{ $i + 1 }}">
                                     <input wire:model="customRows.{{ $i }}.value"
-                                           class="field h-9 min-w-0 px-2 text-[13px]"
+                                           class="form-control h-9 min-w-0 px-2 text-[13px]"
                                            placeholder="Bandung" aria-label="Nilai kolom kustom {{ $i + 1 }}">
                                     <button type="button" wire:click="removeCustomRow({{ $i }})"
-                                            class="grid size-9 place-items-center rounded-[4px] text-muted hover:bg-bad-soft hover:text-bad"
+                                            class="grid size-9 pointer-coarse:size-11 place-items-center rounded-control text-muted hover:bg-bad-soft hover:text-bad"
                                             aria-label="Hapus kolom kustom {{ $i + 1 }}">
                                         <x-ui.icon name="x" class="size-4" />
                                     </button>

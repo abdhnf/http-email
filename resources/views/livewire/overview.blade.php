@@ -6,44 +6,35 @@
             'sent' => ['Delivered', 'var(--c-accent)'],
             'failed' => ['Failed', 'var(--c-bad)'],
             'queued' => ['Queued', 'var(--c-warn)'],
-            'sending' => ['Sending', '#8b5cf6'],
-            'scheduled' => ['Scheduled', 'var(--c-subtle)'],
+            'sending' => ['Sending', 'var(--rz-sand-fg)'],
+            'scheduled' => ['Scheduled', 'var(--c-muted)'],
             'canceled' => ['Canceled', 'var(--c-line)'],
         ];
     @endphp
 
-    <div class="mb-8 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-            <p class="eyebrow mb-2">Overview</p>
-            <h1 class="text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px]">{{ $greeting }}, {{ strtok(auth()->user()->name, ' ') }}</h1>
-            <p class="mt-2 text-[15px] text-muted">{{ $range === 1 ? 'Mail traffic today.' : 'Mail traffic for the last '.$ranges[$range].'.' }}</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label="Time range">
+    <x-ui.page-header :title="$greeting.', '.strtok(auth()->user()->name, ' ')" :description="$range === 1 ? 'Mail traffic today.' : 'Mail traffic for the last '.$ranges[$range].'.'">
+        <x-slot:actions>
+            <div class="rz-subnav" role="group" aria-label="Time range">
                 @foreach ($ranges as $value => $label)
-                    <button type="button" wire:click="$set('range', {{ $value }})" @class([
-                        'rounded-md px-3 py-1.5 text-[13px] transition-colors',
-                        'bg-accent text-white shadow-sm' => $range === $value,
-                        'text-muted hover:text-ink' => $range !== $value,
-                    ]) aria-pressed="{{ $range === $value ? 'true' : 'false' }}">{{ $label }}</button>
+                    <button type="button" wire:click="$set('range', {{ $value }})" @class(['is-active' => $range === $value]) aria-pressed="{{ $range === $value ? 'true' : 'false' }}">{{ $label }}</button>
                 @endforeach
             </div>
             @can('send_emails')
                 <x-ui.button :href="route('compose')"><x-ui.icon name="send" class="size-4" /> Send email</x-ui.button>
             @endcan
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     {{-- Headline --}}
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-[1.25fr_1fr]">
-        <div class="panel-gradient anim-fade-up relative overflow-hidden rounded-3xl p-6 sm:p-7">
+        <div class="panel-gradient anim-fade-up relative overflow-hidden rounded-card p-6 shadow-(--rz-shadow-panel) sm:p-7">
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-[13px] text-white/75">Delivered</p>
-                    <p class="mt-4 text-[56px] font-light leading-none tracking-tight tabular-nums sm:text-[72px]"><x-ui.count :value="$sent" id="sent" /></p>
+                    <p class="mt-4 text-[52px] font-bold leading-none tracking-[-0.03em] tabular-nums sm:text-[64px]"><x-ui.count :value="$sent" id="sent" /></p>
                 </div>
                 @if ($trend !== null)
-                    <span class="glass rounded-full px-3 py-1 text-[12.5px]">{{ $trend >= 0 ? '▲' : '▼' }} {{ abs($trend) }}% vs {{ $range === 1 ? 'yesterday so far' : 'previous '.$ranges[$range] }}</span>
+                    <span class="panel-inset shrink-0 rounded-full px-3 max-sm:max-w-36 max-sm:rounded-xl py-1 text-[12.5px]">{{ $trend >= 0 ? '▲' : '▼' }} {{ abs($trend) }}% vs {{ $range === 1 ? 'yesterday so far' : 'previous '.$ranges[$range] }}</span>
                 @endif
             </div>
             {{-- Sparkline of delivered per day --}}
@@ -71,15 +62,13 @@
                 ['In queue now', $pending, 0, '', 'clock', 'warn'],
                 ['Avg. delivery', $avgSeconds, 1, 's', 'send', 'accent'],
             ] as $i => [$label, $value, $dec, $suffix, $icon, $tone])
-                <x-ui.card class="anim-fade-up flex flex-col justify-between" style="animation-delay: {{ 80 + $i * 60 }}ms">
-                    <div class="flex items-center justify-between">
-                        <p class="text-[13px] text-muted">{{ $label }}</p>
-                        <span class="grid size-8 place-items-center rounded-lg bg-{{ $tone }}-soft text-{{ $tone }}"><x-ui.icon :name="$icon" class="size-4" /></span>
+                <div class="rz-kpi-card anim-fade-up max-sm:p-4" style="animation-delay: {{ 80 + $i * 60 }}ms">
+                    <div class="min-w-0">
+                        <span class="rz-kpi-label">{{ $label }}</span>
+                        <strong class="rz-kpi-num">@if ($value === null) n/a @else <x-ui.count :value="$value" :decimals="$dec" :suffix="$suffix" :id="$label" /> @endif</strong>
                     </div>
-                    <p class="mt-6 text-[32px] font-light leading-none tabular-nums">
-                        @if ($value === null) — @else <x-ui.count :value="$value" :decimals="$dec" :suffix="$suffix" :id="$label" /> @endif
-                    </p>
-                </x-ui.card>
+                    <span class="rz-kpi-circle bg-{{ $tone }}-soft text-{{ $tone }} max-sm:hidden"><x-ui.icon :name="$icon" /></span>
+                </div>
             @endforeach
         </div>
     </div>
@@ -100,7 +89,7 @@
 
             <div class="mt-6 flex gap-3">
                 {{-- Y axis --}}
-                <div class="relative h-[232px] w-8 shrink-0 text-right text-[11px] tabular-nums text-subtle" aria-hidden="true">
+                <div class="relative h-[232px] w-8 shrink-0 text-right text-[11px] tabular-nums text-muted" aria-hidden="true">
                     @for ($v = 4; $v >= 0; $v--)
                         <span class="absolute right-0 -translate-y-1/2 leading-none" style="top: {{ (4 - $v) * 25 }}%">{{ number_format($axis['step'] * $v) }}</span>
                     @endfor
@@ -120,7 +109,7 @@
                                         <div class="flex-1 bg-accent"></div>
                                     </div>
                                     @if ($d['sent'] + $d['failed'] === 0)<div class="h-1 rounded-sm bg-surface-2"></div>@endif
-                                    <div class="pointer-events-none absolute bottom-full z-10 mb-2 hidden whitespace-nowrap rounded-lg bg-ink px-3 py-2 text-[12px] text-canvas shadow-lg group-hover:block {{ $edge }}">
+                                    <div class="pointer-events-none absolute bottom-full z-10 mb-2 hidden whitespace-nowrap rounded-control bg-ink px-3 py-2 text-[12px] text-canvas shadow-lg group-hover:block {{ $edge }}">
                                         <p class="font-medium">{{ $d['date'] }}</p>
                                         <p>{{ number_format($d['sent']) }} delivered · {{ number_format($d['failed']) }} failed</p>
                                     </div>
@@ -152,7 +141,7 @@
                 </svg>
                 <div class="absolute inset-0 grid place-items-center text-center">
                     <div>
-                        <p class="text-[28px] font-light leading-none tabular-nums"><x-ui.count :value="$total" id="donut-total" /></p>
+                        <p class="text-[28px] font-bold tracking-[-0.03em] leading-none tabular-nums"><x-ui.count :value="$total" id="donut-total" /></p>
                         <p class="mt-1 text-[12px] text-muted">emails</p>
                     </div>
                 </div>
@@ -163,7 +152,7 @@
                         <span class="size-2.5 rounded-sm" style="background: {{ $s['color'] }}"></span>
                         <span class="flex-1">{{ $s['label'] }}</span>
                         <span class="tabular-nums text-muted">{{ number_format($s['n']) }}</span>
-                        <span class="w-12 text-right tabular-nums text-subtle">{{ round($s['n'] / max(1, $total) * 100) }}%</span>
+                        <span class="w-12 text-right tabular-nums text-muted">{{ round($s['n'] / max(1, $total) * 100) }}%</span>
                     </li>
                 @empty
                     <li class="text-center text-muted">No emails in this period.</li>
@@ -177,7 +166,7 @@
         <x-ui.card :padding="false" wire:key="prov-{{ $range }}">
             <div class="flex items-center justify-between px-6 pb-3 pt-5">
                 <h2 class="text-[15px] font-semibold">Providers</h2>
-                @can('manage_providers')<a href="{{ route('providers') }}" wire:navigate class="text-[13px] text-accent hover:underline">Manage</a>@endcan
+                @can('manage_providers')<a href="{{ route('providers') }}" wire:navigate class="inline-flex items-center text-[13px] text-accent pointer-coarse:-my-3 pointer-coarse:min-h-11 hover:underline">Manage</a>@endcan
             </div>
             @forelse ($providers as $i => $p)
                 @php $n = $byProvider[$p->id] ?? 0; @endphp
@@ -220,7 +209,7 @@
         <x-ui.card :padding="false">
             <div class="flex items-center justify-between px-6 pb-3 pt-5">
                 <h2 class="text-[15px] font-semibold">Recent emails</h2>
-                @can('view_emails')<a href="{{ route('emails') }}" wire:navigate class="text-[13px] text-accent hover:underline">View all</a>@endcan
+                @can('view_emails')<a href="{{ route('emails') }}" wire:navigate class="inline-flex items-center text-[13px] text-accent pointer-coarse:-my-3 pointer-coarse:min-h-11 hover:underline">View all</a>@endcan
             </div>
             @forelse ($recent as $e)
                 <a href="{{ route('emails.show', $e) }}" wire:navigate class="flex items-center gap-3 border-t border-line px-6 py-3 transition-colors hover:bg-surface-2/60">

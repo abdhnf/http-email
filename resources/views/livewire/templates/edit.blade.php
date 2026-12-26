@@ -1,5 +1,5 @@
 <div>
-    <x-ui.page-header eyebrow="Audience" :title="$template ? 'Edit template' : 'New template'"
+    <x-ui.page-header :title="$template ? 'Edit template' : 'New template'"
         description="Tulis subjek dan body sekali. Variabel diisi per kontak saat broadcast dikirim.">
         <x-slot:actions>
             <x-ui.button variant="ghost" :href="route('templates')"><x-ui.icon name="chevron-left" class="size-4" /> Templates</x-ui.button>
@@ -22,7 +22,7 @@
 
     @unless ($hasUnsubscribe)
         <div class="mb-4 flex items-start gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] text-muted">
-            <x-ui.icon name="alert" class="mt-0.5 size-4 shrink-0 text-subtle" />
+            <x-ui.icon name="alert" class="mt-0.5 size-4 shrink-0 text-muted" />
             <p>Body belum memuat <span class="font-mono text-ink">unsubscribe_url</span>. Tautan berhenti berlangganan tetap ditambahkan otomatis di footer saat broadcast, tapi lebih baik ditulis sendiri supaya posisinya rapi.</p>
         </div>
     @endunless
@@ -32,16 +32,16 @@
             <x-ui.card>
                 <div class="space-y-4">
                     <div>
-                        <label for="tpl-name" class="label">Nama template</label>
-                        <input id="tpl-name" wire:model="name" class="field" placeholder="Newsletter November" required autocomplete="off">
+                        <label for="tpl-name" class="form-label">Nama template</label>
+                        <input id="tpl-name" wire:model="name" class="form-control" placeholder="Newsletter November" required autocomplete="off">
                         @error('name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <div class="flex items-center justify-between">
-                            <label for="tpl-subject" class="label">Subjek</label>
-                            <span class="mb-1.5 text-[12px] text-subtle">klik chip variabel untuk menyisipkan</span>
+                            <label for="tpl-subject" class="form-label">Subjek</label>
+                            <span class="mb-1.5 text-[12px] text-muted">klik chip variabel untuk menyisipkan</span>
                         </div>
-                        <input id="tpl-subject" wire:model.live.debounce.500ms="subject" class="field"
+                        <input id="tpl-subject" wire:model.live.debounce.500ms="subject" class="form-control"
                                x-on:focus="$wire.setTarget('subject')" placeholder="Halo &#123;&#123; name &#125;&#125;, ada kabar baru" autocomplete="off">
                         @error('subject') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
@@ -53,11 +53,11 @@
                     <div class="flex items-center gap-2">
                         <p class="text-[14px] font-semibold">Body</p>
                         <span class="text-[12px] text-muted">sisipkan ke:</span>
-                        <div class="inline-flex rounded-lg border border-line p-0.5 text-[12px]">
+                        <div class="inline-flex rounded-control border border-line p-0.5 text-[12px]">
                             @foreach (['subject' => 'Subjek', 'html' => 'HTML', 'text' => 'Teks'] as $value => $label)
                                 <button type="button" wire:click="setTarget('{{ $value }}')" @class([
                                     'rounded-md px-2 py-0.5',
-                                    'bg-accent text-white' => $target === $value,
+                                    'bg-accent text-accent-fg' => $target === $value,
                                     'text-muted hover:text-ink' => $target !== $value,
                                 ])>{{ $label }}</button>
                             @endforeach
@@ -71,7 +71,7 @@
                 <div class="space-y-4 p-5">
                     <div>
                         <div class="flex flex-wrap items-center gap-1">
-                            <label for="tpl-html" class="label mb-0 mr-1">HTML</label>
+                            <label for="tpl-html" class="form-label mb-0 mr-1">HTML</label>
                             <div class="mb-1.5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="Format teks HTML">
                                 @foreach ([
                                     ['<strong>', '</strong>', 'B', 'Tebal'],
@@ -84,7 +84,7 @@
                                 ] as [$open, $close, $label, $hint])
                                     <button type="button" title="{{ $hint }}"
                                             x-on:click="window.mailrouteWrapSelection($refs.body, @js($open), @js($close))"
-                                            class="grid h-8 min-w-8 place-items-center rounded-[4px] border border-line px-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:text-accent">
+                                            class="grid h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 place-items-center rounded-control border border-line px-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:text-accent">
                                         {{ $label }}
                                     </button>
                                 @endforeach
@@ -92,17 +92,17 @@
                         </div>
                         <textarea id="tpl-html" x-ref="body" wire:model.live.debounce.500ms="html" rows="16" spellcheck="false"
                                   x-on:focus="$wire.setTarget('html')"
-                                  class="field font-mono text-[12.5px] leading-relaxed" placeholder="<h1>Halo &#123;&#123; name &#125;&#125;</h1>"></textarea>
+                                  class="form-control font-mono text-[12.5px] leading-relaxed" placeholder="<h1>Halo &#123;&#123; name &#125;&#125;</h1>"></textarea>
                         <p class="mt-1.5 text-[12px] text-muted">Tombol format menyisipkan tag di sekitar teks yang dipilih. Tag tetap HTML biasa — tidak ada skrip yang dijalankan.</p>
                         @error('html') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
 
                     @if ($showText)
                         <div>
-                            <label for="tpl-text" class="label">Versi teks <span class="font-normal text-muted">(opsional, memperbaiki deliverability)</span></label>
+                            <label for="tpl-text" class="form-label">Versi teks <span class="font-normal text-muted">(opsional, memperbaiki deliverability)</span></label>
                             <textarea id="tpl-text" wire:model.live.debounce.500ms="text" rows="6"
                                       x-on:focus="$wire.setTarget('text')"
-                                      class="field text-[13.5px] leading-relaxed" placeholder="Halo &#123;&#123; name &#125;&#125;, ..."></textarea>
+                                      class="form-control text-[13.5px] leading-relaxed" placeholder="Halo &#123;&#123; name &#125;&#125;, ..."></textarea>
                             @error('text') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                         </div>
                     @endif

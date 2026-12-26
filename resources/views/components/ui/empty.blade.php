@@ -1,11 +1,11 @@
 @props(['title', 'description' => null])
 
-<div {{ $attributes->class('flex flex-col items-center px-6 py-14 text-center') }}>
-    <p class="text-[15px] font-semibold">{{ $title }}</p>
+<div {{ $attributes->class('rz-empty px-6 py-12') }}>
+    <p class="text-[15px] font-semibold text-ink">{{ $title }}</p>
     @if ($description)
-        <p class="mt-1.5 max-w-sm text-sm text-muted">{{ $description }}</p>
+        <p class="max-w-sm text-[13px]">{{ $description }}</p>
     @endif
     @if ($slot->isNotEmpty())
-        <div class="mt-5">{{ $slot }}</div>
+        <div class="mt-3">{{ $slot }}</div>
     @endif
 </div>

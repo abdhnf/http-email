@@ -1,5 +1,5 @@
 <div>
-    <x-ui.page-header eyebrow="Docs" title="One line to change"
+    <x-ui.page-header title="One line to change"
         description="The API follows Resend's request and response format. Point an existing Resend integration at this server, or call it with any HTTP client." />
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
@@ -9,17 +9,17 @@
                     <div class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
                         @foreach (['curl' => 'cURL', 'node' => 'Node.js', 'python' => 'Python', 'php' => 'PHP'] as $key => $label)
                             <button type="button" role="tab" x-on:click="tab = '{{ $key }}'" :aria-selected="tab === '{{ $key }}'"
-                                    class="-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px] transition-colors"
+                                    class="-mb-px pointer-coarse:min-h-11 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] transition-colors"
                                     :class="tab === '{{ $key }}' ? 'border-accent font-medium text-ink' : 'border-transparent text-muted hover:text-ink'">{{ $label }}</button>
                         @endforeach
                     </div>
-                    <button type="button" class="mb-1.5 rounded-[4px] px-2 py-1 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink"
+                    <button type="button" class="mb-1.5 pointer-coarse:min-h-11 rounded-control px-2 py-1 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink"
                             x-on:click="navigator.clipboard.writeText($refs[tab].innerText); copied = true; setTimeout(() => copied = false, 1500)"
                             x-text="copied ? 'Copied' : 'Copy'">Copy</button>
                 </div>
                 @foreach ($snippets as $key => $code)
-                    <pre x-ref="{{ $key }}" x-show="tab === '{{ $key }}'" @if ($key !== 'curl') x-cloak @endif
-                         class="overflow-x-auto rounded-b-2xl bg-[#0b1120] p-4 font-mono text-[11.5px] sm:p-5 sm:text-[12.5px] leading-relaxed text-slate-200">{{ $code }}</pre>
+                    <pre tabindex="0" x-ref="{{ $key }}" x-show="tab === '{{ $key }}'" @if ($key !== 'curl') x-cloak @endif
+                         class="overflow-x-auto rounded-b-card bg-[#181b19] p-4 font-mono text-[11.5px] sm:p-5 sm:text-[12.5px] leading-relaxed text-[#dce6e0]">{{ $code }}</pre>
                 @endforeach
             </x-ui.card>
 
@@ -41,7 +41,7 @@
                     <div class="flex flex-col gap-1 border-t border-line px-6 py-3 sm:flex-row sm:gap-4">
                         <div class="shrink-0 sm:w-56">
                             <code class="font-mono text-[13px]">{{ $name }}</code>
-                            <span class="ml-1.5 text-[12px] text-subtle">{{ $type }}</span>
+                            <span class="ml-1.5 text-[12px] text-muted">{{ $type }}</span>
                         </div>
                         <p class="text-[13px] text-muted">{{ $desc }}</p>
                     </div>
@@ -50,11 +50,11 @@
         </div>
 
         <div class="space-y-4">
-            <div class="panel-gradient rounded-3xl p-5">
+            <div class="panel-gradient rounded-card p-5">
                 <p class="text-[13px] text-white/75">Base URL</p>
                 <p class="mt-4 break-all font-mono text-[15px]">{{ $base }}</p>
                 <p class="mt-3 text-[12.5px] text-white/75">Also served under <span class="font-mono">/v1</span>.</p>
-                <x-ui.button variant="white" size="sm" :href="route('keys')" class="mt-5">Create an API key</x-ui.button>
+                <x-ui.button variant="secondary" size="sm" :href="route('keys')" class="mt-5">Create an API key</x-ui.button>
             </div>
 
             <x-ui.card>

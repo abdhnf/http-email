@@ -6,16 +6,23 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: ['resources/css/bootstrap.scss', 'resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                bunny('Plus Jakarta Sans', {
-                    weights: [300, 400, 500, 600, 700],
+                bunny('Figtree', {
+                    weights: [400, 500, 600, 700],
+                }),
+                bunny('JetBrains Mono', {
+                    weights: [400, 500, 600],
                 }),
             ],
         }),
         tailwindcss(),
     ],
+    css: {
+        // Bootstrap 5 still uses Sass features that are on their way out.
+        preprocessorOptions: { scss: { quietDeps: true, silenceDeprecations: ['import'] } },
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

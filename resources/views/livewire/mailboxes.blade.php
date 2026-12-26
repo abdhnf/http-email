@@ -1,12 +1,12 @@
 <div>
-    <x-ui.page-header eyebrow="Inbox" title="Mailboxes" description="Addresses that receive mail, and who can open them. Only members can read a mailbox, whatever their role.">
+    <x-ui.page-header title="Mailboxes" description="Addresses that receive mail, and who can open them. Only members can read a mailbox, whatever their role.">
         <x-slot:actions>
             <x-ui.button wire:click="create"><x-ui.icon name="plus" class="size-4" /> Add mailbox</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 
     @unless ($receiving)
-        <p class="mb-4 rounded-2xl border border-warn/30 bg-warn-soft px-5 py-3.5 text-sm text-warn">
+        <p class="mb-4 rounded-card border border-warn/30 bg-warn-soft px-5 py-3.5 text-sm text-warn">
             Receiving is off: <code class="font-mono">MAILROUTE_INBOUND_SECRET</code> is not set on the server. See <code class="font-mono">workers/inbound/README.md</code>.
         </p>
     @endunless
@@ -53,21 +53,21 @@
         <x-ui.modal :title="$editingId ? 'Edit mailbox' : 'Add mailbox'" close="$set('showForm', false)">
             <form id="mailbox-form" wire:submit="save" class="space-y-4">
                 <div>
-                    <label for="mb-address" class="label">Address</label>
-                    <input id="mb-address" wire:model="address" type="email" class="field" autocomplete="off" placeholder="info@example.com" @disabled($editingId) aria-describedby="mb-address-help">
+                    <label for="mb-address" class="form-label">Address</label>
+                    <input id="mb-address" wire:model="address" type="email" class="form-control" autocomplete="off" placeholder="info@example.com" @disabled($editingId) aria-describedby="mb-address-help">
                     <p id="mb-address-help" class="mt-1.5 text-[12.5px] text-muted">{{ $editingId ? 'The address cannot be changed. Add a new mailbox for another address.' : 'The full address. info@ on two domains is two mailboxes.' }}</p>
                     @error('address') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="mb-name" class="label">Sender name <span class="font-normal text-muted">(optional)</span></label>
-                    <input id="mb-name" wire:model="display_name" class="field" autocomplete="off">
+                    <label for="mb-name" class="form-label">Sender name <span class="font-normal text-muted">(optional)</span></label>
+                    <input id="mb-name" wire:model="display_name" class="form-control" autocomplete="off">
                     <p class="mt-1.5 text-[12.5px] text-muted">Shown to people who get a reply from this mailbox.</p>
                     @error('display_name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
 
                 {{-- A fieldset is as wide as its content unless told otherwise. --}}
                 <fieldset class="min-w-0">
-                    <legend class="label">Access</legend>
+                    <legend class="form-label">Access</legend>
                     <ul class="divide-y divide-line rounded-xl border border-line">
                         @foreach ($users as $u)
                             <li wire:key="a-{{ $u->id }}" class="flex items-center gap-3 px-3 py-2.5">
@@ -75,7 +75,7 @@
                                     <span class="block truncate text-sm font-medium">{{ $u->name }}</span>
                                     <span class="block truncate text-[12.5px] text-muted">{{ $u->email }}@unless ($u->can('view_inbox')) · role cannot open the inbox @endunless</span>
                                 </label>
-                                <select id="access-{{ $u->id }}" wire:model="access.{{ $u->id }}" class="field w-36 shrink-0">
+                                <select id="access-{{ $u->id }}" wire:model="access.{{ $u->id }}" class="form-select w-36 shrink-0">
                                     <option value="none">No access</option>
                                     <option value="read">Read only</option>
                                     <option value="reply">Read and reply</option>
@@ -87,13 +87,13 @@
                 </fieldset>
 
                 <div>
-                    <label for="mb-telegram" class="label">Telegram chat ID <span class="font-normal text-muted">(optional)</span></label>
-                    <input id="mb-telegram" wire:model="telegram_chat_id" class="field" autocomplete="off">
+                    <label for="mb-telegram" class="form-label">Telegram chat ID <span class="font-normal text-muted">(optional)</span></label>
+                    <input id="mb-telegram" wire:model="telegram_chat_id" class="form-control" autocomplete="off">
                     <p class="mt-1.5 text-[12.5px] text-muted">Gets the sender, subject and a link for every new email, never the content. The bot token is under Settings.</p>
                     @error('telegram_chat_id') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
 
-                <label class="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" wire:model="is_active" class="size-4 accent-[#1677ff]"> Active (receives mail)</label>
+                <label class="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" wire:model="is_active" class="form-check-input"> Active (receives mail)</label>
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" wire:click="$set('showForm', false)">Cancel</x-ui.button>

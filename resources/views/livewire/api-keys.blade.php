@@ -1,5 +1,5 @@
 <div>
-    <x-ui.page-header eyebrow="API keys" title="Keys for your applications"
+    <x-ui.page-header title="Keys for your applications"
         description="Send as a Bearer token. Sending-only keys can create emails but cannot read them back.">
         <x-slot:actions>
             <x-ui.button wire:click="create">Create key</x-ui.button>
@@ -15,7 +15,7 @@
             {{-- Phones: one card per key --}}
             <ul class="divide-y divide-line md:hidden">
                 @foreach ($keys as $k)
-                    <li wire:key="mk-{{ $k->id }}" @class(['px-4 py-4', 'opacity-55' => $k->revoked_at])>
+                    <li wire:key="mk-{{ $k->id }}" class="px-4 py-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
                                 <p class="truncate text-[14px] font-medium">{{ $k->name }}</p>
@@ -37,32 +37,32 @@
                 @endforeach
             </ul>
 
-            <table class="hidden w-full min-w-[640px] text-sm md:table">
+            <table class="table min-w-[640px] max-md:hidden">
                 <thead>
-                    <tr class="text-left text-[12px] text-muted">
-                        <th class="px-6 py-3 font-medium">Name</th>
-                        <th class="px-3 py-3 font-medium">Token</th>
-                        <th class="px-3 py-3 font-medium">Permission</th>
-                        <th class="px-3 py-3 text-right font-medium">Emails</th>
-                        <th class="px-3 py-3 font-medium">Last used</th>
-                        <th class="px-6 py-3"><span class="sr-only">Actions</span></th>
+                    <tr>
+                        <th>Name</th>
+                        <th>Token</th>
+                        <th>Permission</th>
+                        <th class="text-right">Emails</th>
+                        <th>Last used</th>
+                        <th><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($keys as $k)
-                        <tr wire:key="key-{{ $k->id }}" @class(['border-t border-line', 'opacity-55' => $k->revoked_at])>
-                            <td class="px-6 py-3.5 font-medium">{{ $k->name }}</td>
-                            <td class="px-3 py-3.5 font-mono text-[12.5px] text-muted">{{ $k->prefix }}…</td>
-                            <td class="px-3 py-3.5">
+                        <tr wire:key="key-{{ $k->id }}">
+                            <td class="font-medium">{{ $k->name }}</td>
+                            <td class="font-mono text-[12.5px] text-muted">{{ $k->prefix }}…</td>
+                            <td>
                                 @if ($k->revoked_at)
                                     <x-ui.badge tone="bad">Revoked</x-ui.badge>
                                 @else
                                     <x-ui.badge :tone="$k->permission === 'full_access' ? 'accent' : 'neutral'">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
                                 @endif
                             </td>
-                            <td class="px-3 py-3.5 text-right tabular-nums">{{ number_format($k->emails_count) }}</td>
-                            <td class="px-3 py-3.5 text-muted">{{ $k->last_used_at?->diffForHumans() ?? 'Never' }}</td>
-                            <td class="px-6 py-3.5 text-right">
+                            <td class="text-right tabular-nums">{{ number_format($k->emails_count) }}</td>
+                            <td class="text-muted">{{ $k->last_used_at?->diffForHumans() ?? 'Never' }}</td>
+                            <td class="text-right">
                                 @unless ($k->revoked_at)
                                     <x-ui.button variant="ghost" size="sm" wire:click="revoke({{ $k->id }})" wire:confirm="Revoke {{ $k->name }}? Apps using it will get 403 immediately." class="text-bad hover:bg-bad-soft hover:text-bad">Revoke</x-ui.button>
                                 @endunless
@@ -89,16 +89,16 @@
             @else
                 <form id="key-form" wire:submit="save" class="space-y-4">
                     <div>
-                        <label for="k-name" class="label">Name</label>
-                        <input id="k-name" wire:model="name" class="field" placeholder="e.g. Production app" autofocus>
+                        <label for="k-name" class="form-label">Name</label>
+                        <input id="k-name" wire:model="name" class="form-control" placeholder="e.g. Production app" autofocus>
                         @error('name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <span class="label">Permission</span>
+                        <span class="form-label">Permission</span>
                         <div class="space-y-2">
                             @foreach (['full_access' => 'Send, read and cancel emails.', 'sending_access' => 'Only send emails.'] as $value => $desc)
                                 <label @class(['flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm', 'border-accent bg-accent-soft' => $permission === $value, 'border-line' => $permission !== $value])>
-                                    <input type="radio" wire:model.live="permission" value="{{ $value }}" class="mt-0.5 accent-[#1677ff]">
+                                    <input type="radio" wire:model.live="permission" value="{{ $value }}" class="mt-0.5 form-check-input">
                                     <span><span class="font-medium">{{ \App\Models\ApiKey::PERMISSIONS[$value] }}</span><br><span class="text-[12.5px] text-muted">{{ $desc }}</span></span>
                                 </label>
                             @endforeach

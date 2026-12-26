@@ -1,74 +1,71 @@
-@import 'tailwindcss';
+@layer theme, base, bootstrap, reatoz, components, utilities;
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@import 'tailwindcss';
+@import './reatoz.css' layer(reatoz);
+
 @source '../../storage/framework/views/*.php';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. Light values first, dark overrides under .dark.
+ * Design tokens. Colours come from the Reatoz UI palette named by data-palette on <html>
+ * (config/mailroute.php), so a palette or dark mode change needs nothing here.
  * Utilities read them through @theme, e.g. bg-surface, text-muted, border-line.
  */
 :root {
-    --c-canvas: #f8fafc;
-    --c-surface: #ffffff;
-    --c-surface-2: #f1f5f9;
-    --c-ink: #0f172a;
-    --c-muted: #64748b;
-    --c-subtle: #94a3b8;
-    --c-line: #e2e8f0;
-    --c-accent: #1677ff;
-    --c-accent-hover: #0f62e0;
-    --c-accent-soft: #e8f1ff;
-    --c-ok: #059669;
-    --c-ok-soft: #ecfdf5;
-    --c-warn: #b45309;
-    --c-warn-soft: #fffbeb;
-    --c-bad: #dc2626;
-    --c-bad-soft: #fef2f2;
-    color-scheme: light;
+    --c-canvas: var(--rz-page);
+    --c-surface: var(--rz-surface);
+    --c-surface-2: var(--rz-surface-muted);
+    --c-ink: var(--bs-body-color);
+    --c-muted: var(--bs-secondary-color);
+    --c-line: var(--bs-border-color);
+    --c-accent: var(--bs-primary);
+    --c-accent-hover: var(--rz-primary-hover);
+    --c-accent-soft: var(--bs-primary-bg-subtle);
+    --c-accent-fg: var(--rz-primary-fg);
+    --c-ok: var(--bs-success-text-emphasis);
+    --c-ok-soft: var(--bs-success-bg-subtle);
+    --c-warn: var(--bs-warning-text-emphasis);
+    --c-warn-soft: var(--bs-warning-bg-subtle);
+    --c-bad: var(--bs-danger);
+    --c-bad-soft: var(--bs-danger-bg-subtle);
 }
 
-.dark {
-    --c-canvas: #0b1120;
-    --c-surface: #111a2e;
-    --c-surface-2: #17223a;
-    --c-ink: #e2e8f0;
-    --c-muted: #94a3b8;
-    --c-subtle: #64748b;
-    --c-line: #1e2a44;
-    --c-accent: #3b8bff;
-    --c-accent-hover: #5b9dff;
-    --c-accent-soft: #14264a;
-    --c-ok: #34d399;
-    --c-ok-soft: #0f2a24;
-    --c-warn: #fbbf24;
-    --c-warn-soft: #2d2410;
-    --c-bad: #f87171;
-    --c-bad-soft: #321619;
-    color-scheme: dark;
+/* Reatoz UI's own light values fall short of 4.5:1 as text. */
+:root:not([data-bs-theme='dark']) {
+    --bs-secondary-color: #5b615e;
+    --bs-danger: #b3402f;
+    --bs-danger-rgb: 179, 64, 47;
+}
+
+@theme {
+    /* Same breakpoint as the Reatoz UI shell. */
+    --breakpoint-lg: 62rem;
 }
 
 @theme inline {
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     --color-canvas: var(--c-canvas);
     --color-surface: var(--c-surface);
     --color-surface-2: var(--c-surface-2);
     --color-ink: var(--c-ink);
     --color-muted: var(--c-muted);
-    --color-subtle: var(--c-subtle);
     --color-line: var(--c-line);
     --color-accent: var(--c-accent);
     --color-accent-hover: var(--c-accent-hover);
     --color-accent-soft: var(--c-accent-soft);
+    --color-accent-fg: var(--c-accent-fg);
     --color-ok: var(--c-ok);
     --color-ok-soft: var(--c-ok-soft);
     --color-warn: var(--c-warn);
     --color-warn-soft: var(--c-warn-soft);
     --color-bad: var(--c-bad);
     --color-bad-soft: var(--c-bad-soft);
+
+    --radius-control: 0.75rem;
+    --radius-card: 1.375rem;
 }
 
 @layer base {
@@ -78,6 +75,12 @@
 
     body {
         @apply bg-canvas text-ink font-sans;
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.02em;
     }
 
     :focus-visible {
@@ -91,30 +94,97 @@
 }
 
 @layer components {
-    /* Blue gradient panel with soft light, as on the reference hero cards. */
+    /* The one dark, coloured surface: headline card, code header, sign-in panel. */
     .panel-gradient {
-        background:
-            radial-gradient(120% 80% at 85% 0%, rgb(255 255 255 / 0.22), transparent 55%),
-            linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #3b82f6 100%);
+        background: linear-gradient(150deg, var(--rz-rail) 0%, color-mix(in srgb, var(--rz-rail) 45%, var(--c-accent)) 100%);
         color: #fff;
     }
 
-    .glass {
-        background: rgb(255 255 255 / 0.1);
-        border: 1px solid rgb(255 255 255 / 0.22);
-        backdrop-filter: blur(6px);
-    }
-
-    .field {
-        @apply block w-full rounded-[4px] border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-subtle transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20;
-    }
-
-    .label {
-        @apply mb-1.5 block text-[13px] font-medium text-ink;
+    .panel-inset {
+        background: rgb(255 255 255 / 0.12);
+        border: 1px solid rgb(255 255 255 / 0.16);
     }
 
     .eyebrow {
-        @apply text-[11px] font-medium uppercase tracking-[0.14em] text-muted;
+        @apply font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted;
+    }
+
+    .form-control::placeholder {
+        color: var(--c-muted);
+        opacity: 0.75;
+    }
+
+    /* What Bootstrap's reboot would do for tables; Tailwind's preflight resets it. */
+    .table :where(thead, tbody, tr, th, td) {
+        border-color: inherit;
+        text-align: inherit;
+    }
+
+    .rz-auth-body {
+        background: var(--c-canvas);
+    }
+
+    .rz-auth-hero::after {
+        content: none;
+    }
+
+    @media (pointer: coarse) {
+        .btn,
+        .form-control,
+        .form-select,
+        .page-link,
+        .rz-cat-pill,
+        .rz-subnav > *,
+        .rz-theme-dialog-close {
+            min-height: 2.75rem;
+        }
+
+        .page-link,
+        .rz-theme-dialog-close {
+            min-width: 2.75rem;
+        }
+    }
+
+    .rz-btn-ghost {
+        --bs-btn-color: var(--c-muted);
+        --bs-btn-border-color: transparent;
+        --bs-btn-hover-color: var(--c-ink);
+        --bs-btn-hover-bg: var(--c-surface-2);
+        --bs-btn-hover-border-color: transparent;
+        --bs-btn-active-color: var(--c-ink);
+        --bs-btn-active-bg: var(--c-surface-2);
+        --bs-btn-active-border-color: transparent;
+    }
+
+    /* Reatoz UI styles its pill navigation for links; the time range on the overview uses buttons. */
+    .rz-subnav button {
+        @apply inline-flex flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-[0.45rem] text-[13px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink;
+    }
+
+    .rz-subnav button.is-active {
+        background: var(--rz-ink);
+        color: var(--rz-ink-fg);
+    }
+
+    .rz-rail-flyout button {
+        @apply flex w-full cursor-pointer items-center gap-2.5 rounded-[0.7rem] px-3 py-2 text-[13px] font-medium hover:bg-surface-2;
+    }
+
+    /* The account menu sits at the bottom of the rail, so it opens upwards. */
+    .rz-rail-flyout--up {
+        top: auto;
+        bottom: -6px;
+    }
+
+    /* Shown only while open, so the panel is drawn in its final place. */
+    .rz-sheet.is-open .rz-sheet-panel {
+        transform: none;
+    }
+
+    @media (min-width: 768px) {
+        .rz-sheet {
+            align-items: center;
+        }
     }
 }
 

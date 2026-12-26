@@ -1,16 +1,13 @@
-@props(['title', 'eyebrow' => null, 'description' => null])
+@props(['title', 'description' => null])
 
-<div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-    <div class="min-w-0">
-        @if ($eyebrow)
-            <p class="eyebrow mb-2">{{ $eyebrow }}</p>
-        @endif
-        <h1 class="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{{ $title }}</h1>
+<header class="rz-topbar mb-6">
+    <div class="rz-topbar-title">
+        <h1 class="whitespace-normal break-words">{{ $title }}</h1>
         @if ($description)
-            <p class="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{{ $description }}</p>
+            <p class="rz-topbar-sub max-w-2xl">{{ $description }}</p>
         @endif
     </div>
     @isset($actions)
-        <div class="flex shrink-0 flex-wrap items-center gap-2">{{ $actions }}</div>
+        <div class="rz-topbar-actions max-sm:justify-start">{{ $actions }}</div>
     @endisset
-</div>
+</header>

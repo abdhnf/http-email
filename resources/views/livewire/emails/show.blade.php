@@ -1,6 +1,6 @@
 @php $canRead = $email->contentVisibleTo(auth()->user()); @endphp
 <div @if (in_array($email->status, ['queued', 'sending', 'scheduled'])) wire:poll.5s @endif>
-    <a href="{{ route('emails') }}" wire:navigate class="mb-5 inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink">
+    <a href="{{ route('emails') }}" wire:navigate class="mb-5 inline-flex items-center gap-1 text-[13px] text-muted pointer-coarse:mb-2 pointer-coarse:min-h-11 hover:text-ink">
         <x-ui.icon name="chevron-left" class="size-3.5" />
         Send log
     </a>
@@ -26,7 +26,7 @@
     </x-ui.page-header>
 
     @if ($email->failed_reason && $email->status !== 'sent')
-        <div class="mb-4 rounded-2xl border border-bad/25 bg-bad-soft px-5 py-3.5 text-sm text-bad">{{ $email->failed_reason }}</div>
+        <div class="mb-4 rounded-card border border-bad/25 bg-bad-soft px-5 py-3.5 text-sm text-bad">{{ $email->failed_reason }}</div>
     @endif
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]">
@@ -53,7 +53,7 @@
                     <x-email-body :email="$email" height="h-[420px] sm:h-[600px]" />
                 @else
                     <div class="flex flex-col items-center px-6 py-16 text-center">
-                        <x-ui.icon name="shield" class="size-6 text-subtle" />
+                        <x-ui.icon name="shield" class="size-6 text-muted" />
                         <p class="mt-2 text-sm font-medium">Content hidden</p>
                         <p class="mt-1 text-[13px] text-muted">{{ $email->mailbox_id ? 'This was sent from the inbox. Only members of that mailbox can read it.' : 'Your role can see delivery details but not email content.' }}</p>
                     </div>
@@ -78,7 +78,7 @@
                     @foreach ($email->attemptLogs as $a)
                         <li class="relative flex gap-3 pb-5 last:pb-0">
                             @unless ($loop->last)<span class="absolute left-[5px] top-4 h-full w-px bg-line" aria-hidden="true"></span>@endunless
-                            <span @class(['mt-1.5 size-[11px] shrink-0 rounded-full', 'bg-ok' => $a->status === 'sent', 'bg-bad' => $a->status === 'failed', 'bg-subtle' => $a->status === 'skipped'])></span>
+                            <span @class(['mt-1.5 size-[11px] shrink-0 rounded-full', 'bg-ok' => $a->status === 'sent', 'bg-bad' => $a->status === 'failed', 'bg-muted/60' => $a->status === 'skipped'])></span>
                             <div class="min-w-0 text-sm">
                                 <p class="font-medium">{{ ucfirst($a->status) }} via {{ $a->provider?->name ?? 'deleted provider' }}</p>
                                 <p class="text-[12.5px] text-muted">{{ $a->created_at->format('H:i:s') }} · {{ $a->duration_ms }} ms{{ $a->error_code ? ' · '.$a->error_code : '' }}</p>

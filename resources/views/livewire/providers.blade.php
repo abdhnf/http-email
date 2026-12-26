@@ -1,5 +1,5 @@
 <div>
-    <x-ui.page-header eyebrow="Providers" title="Upstream mail servers"
+    <x-ui.page-header title="Upstream mail servers"
         description="Every SMTP server or email API the router can send through. Credentials are encrypted at rest.">
         <x-slot:actions>
             <x-ui.button wire:click="create">Add provider</x-ui.button>
@@ -43,7 +43,7 @@
                     @forelse ($usage[$p->id] as $window => $u)
                         <div @class(['min-w-0 text-[12.5px]', 'xl:col-start-2' => $window === 'minute', 'xl:col-start-3' => $window === 'hour', 'xl:col-start-4' => $window === 'day']) title="{{ $window === 'minute' ? 'Resets every minute' : ($window === 'hour' ? 'Resets on the hour (UTC)' : 'Resets at 00:00 UTC') }}">
                             <p class="truncate text-muted">Per {{ $window }}</p>
-                            <p class="font-medium tabular-nums">{{ $u['used'] }}<span class="text-subtle">/{{ $u['limit'] }}</span></p>
+                            <p class="font-medium tabular-nums">{{ $u['used'] }}<span class="text-muted">/{{ $u['limit'] }}</span></p>
                             <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2">
                                 <div @class(['h-full rounded-full', 'bg-bad' => $u['used'] >= $u['limit'], 'bg-accent' => $u['used'] < $u['limit']]) style="width: {{ min(100, $u['used'] / $u['limit'] * 100) }}%"></div>
                             </div>
@@ -51,7 +51,7 @@
                     @empty
                         <div class="min-w-0 text-[12.5px] xl:col-start-2">
                             <p class="truncate text-muted">Limits</p>
-                            <p class="font-medium text-subtle">None</p>
+                            <p class="font-medium text-muted">None</p>
                         </div>
                     @endforelse
                 </div>
@@ -86,7 +86,7 @@
         <x-ui.modal :title="$editingId ? 'Edit provider' : 'Add provider'" close="$set('showForm', false)" wide>
             <form id="provider-form" wire:submit="save" class="space-y-5">
                 <div>
-                    <span class="label">Type</span>
+                    <span class="form-label">Type</span>
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         @foreach (\App\Models\Provider::TYPES as $value => $label)
                             <label @class([
@@ -103,14 +103,14 @@
                 </div>
 
                 <div>
-                    <label for="p-name" class="label">Name</label>
-                    <input id="p-name" wire:model="form.name" class="field" placeholder="e.g. Office SMTP, Resend main" required>
+                    <label for="p-name" class="form-label">Name</label>
+                    <input id="p-name" wire:model="form.name" class="form-control" placeholder="e.g. Office SMTP, Resend main" required>
                     @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label for="p-from" class="label">Default sender (From)</label>
-                    <input id="p-from" wire:model="form.from_address" class="field" placeholder="Acme <noreply@your-verified-domain.com>" autocomplete="off">
+                    <label for="p-from" class="form-label">Default sender (From)</label>
+                    <input id="p-from" wire:model="form.from_address" class="form-control" placeholder="Acme <noreply@your-verified-domain.com>" autocomplete="off">
                     <p class="mt-1.5 text-[12.5px] text-muted">Mail sent through this provider uses this From, and the original sender becomes the Reply-To. Use an address on a domain verified with this provider. Leave blank to send with each email's own From.</p>
                     @error('form.from_address') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
@@ -118,15 +118,15 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     @foreach ($fields as $f)
                         <div wire:key="field-{{ $form['type'] }}-{{ $f['key'] }}" @class(['sm:col-span-2' => in_array($f['key'], ['api_key', 'host'])])>
-                            <label for="cfg-{{ $f['key'] }}" class="label">{{ $f['label'] }}</label>
+                            <label for="cfg-{{ $f['key'] }}" class="form-label">{{ $f['label'] }}</label>
                             @if ($f['type'] === 'select')
-                                <select id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" class="field">
+                                <select id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" class="form-select">
                                     @foreach ($f['options'] as $v => $l)
                                         <option value="{{ $v }}">{{ $l }}</option>
                                     @endforeach
                                 </select>
                             @else
-                                <input id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" type="{{ $f['type'] }}" class="field"
+                                <input id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" type="{{ $f['type'] }}" class="form-control"
                                        placeholder="{{ ! empty($f['secret']) && $editingId ? 'Leave blank to keep current (re-enter it if you change the connection details)' : ($f['hint'] ?? '') }}"
                                        autocomplete="off">
                             @endif
@@ -135,17 +135,17 @@
                     @endforeach
                 </div>
 
-                <div class="rounded-2xl border border-line bg-canvas/60 p-4">
+                <div class="rounded-card border border-line bg-canvas/60 p-4">
                     <p class="text-[13px] font-semibold">Routing</p>
                     <p class="mt-0.5 text-[12.5px] text-muted">Used when no routing rule applies. Lower priority is tried first.</p>
                     <div class="mt-3 grid grid-cols-2 gap-3">
                         <div>
-                            <label for="p-priority" class="label">Priority</label>
-                            <input id="p-priority" type="number" min="0" wire:model="form.priority" class="field">
+                            <label for="p-priority" class="form-label">Priority</label>
+                            <input id="p-priority" type="number" min="0" wire:model="form.priority" class="form-control">
                         </div>
                         <div>
-                            <label for="p-weight" class="label">Weight</label>
-                            <input id="p-weight" type="number" min="0" wire:model="form.weight" class="field">
+                            <label for="p-weight" class="form-label">Weight</label>
+                            <input id="p-weight" type="number" min="0" wire:model="form.weight" class="form-control">
                         </div>
                     </div>
                     <p class="mt-4 text-[13px] font-semibold">Rate limits</p>
@@ -153,8 +153,8 @@
                     <div class="mt-3 grid grid-cols-3 gap-3">
                         @foreach (['minute', 'hour', 'day'] as $w)
                             <div>
-                                <label for="p-limit-{{ $w }}" class="label">Per {{ $w }}</label>
-                                <input id="p-limit-{{ $w }}" type="number" min="1" wire:model="form.limit_per_{{ $w }}" class="field" placeholder="∞">
+                                <label for="p-limit-{{ $w }}" class="form-label">Per {{ $w }}</label>
+                                <input id="p-limit-{{ $w }}" type="number" min="1" wire:model="form.limit_per_{{ $w }}" class="form-control" placeholder="∞">
                                 @error('form.limit_per_'.$w) <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                             </div>
                         @endforeach
@@ -162,7 +162,7 @@
                 </div>
 
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="checkbox" wire:model="form.is_active" class="size-4 accent-[#1677ff]"> Active
+                    <input type="checkbox" wire:model="form.is_active" class="form-check-input"> Active
                 </label>
             </form>
             <x-slot:footer>
@@ -177,13 +177,13 @@
             <form id="test-form" wire:submit="sendTest" class="space-y-4">
                 <p class="text-sm text-muted">Sends directly through this provider, bypassing routing.</p>
                 <div>
-                    <label for="t-from" class="label">From</label>
-                    <input id="t-from" wire:model="testFrom" class="field" placeholder="Acme <hello@acme.com>">
+                    <label for="t-from" class="form-label">From</label>
+                    <input id="t-from" wire:model="testFrom" class="form-control" placeholder="Acme <hello@acme.com>">
                     @error('testFrom') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="t-to" class="label">To</label>
-                    <input id="t-to" wire:model="testTo" type="email" class="field" placeholder="you@example.com">
+                    <label for="t-to" class="form-label">To</label>
+                    <input id="t-to" wire:model="testTo" type="email" class="form-control" placeholder="you@example.com">
                     @error('testTo') <p class="mt-1.5 break-words text-[13px] text-bad">{{ $message }}</p> @enderror
                 </div>
             </form>
