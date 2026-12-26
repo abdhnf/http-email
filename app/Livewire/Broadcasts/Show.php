@@ -49,7 +49,7 @@ class Show extends Component
         $this->authorize('manage_broadcasts');
         $launcher->pause($this->broadcast);
         $this->broadcast->refresh();
-        $this->dispatch('toast', message: 'Broadcast paused. Email yang sudah masuk antrean tetap terkirim.');
+        $this->dispatch('toast', message: 'Broadcast paused. Emails already in the queue still go out.');
     }
 
     public function resume(BroadcastLauncher $launcher): void
@@ -57,7 +57,7 @@ class Show extends Component
         $this->authorize('manage_broadcasts');
         $launcher->resume($this->broadcast);
         $this->broadcast->refresh();
-        $this->dispatch('toast', message: 'Broadcast dilanjutkan');
+        $this->dispatch('toast', message: 'Broadcast resumed');
     }
 
     public function cancel(BroadcastLauncher $launcher): void
@@ -65,7 +65,7 @@ class Show extends Component
         $this->authorize('manage_broadcasts');
         $launcher->cancel($this->broadcast);
         $this->broadcast->refresh();
-        $this->dispatch('toast', message: 'Broadcast dibatalkan');
+        $this->dispatch('toast', message: 'Broadcast canceled');
     }
 
     public function render()

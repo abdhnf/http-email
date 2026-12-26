@@ -38,6 +38,32 @@
     --bs-danger-rgb: 179, 64, 47;
 }
 
+/*
+ * One colour per provider in the volume chart. Each set keeps 3:1 against its card and stays apart
+ * from its neighbours and from "Failed" for colour-blind readers; check both again before changing one.
+ */
+:root {
+    --chart-1: #116bb5;
+    --chart-2: #11957c;
+    --chart-3: #8d106f;
+    --chart-4: #8256cf;
+    --chart-5: #008eae;
+    --chart-6: #748c0e;
+    --chart-7: #754887;
+    --chart-other: #767d79;
+}
+
+:root[data-bs-theme='dark'] {
+    --chart-1: #528dff;
+    --chart-2: #32a88e;
+    --chart-3: #a6477e;
+    --chart-4: #7e70ec;
+    --chart-5: #21a3bc;
+    --chart-6: #6f8600;
+    --chart-7: #825b9e;
+    --chart-other: #858c88;
+}
+
 @theme {
     /* Same breakpoint as the Reatoz UI shell. */
     --breakpoint-lg: 62rem;
@@ -83,11 +109,6 @@
         letter-spacing: -0.02em;
     }
 
-    :focus-visible {
-        outline: 2px solid var(--c-accent);
-        outline-offset: 2px;
-    }
-
     [x-cloak] {
         display: none !important;
     }
@@ -111,13 +132,23 @@
 
     .form-control::placeholder {
         color: var(--c-muted);
-        opacity: 0.75;
+        opacity: 0.9;
     }
 
     /* What Bootstrap's reboot would do for tables; Tailwind's preflight resets it. */
     .table :where(thead, tbody, tr, th, td) {
         border-color: inherit;
         text-align: inherit;
+    }
+
+    .form-control[aria-invalid='true'],
+    .form-select[aria-invalid='true'] {
+        border-color: var(--c-bad);
+    }
+
+    .rz-topbar-actions {
+        min-width: 0;
+        max-width: 100%;
     }
 
     .rz-auth-body {
@@ -161,6 +192,12 @@
         @apply inline-flex flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-[0.45rem] text-[13px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink;
     }
 
+    @media (max-width: 359px) {
+        .rz-subnav button {
+            padding-inline: 0.65rem;
+        }
+    }
+
     .rz-subnav button.is-active {
         background: var(--rz-ink);
         color: var(--rz-ink-fg);
@@ -186,6 +223,79 @@
             align-items: center;
         }
     }
+}
+
+/* Outside the layers on purpose: Bootstrap and Reatoz UI both replace these for their own controls. */
+:focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+}
+
+/* The "Skip to content" target takes focus but is not a control. */
+main:focus-visible {
+    outline: none;
+}
+
+.page-link:focus {
+    box-shadow: none;
+}
+
+a[href],
+button,
+summary,
+select,
+label[for],
+label:has(> input[type='checkbox'], > input[type='radio']),
+input[type='checkbox'],
+input[type='radio'],
+input[type='file'] {
+    cursor: pointer;
+}
+
+.btn:disabled {
+    pointer-events: auto;
+}
+
+:disabled,
+label:has(> :disabled),
+[aria-disabled='true'] {
+    cursor: not-allowed;
+}
+
+/* Shown by app.js when a request takes longer than a moment. */
+.loading-cue {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1095;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.loading-cue.is-on::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--c-accent);
+    transform-origin: left;
+    animation: loading-bar 8s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+.loading-cue.is-on .loading-cue-text {
+    margin-top: 0.75rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--c-line);
+    border-radius: 999px;
+    background: var(--c-surface);
+    color: var(--c-ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+@keyframes loading-bar {
+    from { transform: scaleX(0.05); }
+    to { transform: scaleX(0.95); }
 }
 
 /* Chart and entrance animations. Disabled for people who ask for reduced motion. */
@@ -233,6 +343,10 @@
         animation: reveal-x 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
 
+    .anim-drawer-in {
+        animation: drawer-in 0.25s ease-out;
+    }
+
     .anim-donut {
         animation: donut-draw 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
@@ -243,7 +357,9 @@
     .anim-grow-x,
     .anim-fade-up,
     .anim-reveal-x,
-    .anim-donut {
+    .anim-donut,
+    .anim-drawer-in,
+    .loading-cue.is-on::before {
         animation: none;
     }
 }

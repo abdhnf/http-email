@@ -90,8 +90,8 @@
                 <form id="key-form" wire:submit="save" class="space-y-4">
                     <div>
                         <label for="k-name" class="form-label">Name</label>
-                        <input id="k-name" wire:model="name" class="form-control" placeholder="e.g. Production app" autofocus>
-                        @error('name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input id="k-name" wire:model="name" @invalid('name') class="form-control" placeholder="e.g. Production app" autofocus>
+                        <x-ui.error for="name" />
                     </div>
                     <div>
                         <span class="form-label">Permission</span>

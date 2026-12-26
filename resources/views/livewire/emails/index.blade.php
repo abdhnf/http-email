@@ -93,7 +93,8 @@
                             'bg-accent-soft/60' => $previewId === $e->id,
                         ])>
                             <td class="max-w-64">
-                                <p class="truncate font-medium">{{ implode(', ', $e->to) }}</p>
+                                {{-- The row is clickable for the mouse; this button is the same action for the keyboard. --}}
+                                <button type="button" wire:click.stop="open('{{ $e->id }}')" class="block max-w-full truncate text-left font-medium">{{ implode(', ', $e->to) }}</button>
                                 <p class="truncate text-[12px] text-muted">{{ $e->from }}</p>
                             </td>
                             <td class="max-w-96">
@@ -109,7 +110,7 @@
                             <td class="text-muted">
                                 @if ($e->provider)
                                     <span class="inline-flex items-center gap-1.5"><x-ui.provider-icon :type="$e->provider->type" class="size-5 text-[10px]" /><span class="max-w-40 truncate">{{ $e->provider->name }}</span></span>
-                                @else — @endif
+                                @else None yet @endif
                             </td>
                             <td class="whitespace-nowrap text-right text-muted" title="{{ $e->created_at }}">{{ $e->created_at->diffForHumans() }}</td>
                         </tr>
@@ -125,7 +126,7 @@
     @if ($preview)
         @php $canRead = $preview->contentVisibleTo(auth()->user()); @endphp
         <div class="rz-sheet-backdrop fixed z-[1080]" wire:click="close" x-data x-on:keydown.escape.window="$wire.close()"></div>
-        <aside class="fixed inset-y-0 right-0 z-[1085] flex w-full max-w-2xl flex-col overflow-hidden bg-surface shadow-(--rz-shadow-raised) sm:rounded-l-[1.75rem] [animation:drawer-in_.25s_ease-out]" x-data x-trap="true" role="dialog" aria-modal="true" aria-label="Email {{ $preview->subject }}">
+        <aside class="fixed inset-y-0 right-0 z-[1085] flex w-full max-w-2xl flex-col overflow-hidden bg-surface shadow-(--rz-shadow-raised) sm:rounded-l-[1.75rem] anim-drawer-in" x-data x-trap="true" role="dialog" aria-modal="true" aria-label="Email {{ $preview->subject }}">
             <div class="flex items-start gap-3 border-b border-line px-6 py-4">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2"><x-ui.status :status="$preview->status" /><span class="text-[12px] text-muted">{{ $preview->created_at->format('j M Y, H:i') }}</span></div>
@@ -141,7 +142,7 @@
                     @if ($preview->cc)<dt class="text-muted">Cc</dt><dd class="break-words">{{ implode(', ', $preview->cc) }}</dd>@endif
                     @if ($preview->bcc)<dt class="text-muted">Bcc</dt><dd class="break-words">{{ implode(', ', $preview->bcc) }}</dd>@endif
                     @if ($preview->reply_to)<dt class="text-muted">Reply-To</dt><dd class="break-words">{{ implode(', ', $preview->reply_to) }}</dd>@endif
-                    <dt class="text-muted">Provider</dt><dd>{{ $preview->provider?->name ?? '—' }}{{ $preview->routingRule ? ' · route '.$preview->routingRule->name : '' }}</dd>
+                    <dt class="text-muted">Provider</dt><dd>{{ $preview->provider?->name ?? 'None yet' }}{{ $preview->routingRule ? ' · route '.$preview->routingRule->name : '' }}</dd>
                 </dl>
 
                 @if ($preview->failed_reason && $preview->status !== 'sent')

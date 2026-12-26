@@ -7,6 +7,7 @@ use App\Contacts\ContactTemplateWriter;
 use App\Models\Contact;
 use App\Models\ContactList;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -229,7 +230,7 @@ class Index extends Component
         ContactList::findOrFail($this->bulkListId)->contacts()->syncWithoutDetaching($pivot);
 
         $count = count($this->selected);
-        $this->dispatch('toast', message: "{$count} kontak ditambahkan ke list");
+        $this->dispatch('toast', message: $count.' '.Str::plural('contact', $count).' added to the list');
         $this->clearSelection();
     }
 
@@ -246,7 +247,7 @@ class Index extends Component
                 $count++;
             });
 
-        $this->dispatch('toast', message: "{$count} kontak di-unsubscribe");
+        $this->dispatch('toast', message: $count.' '.Str::plural('contact', $count).' unsubscribed');
         $this->clearSelection();
     }
 
@@ -255,7 +256,7 @@ class Index extends Component
         $this->authorize('manage_contacts');
 
         $count = Contact::whereIn('id', $this->selected)->delete();
-        $this->dispatch('toast', message: "{$count} kontak dihapus");
+        $this->dispatch('toast', message: $count.' '.Str::plural('contact', $count).' deleted');
         $this->clearSelection();
     }
 
@@ -334,13 +335,13 @@ class Index extends Component
             }
 
             if ($key === '') {
-                $this->addError("customRows.{$index}.key", 'Isi nama kolomnya, misalnya "kota".');
+                $this->addError("customRows.{$index}.key", 'Enter a field name, for example "city".');
 
                 return null;
             }
 
             if (in_array($key, ['email', 'name'], true)) {
-                $this->addError("customRows.{$index}.key", "\"{$key}\" sudah dipakai kolom bawaan.");
+                $this->addError("customRows.{$index}.key", "\"{$key}\" is already a standard field.");
 
                 return null;
             }

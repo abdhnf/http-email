@@ -54,15 +54,15 @@
             <form id="mailbox-form" wire:submit="save" class="space-y-4">
                 <div>
                     <label for="mb-address" class="form-label">Address</label>
-                    <input id="mb-address" wire:model="address" type="email" class="form-control" autocomplete="off" placeholder="info@example.com" @disabled($editingId) aria-describedby="mb-address-help">
+                    <input id="mb-address" wire:model="address" @invalid('address', 'mb-address-help') type="email" class="form-control" autocomplete="off" placeholder="info@example.com" @disabled($editingId)>
                     <p id="mb-address-help" class="mt-1.5 text-[12.5px] text-muted">{{ $editingId ? 'The address cannot be changed. Add a new mailbox for another address.' : 'The full address. info@ on two domains is two mailboxes.' }}</p>
-                    @error('address') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="address" />
                 </div>
                 <div>
                     <label for="mb-name" class="form-label">Sender name <span class="font-normal text-muted">(optional)</span></label>
-                    <input id="mb-name" wire:model="display_name" class="form-control" autocomplete="off">
+                    <input id="mb-name" wire:model="display_name" @invalid('display_name') class="form-control" autocomplete="off">
                     <p class="mt-1.5 text-[12.5px] text-muted">Shown to people who get a reply from this mailbox.</p>
-                    @error('display_name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="display_name" />
                 </div>
 
                 {{-- A fieldset is as wide as its content unless told otherwise. --}}
@@ -83,14 +83,14 @@
                             </li>
                         @endforeach
                     </ul>
-                    @error('access.*') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="access.*" />
                 </fieldset>
 
                 <div>
                     <label for="mb-telegram" class="form-label">Telegram chat ID <span class="font-normal text-muted">(optional)</span></label>
-                    <input id="mb-telegram" wire:model="telegram_chat_id" class="form-control" autocomplete="off">
+                    <input id="mb-telegram" wire:model="telegram_chat_id" @invalid('telegram_chat_id') class="form-control" autocomplete="off">
                     <p class="mt-1.5 text-[12.5px] text-muted">Gets the sender, subject and a link for every new email, never the content. The bot token is under Settings.</p>
-                    @error('telegram_chat_id') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="telegram_chat_id" />
                 </div>
 
                 <label class="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" wire:model="is_active" class="form-check-input"> Active (receives mail)</label>

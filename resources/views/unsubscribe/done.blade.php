@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-palette="{{ config('mailroute.palette') }}">
 <head>
     @include('layouts.head', ['title' => 'Berhenti berlangganan'])
 </head>

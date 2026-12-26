@@ -155,24 +155,24 @@
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="r-to" class="form-label">To</label>
-                            <input id="r-to" wire:model="to" class="form-control" autocomplete="off" placeholder="Separate addresses with a comma">
-                            @error('to') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <input id="r-to" wire:model="to" @invalid('to') class="form-control" autocomplete="off" placeholder="Separate addresses with a comma">
+                            <x-ui.error for="to" />
                         </div>
                         <div>
                             <label for="r-cc" class="form-label">Cc</label>
-                            <input id="r-cc" wire:model="cc" class="form-control" autocomplete="off">
-                            @error('cc') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <input id="r-cc" wire:model="cc" @invalid('cc') class="form-control" autocomplete="off">
+                            <x-ui.error for="cc" />
                         </div>
                     </div>
                     <div>
                         <label for="r-subject" class="form-label">Subject</label>
-                        <input id="r-subject" wire:model="subject" class="form-control" autocomplete="off">
-                        @error('subject') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input id="r-subject" wire:model="subject" @invalid('subject') class="form-control" autocomplete="off">
+                        <x-ui.error for="subject" />
                     </div>
                     <div>
                         <label for="r-body" class="form-label">Message</label>
-                        <textarea id="r-body" wire:model="body" rows="8" class="form-control leading-relaxed"></textarea>
-                        @error('body') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <textarea id="r-body" wire:model="body" @invalid('body') rows="8" class="form-control leading-relaxed"></textarea>
+                        <x-ui.error for="body" />
                     </div>
                     @if ($composeMode === 'forward')
                         <p class="text-[13px] text-muted">The original message and its attachments are added below your text.</p>

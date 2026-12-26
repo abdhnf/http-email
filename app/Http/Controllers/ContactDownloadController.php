@@ -28,7 +28,7 @@ class ContactDownloadController extends Controller
         $writer->writeXlsx($path);
 
         return response()
-            ->download($path, 'mailroute-kontak-template.xlsx', [
+            ->download($path, 'mailroute-contacts-template.xlsx', [
                 'Content-Type' => self::XLSX_MIME,
                 'X-Content-Type-Options' => 'nosniff',
             ])
@@ -43,7 +43,7 @@ class ContactDownloadController extends Controller
         $writer->writeCsv($path);
 
         return response()
-            ->download($path, 'mailroute-kontak-template.csv', ['X-Content-Type-Options' => 'nosniff'])
+            ->download($path, 'mailroute-contacts-template.csv', ['X-Content-Type-Options' => 'nosniff'])
             ->deleteFileAfterSend(true);
     }
 

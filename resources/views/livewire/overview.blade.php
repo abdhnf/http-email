@@ -34,7 +34,7 @@
                     <p class="mt-4 text-[52px] font-bold leading-none tracking-[-0.03em] tabular-nums sm:text-[64px]"><x-ui.count :value="$sent" id="sent" /></p>
                 </div>
                 @if ($trend !== null)
-                    <span class="panel-inset shrink-0 rounded-full px-3 max-sm:max-w-36 max-sm:rounded-xl py-1 text-[12.5px]">{{ $trend >= 0 ? '▲' : '▼' }} {{ abs($trend) }}% vs {{ $range === 1 ? 'yesterday so far' : 'previous '.$ranges[$range] }}</span>
+                    <span class="panel-inset min-w-0 rounded-full px-3 max-sm:max-w-36 sm:shrink-0 max-sm:rounded-xl py-1 text-[12.5px]">{{ $trend >= 0 ? '▲' : '▼' }} {{ abs($trend) }}% vs {{ $range === 1 ? 'yesterday so far' : 'previous '.$ranges[$range] }}</span>
                 @endif
             </div>
             {{-- Sparkline of delivered per day --}}
@@ -77,22 +77,25 @@
     <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
         <x-ui.card wire:key="chart-{{ $range }}">
             @php
-                $legend = collect($colors)->map(fn ($c, $id) => ['id' => $id, 'name' => $names[$id] ?? 'Provider', 'color' => $c])
+                $legend = collect($colors)->map(fn ($c, $id) => ['id' => $id, 'name' => $c === 'var(--chart-other)' ? 'Other providers' : ($names[$id] ?? 'Provider'), 'color' => $c])
                     ->filter(fn ($l) => $days->contains(fn ($d) => isset($d['by'][$l['id']])))
-                    ->values();
+                    ->unique('color')->values();
                 $unit = $hourly ? 'hour' : 'day';
             @endphp
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                     <h2 class="text-[15px] font-semibold">Volume per {{ $hourly ? 'hour' : 'day' }}</h2>
                     <p class="text-[13px] text-muted">{{ number_format($total) }} emails accepted {{ $range === 1 ? 'today' : 'in this period' }}</p>
+                    @if ($capacity > 0 && ! $quotaOnAxis)
+                        <p class="text-[13px] text-muted">Quota {{ number_format($capacity) }}/{{ $hourly ? 'h' : 'day' }}{{ $unlimited ? ' + '.$unlimited.' unlimited' : '' }}, far above the scale of this chart.</p>
+                    @endif
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
                     @foreach ($legend as $l)
                         <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background: {{ $l['color'] }}"></span>{{ $l['name'] }}</span>
                     @endforeach
                     <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-bad"></span>Failed</span>
-                    @if ($capacity > 0)
+                    @if ($quotaOnAxis)
                         <span class="flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-warn"></span>Quota per {{ $unit }}</span>
                     @endif
                 </div>
@@ -122,7 +125,7 @@
                         @for ($v = 0; $v < 5; $v++)<div class="border-t border-dashed border-line"></div>@endfor
                     </div>
                     {{-- Quota line --}}
-                    @if ($capacity > 0)
+                    @if ($quotaOnAxis)
                         <div class="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[232px]" aria-hidden="true">
                             <div class="absolute inset-x-0 border-t-2 border-dashed border-warn" style="top: {{ 100 - $capacity / $axis['top'] * 100 }}%">
                                 <span class="absolute right-0 -translate-y-full rounded-md bg-surface px-1.5 py-0.5 text-[11px] font-medium text-warn">
@@ -131,44 +134,79 @@
                             </div>
                         </div>
                     @endif
-                    <div class="relative flex h-64 items-end gap-[3px] sm:gap-1.5" role="img" aria-label="Emails per {{ $hourly ? 'hour' : 'day' }} by provider, with the sending quota">
+                    {{-- One tab stop for the whole chart; the arrow keys move between bars. --}}
+                    <div class="relative flex h-64 items-end gap-[3px] sm:gap-1.5" role="group" aria-label="Emails per {{ $unit }} by provider"
+                         x-data="{
+                             at: null,
+                             cur: {{ $days->count() - 1 }},
+                             go(i) { this.$root.querySelectorAll('button')[Math.max(0, Math.min({{ $days->count() - 1 }}, i))].focus(); },
+                         }"
+                         x-on:keydown.right.prevent="go(cur + 1)" x-on:keydown.left.prevent="go(cur - 1)"
+                         x-on:keydown.home.prevent="go(0)" x-on:keydown.end.prevent="go({{ $days->count() - 1 }})"
+                         x-on:keydown.escape="at = null" x-on:click.outside="at = null">
                         @foreach ($days as $i => $d)
                             @php
                                 $edge = $i < 2 ? 'left-0' : ($i > $days->count() - 3 ? 'right-0' : 'left-1/2 -translate-x-1/2');
                                 $barTotal = $d['sent'] + $d['failed'];
-                                $use = $capacity > 0 ? round($barTotal / $capacity * 100) : null;
+                                $use = $capacity > 0 ? $barTotal / $capacity * 100 : null;
+                                $use = $use > 0 && $use < 1 ? '<1' : ($use === null ? null : round($use));
+                                // Hairlines keep neighbouring colours apart, once the bar is tall enough to spare them.
+                                $gap = $barTotal / $axis['top'] * 232 >= 24 ? 'gap-0.5' : '';
                             @endphp
-                            <div class="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-                                <div class="relative flex h-[232px] w-full max-w-12 flex-col justify-end">
-                                    <div class="anim-grow-y flex flex-col justify-end overflow-hidden rounded-t-md transition-opacity group-hover:opacity-80" style="height: {{ $barTotal > 0 ? 'max(3px, '.($barTotal / $axis['top'] * 100).'%)' : '0' }}; animation-delay: {{ $i * 35 }}ms">
-                                        @if ($d['failed'])<div class="shrink-0 bg-bad" style="height: {{ $d['failed'] / max(1, $barTotal) * 100 }}%"></div>@endif
-                                        <div class="flex min-h-0 flex-1 flex-col-reverse">
+                            <button type="button" class="relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-md"
+                                    :tabindex="cur === {{ $i }} ? 0 : -1" :aria-expanded="at === {{ $i }}"
+                                    x-on:focus="cur = at = {{ $i }}" x-on:blur="at = null" x-on:click="at = {{ $i }}"
+                                    x-on:pointerenter="$event.pointerType === 'mouse' && (at = {{ $i }})" x-on:pointerleave="$event.pointerType === 'mouse' && (at = null)"
+                                    aria-label="{{ $d['date'] }}: {{ number_format($d['sent']) }} delivered, {{ number_format($d['failed']) }} failed">
+                                <span class="relative flex h-[232px] w-full max-w-12 flex-col justify-end">
+                                    <span class="anim-grow-y flex flex-col justify-end overflow-hidden rounded-t-md transition-opacity {{ $gap }}" :class="at === {{ $i }} && 'opacity-80'" style="height: {{ $barTotal > 0 ? 'max(3px, '.($barTotal / $axis['top'] * 100).'%)' : '0' }}; animation-delay: {{ $i * 35 }}ms">
+                                        @if ($d['failed'])<span class="shrink-0 bg-bad" style="height: {{ $d['failed'] / max(1, $barTotal) * 100 }}%"></span>@endif
+                                        <span class="flex min-h-0 flex-1 flex-col-reverse {{ $gap }}">
                                             @forelse ($d['by'] as $pid => $n)
-                                                <div style="flex: {{ $n }} 1 0%; background: {{ $colors[$pid] ?? 'var(--c-accent)' }}"></div>
+                                                <span style="flex: {{ $n }} 1 0%; background: {{ $colors[$pid] ?? 'var(--c-accent)' }}"></span>
                                             @empty
-                                                <div class="flex-1 bg-accent"></div>
+                                                <span class="flex-1 bg-accent"></span>
                                             @endforelse
-                                        </div>
-                                    </div>
-                                    @if ($barTotal === 0)<div class="h-1 rounded-sm bg-surface-2"></div>@endif
-                                    <div class="pointer-events-none absolute bottom-full z-10 mb-2 hidden min-w-40 whitespace-nowrap rounded-control bg-ink px-3 py-2 text-[12px] text-canvas shadow-lg group-hover:block {{ $edge }}">
-                                        <p class="font-medium">{{ $d['date'] }}</p>
+                                        </span>
+                                    </span>
+                                    @if ($barTotal === 0)<span class="h-1 rounded-sm bg-surface-2"></span>@endif
+                                    <span x-show="at === {{ $i }}" x-cloak class="pointer-events-none absolute bottom-full z-10 mb-2 min-w-40 whitespace-nowrap rounded-control border border-line bg-surface px-3 py-2 text-left text-[12px] text-ink shadow-lg {{ $edge }}">
+                                        <span class="block font-medium">{{ $d['date'] }}</span>
                                         @foreach ($d['by'] as $pid => $n)
-                                            <p class="flex items-center gap-1.5"><span class="size-2 rounded-sm" style="background: {{ $colors[$pid] ?? 'var(--c-accent)' }}"></span>{{ $names[$pid] ?? 'Provider' }} · {{ number_format($n) }}</p>
+                                            <span class="flex items-center gap-1.5"><span class="size-2 rounded-sm" style="background: {{ $colors[$pid] ?? 'var(--c-accent)' }}"></span>{{ $names[$pid] ?? 'Provider' }} · {{ number_format($n) }}</span>
                                         @endforeach
-                                        <p>{{ number_format($d['sent']) }} delivered · {{ number_format($d['failed']) }} failed</p>
-                                        @if ($use !== null)<p class="opacity-70">{{ $use }}% of the {{ number_format($capacity) }} quota</p>@endif
-                                    </div>
-                                </div>
+                                        <span class="block">{{ number_format($d['sent']) }} delivered · {{ number_format($d['failed']) }} failed</span>
+                                        @if ($use !== null)<span class="block text-muted">{{ $use }}% of the {{ number_format($capacity) }} quota</span>@endif
+                                    </span>
+                                </span>
                                 <span @class(['mt-2 h-7 text-center text-[11px] leading-4 text-muted', 'hidden sm:block' => $days->count() > 14 && $i % 3 !== 0])>
                                     {{ $days->count() > 7 ? $d['label'] : $d['weekday'] }}
                                     @if ($days->count() > 7 && $d['month'])<span class="block text-[9px] uppercase leading-none text-muted">{{ $d['month'] }}</span>@endif
                                 </span>
-                            </div>
+                            </button>
                         @endforeach
                     </div>
                 </div>
             </div>
+
+            <details class="mt-3 text-[13px]" wire:ignore.self>
+                <summary class="inline-flex min-h-8 items-center font-medium text-accent hover:underline pointer-coarse:min-h-11">Show as table</summary>
+                <div class="mt-2 max-h-72 overflow-auto" tabindex="0" role="region" aria-label="Volume per {{ $unit }} as a table">
+                    <table class="table text-[13px]">
+                        <thead><tr><th>{{ ucfirst($unit) }}</th><th>By provider</th><th class="text-right">Delivered</th><th class="text-right">Failed</th></tr></thead>
+                        <tbody>
+                            @foreach ($days as $d)
+                                <tr>
+                                    <td class="whitespace-nowrap">{{ $d['date'] }}</td>
+                                    <td class="text-muted">{{ collect($d['by'])->map(fn ($n, $pid) => ($names[$pid] ?? 'Provider').' '.number_format($n))->implode(', ') }}</td>
+                                    <td class="text-right tabular-nums">{{ number_format($d['sent']) }}</td>
+                                    <td class="text-right tabular-nums">{{ number_format($d['failed']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </details>
 
             {{-- Live quota per provider --}}
             @if ($quotaRows->isNotEmpty())

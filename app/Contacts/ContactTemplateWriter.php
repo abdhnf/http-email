@@ -6,7 +6,6 @@ use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Border;
 use OpenSpout\Common\Entity\Style\BorderPart;
-use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\CellVerticalAlignment;
 use OpenSpout\Common\Entity\Style\Color;
 use OpenSpout\Common\Entity\Style\Style;
@@ -42,12 +41,19 @@ final class ContactTemplateWriter
     ];
 
     private const INK = '0F172A';
+
     private const ACCENT = '1677FF';
+
     private const ACCENT_SOFT = 'E8F1FF';
+
     private const ACCENT_TEXT = '0F62E0';
+
     private const ZEBRA = 'F8FAFC';
+
     private const LINE = 'E2E8F0';
+
     private const MUTED = '64748B';
+
     private const HEADER_BORDER = '334155';
 
     public function writeXlsx(string $path): void
@@ -61,7 +67,7 @@ final class ContactTemplateWriter
         $writer->openToFile($path);
 
         $sheet = $writer->getCurrentSheet();
-        $sheet->setName('Kontak');
+        $sheet->setName('Contacts');
 
         $view = new SheetView;
         $view->setFreezeRow(3); // banner + header stay visible
@@ -81,7 +87,7 @@ final class ContactTemplateWriter
         $sheet->setAutoFilter(new AutoFilter(0, 2, count(self::COLUMNS) - 1, 2));
 
         $guide = $writer->addNewSheetAndMakeItCurrent();
-        $guide->setName('Panduan');
+        $guide->setName('Guide');
         $guide->setColumnWidth(22.0, 0);
         $guide->setColumnWidth(64.0, 1);
         $guide->setColumnWidth(28.0, 2);
@@ -130,8 +136,8 @@ final class ContactTemplateWriter
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
         $banner = Cell::fromValue(
-            'TEMPLATE IMPOR KONTAK  ·  kolom gelap = kolom dasar, kolom biru = variabel kustom ({{ key }}). '
-            .'Baris contoh beralamat @contoh.test dilewati otomatis, jadi aman diunggah apa adanya.',
+            'CONTACT IMPORT TEMPLATE  ·  dark columns are standard, blue columns are custom variables ({{ key }}). '
+            .'Sample rows with an @contoh.test address are skipped, so you can upload this file as it is.',
             $style
         );
 
@@ -220,7 +226,7 @@ final class ContactTemplateWriter
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
         $rows[] = new Row([
-            Cell::fromValue('PANDUAN IMPOR KONTAK', $title),
+            Cell::fromValue('CONTACT IMPORT GUIDE', $title),
             Cell::fromValue('', $title),
             Cell::fromValue('', $title),
         ]);
@@ -233,9 +239,9 @@ final class ContactTemplateWriter
             ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
         $rows[] = new Row([
-            Cell::fromValue('Kolom', $headStyle),
-            Cell::fromValue('Aturan', $headStyle),
-            Cell::fromValue('Contoh', $headStyle),
+            Cell::fromValue('Column', $headStyle),
+            Cell::fromValue('Rule', $headStyle),
+            Cell::fromValue('Example', $headStyle),
         ]);
 
         $body = (new Style)
@@ -261,16 +267,16 @@ final class ContactTemplateWriter
     private static function guide(): array
     {
         return [
-            ['email', 'Wajib. Satu alamat per baris. Baris tanpa alamat yang valid dilaporkan di ringkasan impor dan dilewati.', 'raka@contoh.test'],
-            ['name', 'Opsional. Dipakai template sebagai {{ name }}. Kalau kosong, dipakai bagian depan alamat email.', 'Raka Pratama'],
-            ['Kolom bebas', 'Kolom di sebelah kanan "name" otomatis tersimpan sebagai variabel kustom. Header "company" dipanggil {{ company }} atau {{ custom.company }}.', 'company, kota, plan'],
-            ['Nomor telepon', 'Format kolomnya sebagai Text (atau awali dengan petik) supaya 0812… tidak berubah menjadi 8,12E+11.', '081234567890'],
-            ['Baris contoh', 'Baris beralamat @contoh.test dilewati otomatis, jadi tidak ada alamat karangan yang ikut terimpor.', 'raka@contoh.test'],
-            ['Batas file', 'Maksimal 50.000 baris dan 10 MB per file. Format .xlsx atau .csv; file .xls lama harus disimpan ulang sebagai .xlsx.', '—'],
-            ['Duplikat', 'Alamat yang sudah ada dilewati, atau diperbarui kalau opsi "perbarui data yang ada" dicentang saat impor.', '—'],
-            ['Satu alamat, satu kontak', 'Alamat disimpan lowercase, jadi Raka@… dan raka@… dianggap orang yang sama.', '—'],
-            ['Unsubscribe', 'Status berhenti berlangganan hanya bisa lewat tautan di email, tidak lewat kolom di file ini.', '—'],
-            ['Variabel template', '{{ email }}, {{ name }}, {{ company }}, {{ unsubscribe_url }}. Kolom lain mengikuti nama header yang di-slug.', 'Halo {{ name }}, ini untuk {{ company }}'],
+            ['email', 'Required. One address per row. Rows without a valid address are skipped and listed in the import result.', 'raka@contoh.test'],
+            ['name', 'Optional. Templates use it as {{ name }}. If it is empty, the part of the address before the @ is used.', 'Raka Pratama'],
+            ['Your own columns', 'Columns to the right of "name" are saved as custom variables. A "company" header becomes {{ company }} or {{ custom.company }}.', 'company, city, plan'],
+            ['Phone numbers', 'Format the column as Text (or start with an apostrophe) so 0812… does not turn into 8.12E+11.', '081234567890'],
+            ['Sample rows', 'Rows with an @contoh.test address are skipped, so the made-up addresses are never imported.', 'raka@contoh.test'],
+            ['File limits', 'Up to 50,000 rows and 10 MB per file, as .xlsx or .csv. Save old .xls files as .xlsx first.', ''],
+            ['Duplicates', 'Addresses you already have are skipped, or updated if you tick "Update contacts that already exist".', ''],
+            ['One address, one contact', 'Addresses are saved in lowercase, so Raka@… and raka@… are the same person.', ''],
+            ['Unsubscribe', 'People unsubscribe with the link in an email. A column in this file cannot change that.', ''],
+            ['Template variables', '{{ email }}, {{ name }}, {{ company }}, {{ unsubscribe_url }}. Other columns use their header name in lowercase with underscores.', 'Hi {{ name }}, this is for {{ company }}'],
         ];
     }
 

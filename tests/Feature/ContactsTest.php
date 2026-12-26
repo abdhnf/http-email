@@ -105,7 +105,7 @@ class ContactsTest extends TestCase
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
-        $this->assertStringContainsString('mailroute-kontak-template.xlsx', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('mailroute-contacts-template.xlsx', (string) $response->headers->get('Content-Disposition'));
     }
 
     public function test_the_csv_template_downloads(): void
@@ -132,7 +132,7 @@ class ContactsTest extends TestCase
 
         $this->get('/dashboard/contacts')
             ->assertOk()
-            ->assertSee('Template impor')
+            ->assertSee('Import template')
             // Column chips come from the writer, so the page follows the spreadsheet.
             ->assertSee('email *')
             ->assertSee('company')
@@ -147,7 +147,7 @@ class ContactsTest extends TestCase
 
         $this->get('/dashboard/contacts')
             ->assertOk()
-            ->assertDontSee('Template impor')
+            ->assertDontSee('Import template')
             ->assertDontSee(route('contacts.template'), false);
     }
 
@@ -157,7 +157,7 @@ class ContactsTest extends TestCase
 
         Livewire::test(Index::class)
             ->call('create')
-            ->assertSee('Kolom kustom')
+            ->assertSee('Custom fields')
             ->set('form.email', 'raka@example.com')
             ->set('form.name', 'Raka')
             ->set('customRows', [

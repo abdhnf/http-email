@@ -8,10 +8,10 @@
 
     @if ($uploadMax !== -1 && $uploadMax < 12 * 1024 * 1024)
         <div class="mb-4 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-[13px] text-warn">
-            PHP di server ini membatasi unggahan ke <strong>{{ round($uploadMax / 1024 / 1024, 1) }} MB</strong>
-            (post_max_size {{ $postMax === -1 ? 'tanpa batas' : round($postMax / 1024 / 1024, 1).' MB' }}).
-            Impor besar akan gagal sebelum diperiksa. Naikkan <code>upload_max_filesize</code> dan
-            <code>post_max_size</code> ke minimal 12M di php.ini, lalu restart PHP-FPM.
+            PHP on this server limits uploads to <strong>{{ round($uploadMax / 1024 / 1024, 1) }} MB</strong>
+            (post_max_size {{ $postMax === -1 ? 'unlimited' : round($postMax / 1024 / 1024, 1).' MB' }}).
+            Larger files are rejected before the importer sees them. Raise <code>upload_max_filesize</code> and
+            <code>post_max_size</code> to at least 12M in php.ini, then restart PHP-FPM.
         </div>
     @endif
 
@@ -21,19 +21,19 @@
                 <form wire:submit="prepare" class="space-y-5">
                     <div>
                         <label for="im-file" class="form-label">Spreadsheet</label>
-                        <input id="im-file" type="file" wire:model="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                        <input id="im-file" type="file" wire:model="file" @invalid('file') accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                                class="rz-dropzone block w-full px-4 py-6 text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-control file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-semibold file:text-accent-fg">
                         <p class="mt-2 text-[12.5px] text-muted">
-                            File <span class="font-mono">.xlsx</span> atau <span class="font-mono">.csv</span>, maksimal 10 MB dan 50.000 baris.
-                            File <span class="font-mono">.xls</span> lama harus disimpan ulang sebagai .xlsx.
+                            An <span class="font-mono">.xlsx</span> or <span class="font-mono">.csv</span> file, up to 10 MB and 50,000 rows.
+                            Save old <span class="font-mono">.xls</span> files as .xlsx first.
                         </p>
-                        @error('file') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
-                        <div wire:loading wire:target="file" class="mt-2 text-[12.5px] text-muted">Mengunggah…</div>
+                        <x-ui.error for="file" />
+                        <div wire:loading wire:target="file" class="mt-2 text-[12.5px] text-muted">Uploading…</div>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 border-t border-line pt-4">
                         <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="prepare">
-                            <x-ui.icon name="upload" class="size-4" /> Lanjut ke pemetaan kolom
+                            <x-ui.icon name="upload" class="size-4" /> Continue to column mapping
                         </x-ui.button>
                     </div>
                 </form>
@@ -41,28 +41,28 @@
 
             <div class="space-y-4">
                 <x-ui.card>
-                    <p class="text-[14px] font-semibold">Mulai dari template</p>
+                    <p class="text-[14px] font-semibold">Start from the template</p>
                     <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
-                        Template sudah berisi header, contoh baris, dan sheet panduan. Warna kolom menandai
-                        kolom dasar dan kolom variabel kustom.
+                        It has the headers, sample rows and a guide sheet. Column colours separate the
+                        standard columns from your custom variables.
                     </p>
                     <div class="mt-4 flex flex-col gap-2">
                         <x-ui.button variant="secondary" :href="route('contacts.template')" x-on:click.prevent="window.location = $el.href">
-                            <x-ui.icon name="download" class="size-4" /> Unduh template .xlsx
+                            <x-ui.icon name="download" class="size-4" /> Download .xlsx template
                         </x-ui.button>
                         <a href="{{ route('contacts.template.csv') }}" class="text-center pointer-coarse:py-3 text-[12.5px] text-muted underline-offset-2 hover:text-ink hover:underline">
-                            atau unduh CSV
+                            or download the CSV
                         </a>
                     </div>
                 </x-ui.card>
 
                 <x-ui.card>
-                    <p class="text-[14px] font-semibold">Yang perlu diketahui</p>
+                    <p class="text-[14px] font-semibold">Before you import</p>
                     <ul class="mt-2 space-y-2 text-[13px] leading-relaxed text-muted">
-                        <li>Kolom <span class="font-mono text-ink">email</span> wajib; nama kolom lain otomatis menjadi variabel <span class="font-mono">&#123;&#123; nama_kolom &#125;&#125;</span>.</li>
-                        <li>Alamat yang sudah ada dilewati, atau diperbarui kalau opsi perbarui dicentang.</li>
-                        <li>Kontak yang berhenti berlangganan tidak akan ikut berlangganan lagi karena impor.</li>
-                        <li>Baris contoh beralamat <span class="font-mono">@contoh.test</span> dilewati otomatis.</li>
+                        <li>The <span class="font-mono text-ink">email</span> column is required. Every other column name becomes a variable <span class="font-mono">&#123;&#123; column_name &#125;&#125;</span>.</li>
+                        <li>Addresses you already have are skipped, or updated if you tick the update option.</li>
+                        <li>An import never resubscribes someone who unsubscribed.</li>
+                        <li>Sample rows with an <span class="font-mono">@contoh.test</span> address are skipped.</li>
                     </ul>
                 </x-ui.card>
             </div>
@@ -77,15 +77,15 @@
                         <div class="min-w-0">
                             <p class="truncate text-[14px] font-semibold">{{ $import->original_filename }}</p>
                             <p class="text-[12.5px] text-muted">
-                                {{ strtoupper($import->format) }} · {{ count($headers) }} kolom terdeteksi
-                                · header di baris {{ $mapping['email'] !== null ? 'terbaca' : 'belum' }}
+                                {{ strtoupper($import->format) }} · {{ count($headers) }} {{ Str::plural('column', count($headers)) }} found
+                                · email column {{ $mapping['email'] !== null ? 'detected' : 'not detected' }}
                             </p>
                         </div>
                         @if (count($sheets) > 1)
                             <div class="flex items-center gap-2">
                                 <label for="im-sheet" class="text-[12.5px] text-muted">Sheet</label>
                                 <select id="im-sheet" wire:model.live="sheet" class="form-select h-8 pointer-coarse:h-11 w-40 py-0 text-[13px]">
-                                    <option value="">Otomatis</option>
+                                    <option value="">Automatic</option>
                                     @foreach ($sheets as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
                                 </select>
                             </div>
@@ -102,7 +102,7 @@
                                             'bg-accent-soft/70 text-accent' => $index === $mapping['email'] || $index === $mapping['name'],
                                             'text-muted' => $index !== $mapping['email'] && $index !== $mapping['name'],
                                         ])>
-                                            <span class="block truncate">{{ $header !== '' ? $header : 'kolom '.($index + 1) }}</span>
+                                            <span class="block truncate">{{ $header !== '' ? $header : 'column '.($index + 1) }}</span>
                                             @if ($index === $mapping['email'])
                                                 <span class="text-[11px] font-normal">email</span>
                                             @elseif ($index === $mapping['name'])
@@ -124,31 +124,31 @@
                         </table>
                     </div>
                     @if ($preview === [])
-                        <x-ui.empty title="Tidak ada baris data" description="File hanya berisi header. Tidak ada yang bisa diimpor." />
+                        <x-ui.empty title="No data rows" description="The file only has a header row, so there is nothing to import." />
                     @endif
                 </x-ui.card>
 
                 <x-ui.card>
-                    <p class="text-[14px] font-semibold">Pemetaan kolom</p>
-                    <p class="mt-1 text-[12.5px] text-muted">Hanya kolom email yang wajib. Kolom lain sudah ditebak otomatis dan bisa diubah.</p>
+                    <p class="text-[14px] font-semibold">Column mapping</p>
+                    <p class="mt-1 text-[12.5px] text-muted">Only the email column is required. We guessed the rest, and you can change it.</p>
 
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="im-email-col" class="form-label">Kolom email</label>
-                            <select id="im-email-col" wire:model="mapping.email" class="form-select" required>
-                                <option value="">— pilih kolom —</option>
+                            <label for="im-email-col" class="form-label">Email column</label>
+                            <select id="im-email-col" wire:model="mapping.email" @invalid('mapping.email') class="form-select" required>
+                                <option value="">Choose a column</option>
                                 @foreach ($headers as $index => $header)
-                                    <option value="{{ $index }}">{{ $header !== '' ? $header : 'kolom '.($index + 1) }}</option>
+                                    <option value="{{ $index }}">{{ $header !== '' ? $header : 'column '.($index + 1) }}</option>
                                 @endforeach
                             </select>
-                            @error('mapping.email') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <x-ui.error for="mapping.email" />
                         </div>
                         <div>
-                            <label for="im-name-col" class="form-label">Kolom nama <span class="font-normal text-muted">(opsional)</span></label>
+                            <label for="im-name-col" class="form-label">Name column <span class="font-normal text-muted">(optional)</span></label>
                             <select id="im-name-col" wire:model="mapping.name" class="form-select">
-                                <option value="">— tidak ada —</option>
+                                <option value="">None</option>
                                 @foreach ($headers as $index => $header)
-                                    <option value="{{ $index }}">{{ $header !== '' ? $header : 'kolom '.($index + 1) }}</option>
+                                    <option value="{{ $index }}">{{ $header !== '' ? $header : 'column '.($index + 1) }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -156,13 +156,13 @@
 
                     @if ($mapping['custom'] !== [])
                         <div class="mt-4 border-t border-line pt-4">
-                            <p class="eyebrow mb-2">Variabel kustom</p>
+                            <p class="eyebrow mb-2">Custom variables</p>
                             <div class="flex flex-wrap gap-1.5">
                                 @foreach ($mapping['custom'] as $key => $index)
                                     <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11.5px] text-muted">{{ $key }}</span>
                                 @endforeach
                             </div>
-                            <p class="mt-2 text-[12px] text-muted">Dipanggil di template sebagai <span class="font-mono">&#123;&#123; key &#125;&#125;</span> atau <span class="font-mono">&#123;&#123; custom.key &#125;&#125;</span>.</p>
+                            <p class="mt-2 text-[12px] text-muted">Use them in a template as <span class="font-mono">&#123;&#123; key &#125;&#125;</span> or <span class="font-mono">&#123;&#123; custom.key &#125;&#125;</span>.</p>
                         </div>
                     @endif
                 </x-ui.card>
@@ -170,43 +170,43 @@
 
             <div class="space-y-4">
                 <x-ui.card>
-                    <p class="text-[14px] font-semibold">Masukkan ke list</p>
+                    <p class="text-[14px] font-semibold">Add to a list</p>
                     <div class="mt-3 space-y-2 text-[13px]">
                         <label class="flex cursor-pointer items-center gap-2">
                             <input type="radio" wire:model.live="listChoice" value="new" class="form-check-input">
-                            <span>List baru</span>
+                            <span>New list</span>
                         </label>
                         <label class="flex cursor-pointer items-center gap-2">
                             <input type="radio" wire:model.live="listChoice" value="existing" class="form-check-input">
-                            <span>List yang sudah ada</span>
+                            <span>Existing list</span>
                         </label>
                         <label class="flex cursor-pointer items-center gap-2">
                             <input type="radio" wire:model.live="listChoice" value="none" class="form-check-input">
-                            <span>Tanpa list</span>
+                            <span>No list</span>
                         </label>
                     </div>
 
                     <div class="mt-3">
                         @if ($listChoice === 'new')
-                            <input wire:model="listName" class="form-control" placeholder="Nama list, mis. Newsletter November" aria-label="Nama list baru">
-                            <p class="mt-1.5 text-[12px] text-muted">Kosongkan untuk memakai nama otomatis dengan tanggal hari ini.</p>
-                            @error('listName') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <input wire:model="listName" @invalid('listName') class="form-control" placeholder="List name, e.g. Newsletter November" aria-label="Name of the new list">
+                            <p class="mt-1.5 text-[12px] text-muted">Leave empty to name it after today's date.</p>
+                            <x-ui.error for="listName" />
                         @elseif ($listChoice === 'existing')
-                            <select wire:model="listId" class="form-select" aria-label="Pilih list">
-                                <option value="">— pilih list —</option>
+                            <select wire:model="listId" @invalid('listId') class="form-select" aria-label="Choose a list">
+                                <option value="">Choose a list</option>
                                 @foreach ($lists as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
                             </select>
-                            @error('listId') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <x-ui.error for="listId" />
                         @else
-                            <p class="text-[12.5px] text-muted">Kontak disimpan tanpa list. Bisa dimasukkan ke list lain nanti.</p>
+                            <p class="text-[12.5px] text-muted">Contacts are saved without a list. You can add them to one later.</p>
                         @endif
                     </div>
 
                     <label class="mt-4 flex cursor-pointer items-start gap-2 border-t border-line pt-4 text-[13px]">
                         <input type="checkbox" wire:model="updateExisting" class="mt-0.5 form-check-input">
                         <span>
-                            Perbarui data kontak yang sudah ada
-                            <span class="block text-[12px] text-muted">Kalau tidak dicentang, alamat yang sudah ada dilewati dan dihitung "skipped".</span>
+                            Update contacts that already exist
+                            <span class="block text-[12px] text-muted">If this is off, existing addresses are skipped and counted as skipped.</span>
                         </span>
                     </label>
                 </x-ui.card>
@@ -214,11 +214,11 @@
                 <x-ui.card>
                     <div class="flex flex-col gap-2">
                         <x-ui.button wire:click="start" wire:loading.attr="disabled" wire:target="start">
-                            <x-ui.icon name="upload" class="size-4" /> Mulai impor
+                            <x-ui.icon name="upload" class="size-4" /> Start import
                         </x-ui.button>
-                        <x-ui.button variant="ghost" wire:click="resetImport">Batal dan ganti file</x-ui.button>
+                        <x-ui.button variant="ghost" wire:click="resetImport">Cancel and change file</x-ui.button>
                     </div>
-                    <p class="mt-3 text-[12px] leading-relaxed text-muted">Impor berjalan di background. Halaman ini menampilkan progres dan ringkasan.</p>
+                    <p class="mt-3 text-[12px] leading-relaxed text-muted">The import runs in the background. This page shows its progress and result.</p>
                 </x-ui.card>
             </div>
         </div>
@@ -228,14 +228,14 @@
         <x-ui.card>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <p class="text-[15px] font-semibold">Mengimpor {{ $import->original_filename }}</p>
+                    <p class="text-[15px] font-semibold">Importing {{ $import->original_filename }}</p>
                     <p class="mt-0.5 text-[13px] text-muted">
-                        {{ number_format($import->processed()) }} dari {{ number_format($import->total_rows) }} baris diproses
-                        @if ($import->list) · ke list {{ $import->list->name }} @endif
+                        {{ number_format($import->processed()) }} of {{ number_format($import->total_rows) }} rows processed
+                        @if ($import->list) · to list {{ $import->list->name }} @endif
                     </p>
                 </div>
                 <span class="inline-flex items-center gap-2 text-[13px] text-muted">
-                    <span class="size-2 animate-pulse rounded-full bg-accent"></span> berjalan
+                    <span class="size-2 rounded motion-safe:animate-pulse-full bg-accent"></span> running
                 </span>
             </div>
 
@@ -244,7 +244,7 @@
             </div>
 
             <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                @foreach (['created' => 'Dibuat', 'updated' => 'Diperbarui', 'skipped' => 'Dilewati', 'failed_rows' => 'Gagal'] as $field => $label)
+                @foreach (['created' => 'Created', 'updated' => 'Updated', 'skipped' => 'Skipped', 'failed_rows' => 'Failed'] as $field => $label)
                     <div>
                         <p class="text-[12px] text-muted">{{ $label }}</p>
                         <p class="text-[19px] font-semibold tabular-nums">{{ number_format($import->{$field}) }}</p>
@@ -265,7 +265,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div class="flex items-center gap-2">
-                            <p class="text-[16px] font-semibold">{{ $failed ? 'Impor gagal' : 'Impor selesai' }}</p>
+                            <p class="text-[16px] font-semibold">{{ $failed ? 'Import failed' : 'Import finished' }}</p>
                             <x-ui.status :status="$failed ? 'failed' : 'completed'" />
                         </div>
                         <p class="mt-1 text-[13px] text-muted">
@@ -276,16 +276,16 @@
                     <div class="flex flex-wrap gap-2">
                         @if ($errors !== [])
                             <x-ui.button variant="secondary" :href="route('contacts.import.errors', $import)" x-on:click.prevent="window.location = $el.href">
-                                <x-ui.icon name="download" class="size-4" /> Laporan error
+                                <x-ui.icon name="download" class="size-4" /> Error report
                             </x-ui.button>
                         @endif
-                        <x-ui.button variant="secondary" wire:click="resetImport"><x-ui.icon name="upload" class="size-4" /> Impor file lain</x-ui.button>
-                        <x-ui.button :href="route('contacts')"><x-ui.icon name="users" class="size-4" /> Lihat kontak</x-ui.button>
+                        <x-ui.button variant="secondary" wire:click="resetImport"><x-ui.icon name="upload" class="size-4" /> Import another file</x-ui.button>
+                        <x-ui.button :href="route('contacts')"><x-ui.icon name="users" class="size-4" /> View contacts</x-ui.button>
                     </div>
                 </div>
 
                 <div class="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4">
-                    @foreach (['created' => 'Dibuat', 'updated' => 'Diperbarui', 'skipped' => 'Dilewati', 'failed_rows' => 'Gagal'] as $field => $label)
+                    @foreach (['created' => 'Created', 'updated' => 'Updated', 'skipped' => 'Skipped', 'failed_rows' => 'Failed'] as $field => $label)
                         <div>
                             <p class="text-[12px] text-muted">{{ $label }}</p>
                             <p @class(['text-[24px] font-semibold tabular-nums', 'text-bad' => $field === 'failed_rows' && $import->{$field} > 0])>{{ number_format($import->{$field}) }}</p>
@@ -297,22 +297,22 @@
             @if ($errors !== [])
                 <x-ui.card :padding="false">
                     <div class="border-b border-line px-5 py-3">
-                        <p class="text-[14px] font-semibold">Baris yang tidak masuk ({{ count($errors) }}{{ $import->failed_rows > count($errors) ? ' dari '.number_format($import->failed_rows) : '' }})</p>
-                        <p class="text-[12.5px] text-muted">Perbaiki baris ini di file lalu impor ulang; kontak lain sudah tersimpan.</p>
+                        <p class="text-[14px] font-semibold">Rows that were not imported ({{ count($errors) }}{{ $import->failed_rows > count($errors) ? ' of '.number_format($import->failed_rows) : '' }})</p>
+                        <p class="text-[12.5px] text-muted">Fix these rows in the file and import it again. The other contacts are saved.</p>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="table min-w-[560px] text-[13px]">
                             <thead>
                                 <tr>
-                                    <th>Baris</th>
-                                    <th>Nilai</th>
-                                    <th>Alasan</th>
+                                    <th>Row</th>
+                                    <th>Value</th>
+                                    <th>Reason</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (array_slice($errors, 0, 10) as $error)
                                     <tr class="">
-                                        <td class="tabular-nums text-muted">{{ $error['row'] ?? '—' }}</td>
+                                        <td class="tabular-nums text-muted">{{ $error['row'] ?? '' }}</td>
                                         <td class="max-w-64 truncate font-mono text-[12px]">{{ $error['value'] ?? '' }}</td>
                                         <td class="text-muted">{{ $error['reason'] ?? '' }}</td>
                                     </tr>
@@ -321,7 +321,7 @@
                         </table>
                     </div>
                     @if (count($errors) > 10)
-                        <div class="border-t border-line px-5 py-3 text-[12.5px] text-muted">10 baris pertama ditampilkan. Unduh laporan untuk daftar lengkapnya.</div>
+                        <div class="border-t border-line px-5 py-3 text-[12.5px] text-muted">Showing the first 10 rows. Download the error report for the full list.</div>
                     @endif
                 </x-ui.card>
             @endif

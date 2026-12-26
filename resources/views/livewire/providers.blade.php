@@ -104,15 +104,15 @@
 
                 <div>
                     <label for="p-name" class="form-label">Name</label>
-                    <input id="p-name" wire:model="form.name" class="form-control" placeholder="e.g. Office SMTP, Resend main" required>
-                    @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input id="p-name" wire:model="form.name" @invalid('form.name') class="form-control" placeholder="e.g. Office SMTP, Resend main" required>
+                    <x-ui.error for="form.name" />
                 </div>
 
                 <div>
                     <label for="p-from" class="form-label">Default sender (From)</label>
-                    <input id="p-from" wire:model="form.from_address" class="form-control" placeholder="Acme <noreply@your-verified-domain.com>" autocomplete="off">
+                    <input id="p-from" wire:model="form.from_address" @invalid('form.from_address') class="form-control" placeholder="Acme <noreply@your-verified-domain.com>" autocomplete="off">
                     <p class="mt-1.5 text-[12.5px] text-muted">Mail sent through this provider uses this From, and the original sender becomes the Reply-To. Use an address on a domain verified with this provider. Leave blank to send with each email's own From.</p>
-                    @error('form.from_address') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="form.from_address" />
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -120,17 +120,17 @@
                         <div wire:key="field-{{ $form['type'] }}-{{ $f['key'] }}" @class(['sm:col-span-2' => in_array($f['key'], ['api_key', 'host'])])>
                             <label for="cfg-{{ $f['key'] }}" class="form-label">{{ $f['label'] }}</label>
                             @if ($f['type'] === 'select')
-                                <select id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" class="form-select">
+                                <select id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" @invalid('config.'.$f['key']) class="form-select">
                                     @foreach ($f['options'] as $v => $l)
                                         <option value="{{ $v }}">{{ $l }}</option>
                                     @endforeach
                                 </select>
                             @else
-                                <input id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" type="{{ $f['type'] }}" class="form-control"
+                                <input id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" @invalid('config.'.$f['key']) type="{{ $f['type'] }}" class="form-control"
                                        placeholder="{{ ! empty($f['secret']) && $editingId ? 'Leave blank to keep current (re-enter it if you change the connection details)' : ($f['hint'] ?? '') }}"
                                        autocomplete="off">
                             @endif
-                            @error('config.'.$f['key']) <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <x-ui.error :for="'config.'.$f['key']" />
                         </div>
                     @endforeach
                 </div>
@@ -154,8 +154,8 @@
                         @foreach (['minute', 'hour', 'day'] as $w)
                             <div>
                                 <label for="p-limit-{{ $w }}" class="form-label">Per {{ $w }}</label>
-                                <input id="p-limit-{{ $w }}" type="number" min="1" wire:model="form.limit_per_{{ $w }}" class="form-control" placeholder="∞">
-                                @error('form.limit_per_'.$w) <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                                <input id="p-limit-{{ $w }}" type="number" min="1" wire:model="form.limit_per_{{ $w }}" @invalid('form.limit_per_'.$w) class="form-control" placeholder="∞">
+                                <x-ui.error :for="'form.limit_per_'.$w" />
                             </div>
                         @endforeach
                     </div>
@@ -178,13 +178,13 @@
                 <p class="text-sm text-muted">Sends directly through this provider, bypassing routing.</p>
                 <div>
                     <label for="t-from" class="form-label">From</label>
-                    <input id="t-from" wire:model="testFrom" class="form-control" placeholder="Acme <hello@acme.com>">
-                    @error('testFrom') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input id="t-from" wire:model="testFrom" @invalid('testFrom') class="form-control" placeholder="Acme <hello@acme.com>">
+                    <x-ui.error for="testFrom" />
                 </div>
                 <div>
                     <label for="t-to" class="form-label">To</label>
-                    <input id="t-to" wire:model="testTo" type="email" class="form-control" placeholder="you@example.com">
-                    @error('testTo') <p class="mt-1.5 break-words text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input id="t-to" wire:model="testTo" @invalid('testTo') type="email" class="form-control" placeholder="you@example.com">
+                    <x-ui.error for="testTo" class="mt-1.5 break-words text-[13px]" />
                 </div>
             </form>
             <x-slot:footer>

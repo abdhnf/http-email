@@ -4,6 +4,7 @@ namespace App\Livewire\Broadcasts;
 
 use App\Broadcasts\BroadcastLauncher;
 use App\Broadcasts\ContactFields;
+use App\Broadcasts\RenderedEmail;
 use App\Broadcasts\TemplateRenderer;
 use App\Models\Broadcast;
 use App\Models\Contact;
@@ -55,8 +56,8 @@ class Wizard extends Component
     {
         $this->form['name'] = 'Broadcast '.now()->format('d M Y');
         $this->form['from'] = (string) Setting::get('default_from');
-        $this->form['html'] = "<h1>Halo {{ name }}</h1>\n<p>Tulis isi kampanye di sini.</p>\n"
-            ."<p><a href=\"{{ unsubscribe_url }}\">Berhenti berlangganan</a></p>";
+        $this->form['html'] = "<h1>Halo {{ name }}</h1>\n<p>Write your message here.</p>\n"
+            .'<p><a href="{{ unsubscribe_url }}">Berhenti berlangganan</a></p>';
     }
 
     public function updatedFormTemplateId(mixed $value): void
@@ -152,8 +153,8 @@ class Wizard extends Component
         app(BroadcastLauncher::class)->start($broadcast);
 
         session()->flash('toast', $broadcast->status === 'scheduled'
-            ? "Broadcast dijadwalkan untuk {$broadcast->scheduled_at->format('d M Y H:i')}"
-            : 'Broadcast dimulai');
+            ? "Broadcast scheduled for {$broadcast->scheduled_at->format('d M Y H:i')}"
+            : 'Broadcast started');
 
         return $this->redirectRoute('broadcasts.show', $broadcast, navigate: true);
     }
@@ -188,19 +189,19 @@ class Wizard extends Component
         $raw = trim((string) $this->form['scheduled_at']);
 
         if ($this->form['schedule_mode'] !== 'later' || $raw === '') {
-            return ['scheduled' => false, 'label' => 'Kirim sekarang', 'hint' => 'Mulai begitu tombol ditekan'];
+            return ['scheduled' => false, 'label' => 'Send now', 'hint' => 'Starts when you press the button'];
         }
 
         try {
             $at = CarbonImmutable::parse($raw);
         } catch (Throwable) {
-            return ['scheduled' => true, 'label' => $raw, 'hint' => 'Tanggal belum dikenali'];
+            return ['scheduled' => true, 'label' => $raw, 'hint' => 'Date not recognized'];
         }
 
         return [
             'scheduled' => true,
             'label' => $at->format('d M Y, H:i'),
-            'hint' => $at->isFuture() ? 'Menunggu jadwal' : 'Jadwal sudah lewat',
+            'hint' => $at->isFuture() ? 'Waiting for its date' : 'This date has passed',
         ];
     }
 
@@ -211,10 +212,10 @@ class Wizard extends Component
         $text = trim((string) $this->form['text']) !== '';
 
         return match (true) {
-            $html && $text => 'HTML + versi teks',
+            $html && $text => 'HTML and text',
             $html => 'HTML',
-            $text => 'Versi teks',
-            default => '—',
+            $text => 'Text only',
+            default => 'Not set',
         };
     }
 
@@ -234,7 +235,7 @@ class Wizard extends Component
             ));
     }
 
-    private function preview(): ?\App\Broadcasts\RenderedEmail
+    private function preview(): ?RenderedEmail
     {
         $subject = trim($this->form['subject']);
         $html = trim($this->form['html']);
@@ -245,7 +246,7 @@ class Wizard extends Component
         }
 
         return app(TemplateRenderer::class)->render(
-            $subject !== '' ? $subject : '(belum ada subjek)',
+            $subject !== '' ? $subject : '(no subject yet)',
             $html !== '' ? $html : null,
             $text !== '' ? $text : null,
             TemplateRenderer::sampleVariables()
@@ -267,10 +268,10 @@ class Wizard extends Component
         $this->validate([
             'form.name' => ['required', 'string', 'max:120'],
             'form.list_id' => ['nullable', 'integer', 'exists:contact_lists,id'],
-        ], [], ['form.name' => 'nama broadcast', 'form.list_id' => 'list']);
+        ], [], ['form.name' => 'broadcast name', 'form.list_id' => 'list']);
 
         if ($this->audienceCount() === 0) {
-            $this->addError('form.list_id', 'Belum ada kontak berlangganan di audiens ini. Impor atau tambah kontak dulu.');
+            $this->addError('form.list_id', 'This audience has no subscribed contacts. Import or add some first.');
         }
     }
 
@@ -279,12 +280,12 @@ class Wizard extends Component
         $this->validate([
             'form.from' => ['required', 'string', 'max:320', function ($attribute, $value, $fail) {
                 if (! Address::isValid((string) $value)) {
-                    $fail('Alamat pengirim tidak valid.');
+                    $fail('The From address is not valid.');
                 }
             }],
             'form.reply_to' => ['nullable', 'string', 'max:320', function ($attribute, $value, $fail) {
                 if ($value !== '' && ! Address::isValid((string) $value)) {
-                    $fail('Alamat reply-to tidak valid.');
+                    $fail('The Reply-To address is not valid.');
                 }
             }],
             'form.subject' => ['required', 'string', 'max:998'],
@@ -292,11 +293,11 @@ class Wizard extends Component
             'form.text' => ['nullable', 'string', 'required_without:form.html'],
             'form.template_id' => ['nullable', 'integer', 'exists:templates,id'],
         ], [
-            'form.html.required_without' => 'Isi body HTML atau versi teks, minimal salah satu.',
-            'form.text.required_without' => 'Isi body HTML atau versi teks, minimal salah satu.',
+            'form.html.required_without' => 'Write an HTML body, a text version, or both.',
+            'form.text.required_without' => 'Write an HTML body, a text version, or both.',
         ], [
-            'form.from' => 'pengirim', 'form.subject' => 'subjek', 'form.html' => 'body HTML',
-            'form.text' => 'versi teks', 'form.template_id' => 'template',
+            'form.from' => 'From', 'form.subject' => 'subject', 'form.html' => 'HTML body',
+            'form.text' => 'text version', 'form.template_id' => 'template',
         ]);
     }
 
@@ -308,11 +309,11 @@ class Wizard extends Component
             'form.schedule_mode' => ['required', Rule::in(['now', 'later'])],
             'form.scheduled_at' => ['nullable', 'required_if:form.schedule_mode,later', 'string'],
         ], [
-            'form.scheduled_at.required_if' => 'Isi tanggal dan jam kirim, atau pilih "kirim sekarang".',
-        ], ['form.route' => 'rute', 'form.per_minute' => 'batas per menit', 'form.scheduled_at' => 'jadwal']);
+            'form.scheduled_at.required_if' => 'Enter a date and time, or choose "Send now".',
+        ], ['form.route' => 'route', 'form.per_minute' => 'limit per minute', 'form.scheduled_at' => 'schedule']);
 
         if ($this->form['schedule_mode'] === 'later' && $this->scheduledAt() === null) {
-            $this->addError('form.scheduled_at', 'Format jadwal tidak dikenali. Pakai mis. 2026-12-01 09:00.');
+            $this->addError('form.scheduled_at', 'That date was not recognized. Use a format like 2026-12-01 09:00.');
         }
     }
 

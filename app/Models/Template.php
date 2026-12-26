@@ -47,13 +47,13 @@ class Template extends Model
         return in_array('unsubscribe_url', $this->variables ?? [], true);
     }
 
-    /** "Raka Pratama" from the sample data, or "contoh-<key>" for keys we have never seen. */
+    /** "Raka Pratama" from the sample data, or "sample <key>" for keys we have never seen. */
     public function previewVariables(array $customKeys = []): array
     {
         $variables = TemplateRenderer::sampleVariables();
 
         foreach ($customKeys as $key) {
-            $variables[$key] ??= 'contoh '.$key;
+            $variables[$key] ??= 'sample '.$key;
         }
 
         return $variables;

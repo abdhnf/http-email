@@ -326,7 +326,7 @@ class BroadcastTest extends TestCase
     public function test_the_wizard_inserts_variables_into_the_selected_field(): void
     {
         $this->actingAs($this->owner());
-        \App\Models\Contact::create(['email' => 'raka@example.test', 'custom' => ['kota' => 'Bandung']]);
+        Contact::create(['email' => 'raka@example.test', 'custom' => ['kota' => 'Bandung']]);
 
         Livewire::test(Wizard::class)
             ->set('form.subject', 'Halo')
@@ -368,13 +368,13 @@ class BroadcastTest extends TestCase
             ->call('next')
             ->assertSet('step', 4)
             ->assertSee('Bento Uji')
-            ->assertSee('Identitas pengirim')
-            ->assertSee('Konten & target')
-            ->assertSee('Teknis pengiriman')
-            ->assertSee('Semua berstatus berlangganan')
-            ->assertSee('HTML + versi teks')
+            ->assertSee('Sender')
+            ->assertSee('Content and audience')
+            ->assertSee('Delivery')
+            ->assertSee('All subscribed')
+            ->assertSee('HTML and text')
             ->assertSee('60 email')
-            ->assertSee('Kirim sekarang')
+            ->assertSee('Send now')
             ->assertSeeHtml('bg-accent');
     }
 
@@ -396,8 +396,8 @@ class BroadcastTest extends TestCase
             ->set('form.scheduled_at', $at->format('Y-m-d\TH:i'))
             ->call('next')
             ->assertSet('step', 4)
-            ->assertSee('Dijadwalkan')
+            ->assertSee('Scheduled')
             ->assertSee($at->format('d M Y, H:i'))
-            ->assertDontSee('Kirim sekarang');
+            ->assertDontSee('Send now');
     }
 }

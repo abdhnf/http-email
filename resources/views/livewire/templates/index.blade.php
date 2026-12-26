@@ -17,12 +17,13 @@
     </div>
 
     @if ($templates->isEmpty())
+        @php $filtered = $total > 0 && $search !== ''; @endphp
         <x-ui.card>
-            <x-ui.empty title="No templates yet"
-                :description="$search !== '' ? 'Nothing matches that search.' : 'A template holds the subject and body once, so a broadcast only has to pick a list and a template.'">
-                @can('manage_templates')
+            <x-ui.empty :title="$filtered ? 'No templates match' : 'No templates yet'"
+                :description="$filtered ? 'Change the search to see more.' : 'A template holds the subject and body once, so a broadcast only has to pick a list and a template.'">
+                @if (! $filtered && auth()->user()->can('manage_templates'))
                     <x-ui.button :href="route('templates.create')"><x-ui.icon name="plus" class="size-4" /> Create a template</x-ui.button>
-                @endcan
+                @endif
             </x-ui.empty>
         </x-ui.card>
     @else
@@ -48,7 +49,7 @@
                                 @endif
                             </div>
                         @else
-                            <p class="mt-3 text-[12px] text-muted">No variables — every recipient gets the same text.</p>
+                            <p class="mt-3 text-[12px] text-muted">No variables. Every recipient gets the same text.</p>
                         @endif
 
                         @unless ($t->usesUnsubscribeLink())

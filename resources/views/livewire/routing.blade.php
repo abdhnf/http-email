@@ -66,13 +66,13 @@
             <form wire:submit="simulate" class="mt-4 space-y-3">
                 <div>
                     <label for="sim-from" class="form-label">From</label>
-                    <input id="sim-from" wire:model="sim.from" class="form-control" placeholder="news@acme.com">
-                    @error('sim.from') <p class="mt-1 text-[12.5px] text-bad">{{ $message }}</p> @enderror
+                    <input id="sim-from" wire:model="sim.from" @invalid('sim.from') class="form-control" placeholder="news@acme.com">
+                    <x-ui.error for="sim.from" class="mt-1 text-[12.5px]" />
                 </div>
                 <div>
                     <label for="sim-to" class="form-label">To</label>
-                    <input id="sim-to" wire:model="sim.to" class="form-control" placeholder="someone@gmail.com">
-                    @error('sim.to') <p class="mt-1 text-[12.5px] text-bad">{{ $message }}</p> @enderror
+                    <input id="sim-to" wire:model="sim.to" @invalid('sim.to') class="form-control" placeholder="someone@gmail.com">
+                    <x-ui.error for="sim.to" class="mt-1 text-[12.5px]" />
                 </div>
                 <div>
                     <label for="sim-tag" class="form-label">Tag <span class="font-normal text-muted">(optional)</span></label>
@@ -114,8 +114,8 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="r-name" class="form-label">Name</label>
-                        <input id="r-name" wire:model="form.name" class="form-control" placeholder="e.g. Gmail recipients">
-                        @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input id="r-name" wire:model="form.name" @invalid('form.name') class="form-control" placeholder="e.g. Gmail recipients">
+                        <x-ui.error for="form.name" />
                     </div>
                     <div>
                         <label for="r-strategy" class="form-label">Strategy</label>
@@ -154,7 +154,7 @@
                                 </select>
                             </div>
                         </div>
-                        @error('form.conditions') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <x-ui.error for="form.conditions" />
                     </div>
                 @endunless
 
@@ -183,7 +183,7 @@
                             <p class="border-t border-line px-3 py-4 text-sm text-muted">Add a provider first.</p>
                         @endforelse
                     </div>
-                    @error('members') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="members" />
                 </div>
 
                 <label class="flex items-center gap-2 text-sm">

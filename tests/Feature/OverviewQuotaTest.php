@@ -70,19 +70,25 @@ class OverviewQuotaTest extends TestCase
             ->assertViewHas('days', fn ($days) => $days->last()['by'] === [$a->id => 4, $b->id => 2]);
     }
 
-    public function test_the_axis_always_reaches_the_quota_so_the_limit_stays_visible(): void
+    public function test_the_axis_reaches_the_quota_unless_that_would_flatten_the_bars(): void
     {
         $this->actingAs($this->owner());
         $a = $this->provider('A', ['limit_per_hour' => 1000]);
 
-        // volume far below the quota: the axis still reaches it
+        // volume far below the quota: the axis follows the bars and the quota is stated in words
         $this->sentVia($a, CarbonImmutable::today()->addHour(), 2);
         Livewire::test(Overview::class)->set('range', 1)
             ->assertViewHas('capacity', 1000)
-            ->assertViewHas('axis', fn ($axis) => $axis['top'] >= 1000)
-            ->assertSee('Quota 1,000/h');
+            ->assertViewHas('axis', fn ($axis) => $axis['top'] < 10)
+            ->assertSee('Quota 1,000/h')->assertSee('far above the scale of this chart');
 
-        // no volume at all: same
+        // volume within reach of the quota: the axis covers both
+        $this->sentVia($a, CarbonImmutable::today()->addHour(), 298);
+        Livewire::test(Overview::class)->set('range', 1)
+            ->assertViewHas('axis', fn ($axis) => $axis['top'] >= 1000)
+            ->assertDontSee('far above the scale of this chart');
+
+        // no volume at all: the axis shows the quota
         Email::query()->delete();
         Livewire::test(Overview::class)->set('range', 1)
             ->assertViewHas('axis', fn ($axis) => $axis['top'] >= 1000)

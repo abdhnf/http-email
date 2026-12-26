@@ -100,13 +100,13 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="u-name" class="form-label">Name</label>
-                        <input id="u-name" wire:model="form.name" class="form-control" autocomplete="off">
-                        @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input id="u-name" wire:model="form.name" @invalid('form.name') class="form-control" autocomplete="off">
+                        <x-ui.error for="form.name" />
                     </div>
                     <div>
                         <label for="u-email" class="form-label">Email</label>
-                        <input id="u-email" wire:model="form.email" type="email" class="form-control" autocomplete="off">
-                        @error('form.email') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input id="u-email" wire:model="form.email" @invalid('form.email') type="email" class="form-control" autocomplete="off">
+                        <x-ui.error for="form.email" />
                     </div>
                 </div>
 
@@ -115,7 +115,7 @@
                     <div class="space-y-2">
                         @foreach ($roles as $r)
                             <label wire:key="ro-{{ $r->id }}" @class(['flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors', 'border-accent bg-accent-soft' => (int) $form['role_id'] === $r->id, 'border-line hover:bg-surface-2' => (int) $form['role_id'] !== $r->id])>
-                                <input type="radio" wire:model.live="form.role_id" value="{{ $r->id }}" class="mt-0.5 form-check-input">
+                                <input type="radio" wire:model.live="form.role_id" @invalid('form.role_id') value="{{ $r->id }}" class="mt-0.5 form-check-input">
                                 <span class="min-w-0">
                                     <span class="font-medium">{{ $r->name }}</span>
                                     <span class="ml-1 text-[12px] text-muted">{{ $r->is_owner ? 'all permissions' : count($r->effectivePermissions()).' permissions' }}</span>
@@ -124,19 +124,19 @@
                             </label>
                         @endforeach
                     </div>
-                    @error('form.role_id') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="form.role_id" />
                 </div>
 
                 <div>
                     <label for="u-password" class="form-label">{{ $editingId ? 'New password' : 'Password' }}</label>
-                    <input id="u-password" wire:model="form.password" type="password" class="form-control" autocomplete="new-password" placeholder="{{ $editingId ? 'Leave blank to keep current' : 'At least 10 characters' }}">
-                    @error('form.password') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input id="u-password" wire:model="form.password" @invalid('form.password') type="password" class="form-control" autocomplete="new-password" placeholder="{{ $editingId ? 'Leave blank to keep current' : 'At least 10 characters' }}">
+                    <x-ui.error for="form.password" />
                 </div>
 
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="checkbox" wire:model="form.is_active" class="form-check-input"> Active (can sign in)
+                    <input type="checkbox" wire:model="form.is_active" @invalid('form.is_active') class="form-check-input"> Active (can sign in)
                 </label>
-                @error('form.is_active') <p class="text-[13px] text-bad">{{ $message }}</p> @enderror
+                <x-ui.error for="form.is_active" class="text-[13px]" />
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" wire:click="$set('showForm', false)">Cancel</x-ui.button>

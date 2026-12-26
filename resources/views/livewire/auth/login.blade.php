@@ -38,22 +38,22 @@
                 @if ($setup)
                     <div>
                         <label for="name" class="form-label">Name</label>
-                        <input wire:model="name" id="name" type="text" class="form-control" autocomplete="name" required>
-                        @error('name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input wire:model="name" @invalid('name') id="name" type="text" class="form-control" autocomplete="name" required>
+                        <x-ui.error for="name" />
                     </div>
                 @endif
 
                 <div>
                     <label for="email" class="form-label">Email</label>
-                    <input wire:model="email" id="email" type="email" class="form-control" autocomplete="email" required autofocus>
-                    @error('email') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input wire:model="email" @invalid('email') id="email" type="email" class="form-control" autocomplete="email" required autofocus>
+                    <x-ui.error for="email" />
                 </div>
 
                 <div>
                     <label for="password" class="form-label">Password</label>
-                    <input wire:model="password" id="password" type="password" class="form-control" autocomplete="{{ $setup ? 'new-password' : 'current-password' }}" required>
+                    <input wire:model="password" @invalid('password') id="password" type="password" class="form-control" autocomplete="{{ $setup ? 'new-password' : 'current-password' }}" required>
                     @if ($setup)<p class="mt-1.5 text-[12px] text-muted">At least 10 characters.</p>@endif
-                    @error('password') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="password" />
                 </div>
 
                 @unless ($setup)
@@ -82,7 +82,7 @@
                         <div x-ref="box" class="min-h-[78px]"></div>
                     </div>
                 @endif
-                @error('captcha') <p class="text-[13px] text-bad">{{ $message }}</p> @enderror
+                <x-ui.error for="captcha" class="text-[13px]" />
 
                 <x-ui.button type="submit" size="lg" class="w-full" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="login">{{ $setup ? 'Create account' : 'Sign in' }}</span>

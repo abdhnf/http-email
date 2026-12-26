@@ -6,9 +6,9 @@
             <h2 class="text-[15px] font-semibold">Sending</h2>
             <div class="mt-4">
                 <label for="s-from" class="form-label">Default from address</label>
-                <input id="s-from" wire:model="default_from" class="form-control" placeholder="Acme <noreply@acme.com>">
+                <input id="s-from" wire:model="default_from" @invalid('default_from') class="form-control" placeholder="Acme <noreply@acme.com>">
                 <p class="mt-1.5 text-[12.5px] text-muted">Used when an API request leaves out <code class="font-mono">from</code>, and prefilled for test emails.</p>
-                @error('default_from') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                <x-ui.error for="default_from" />
             </div>
         </x-ui.card>
 
@@ -18,13 +18,13 @@
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="s-threshold" class="form-label">Failures before skipping</label>
-                    <input id="s-threshold" type="number" min="1" wire:model="breaker_threshold" class="form-control">
-                    @error('breaker_threshold') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input id="s-threshold" type="number" min="1" wire:model="breaker_threshold" @invalid('breaker_threshold') class="form-control">
+                    <x-ui.error for="breaker_threshold" />
                 </div>
                 <div>
                     <label for="s-cooldown" class="form-label">Cooldown (seconds)</label>
-                    <input id="s-cooldown" type="number" min="10" wire:model="breaker_cooldown_seconds" class="form-control">
-                    @error('breaker_cooldown_seconds') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input id="s-cooldown" type="number" min="10" wire:model="breaker_cooldown_seconds" @invalid('breaker_cooldown_seconds') class="form-control">
+                    <x-ui.error for="breaker_cooldown_seconds" />
                 </div>
             </div>
         </x-ui.card>
@@ -64,8 +64,8 @@
             @if ($queue_mode === 'manual')
                 <div class="mt-4 sm:w-1/2">
                     <label for="s-workers" class="form-label">Number of workers</label>
-                    <input id="s-workers" type="number" min="1" max="{{ $workers['limit'] }}" wire:model="queue_workers_manual" class="form-control">
-                    @error('queue_workers_manual') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <input id="s-workers" type="number" min="1" max="{{ $workers['limit'] }}" wire:model="queue_workers_manual" @invalid('queue_workers_manual') class="form-control">
+                    <x-ui.error for="queue_workers_manual" />
                 </div>
             @endif
 
@@ -82,9 +82,9 @@
             <h2 class="text-[15px] font-semibold">Data retention</h2>
             <div class="mt-4 sm:w-1/2">
                 <label for="s-retention" class="form-label">Keep emails for (days)</label>
-                <input id="s-retention" type="number" min="1" wire:model="retention_days" class="form-control">
+                <input id="s-retention" type="number" min="1" wire:model="retention_days" @invalid('retention_days') class="form-control">
                 <p class="mt-1.5 text-[12.5px] text-muted">Older emails, attempts and attachments are deleted daily by <code class="font-mono">emails:prune</code>.</p>
-                @error('retention_days') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                <x-ui.error for="retention_days" />
             </div>
         </x-ui.card>
 
@@ -97,35 +97,35 @@
     <form wire:submit="saveBroadcast" class="mt-8 max-w-2xl space-y-4">
         <x-ui.card>
             <h2 class="text-[15px] font-semibold">Broadcasts</h2>
-            <p class="mt-1 text-[13px] text-muted">Broadcast memakai antrean dan kuota provider yang sama seperti email biasa. Setelan di sini hanya mengatur seberapa cepat penerima dimasukkan ke antrean.</p>
+            <p class="mt-1 text-[13px] text-muted">Broadcasts share the queue and provider quotas with every other email. These settings only control how fast recipients are queued.</p>
 
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="s-bc-window" class="form-label">Queue window per kampanye</label>
-                    <input id="s-bc-window" type="number" min="1" max="5000" wire:model="broadcast_window" class="form-control">
-                    <p class="mt-1.5 text-[12.5px] text-muted">Jumlah email yang boleh menunggu di antrean sekaligus.</p>
-                    @error('broadcast_window') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <label for="s-bc-window" class="form-label">Queue window per broadcast</label>
+                    <input id="s-bc-window" type="number" min="1" max="5000" wire:model="broadcast_window" @invalid('broadcast_window') class="form-control">
+                    <p class="mt-1.5 text-[12.5px] text-muted">How many emails one broadcast may keep waiting in the queue.</p>
+                    <x-ui.error for="broadcast_window" />
                 </div>
                 <div>
-                    <label for="s-bc-rate" class="form-label">Maksimal per menit <span class="font-normal text-muted">(opsional)</span></label>
-                    <input id="s-bc-rate" type="number" min="1" wire:model="broadcast_per_minute" class="form-control" placeholder="kosong = secepat provider">
-                    <p class="mt-1.5 text-[12.5px] text-muted">Batas global kecuali kampanye punya batas sendiri.</p>
-                    @error('broadcast_per_minute') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <label for="s-bc-rate" class="form-label">Limit per minute <span class="font-normal text-muted">(optional)</span></label>
+                    <input id="s-bc-rate" type="number" min="1" wire:model="broadcast_per_minute" @invalid('broadcast_per_minute') class="form-control" placeholder="empty = as fast as the providers allow">
+                    <p class="mt-1.5 text-[12.5px] text-muted">Applies to every broadcast that has no limit of its own.</p>
+                    <x-ui.error for="broadcast_per_minute" />
                 </div>
             </div>
 
             <div class="mt-4 sm:w-1/2">
-                <label for="s-bc-contacts" class="form-label">Hapus kontak unsubscribe setelah (hari)</label>
-                <input id="s-bc-contacts" type="number" min="1" max="3650" wire:model="contact_retention_days" class="form-control" placeholder="kosong = simpan selamanya">
-                <p class="mt-1.5 text-[12.5px] text-muted">Dijalankan oleh <code class="font-mono">emails:prune</code> setiap hari. Kontak berstatus berlangganan tidak pernah dihapus.</p>
-                @error('contact_retention_days') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                <label for="s-bc-contacts" class="form-label">Delete unsubscribed contacts after (days)</label>
+                <input id="s-bc-contacts" type="number" min="1" max="3650" wire:model="contact_retention_days" @invalid('contact_retention_days') class="form-control" placeholder="empty = keep forever">
+                <p class="mt-1.5 text-[12.5px] text-muted">Runs daily with <code class="font-mono">emails:prune</code>. Subscribed contacts are never deleted.</p>
+                <x-ui.error for="contact_retention_days" />
             </div>
 
             <div class="mt-4">
-                <label for="s-bc-footer" class="form-label">Baris footer kepatuhan <span class="font-normal text-muted">(opsional)</span></label>
-                <input id="s-bc-footer" wire:model="broadcast_footer" class="form-control" placeholder="PT Contoh Nusantara, Jl. Contoh 1, Jakarta">
-                <p class="mt-1.5 text-[12.5px] text-muted">Ditambahkan bersama tautan berhenti berlangganan kalau body template tidak memuatnya sendiri.</p>
-                @error('broadcast_footer') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                <label for="s-bc-footer" class="form-label">Compliance footer <span class="font-normal text-muted">(optional)</span></label>
+                <input id="s-bc-footer" wire:model="broadcast_footer" @invalid('broadcast_footer') class="form-control" placeholder="Company name, street address, city">
+                <p class="mt-1.5 text-[12.5px] text-muted">Added with the unsubscribe link when the body does not include one.</p>
+                <x-ui.error for="broadcast_footer" />
             </div>
         </x-ui.card>
 
@@ -140,16 +140,16 @@
             <h2 class="text-[15px] font-semibold">Inbox</h2>
             <div class="mt-4 sm:w-1/2">
                 <label for="s-inbound-days" class="form-label">Keep received mail for (days)</label>
-                <input id="s-inbound-days" type="number" min="1" max="3650" wire:model="inbound_retention_days" class="form-control" placeholder="Empty = forever">
+                <input id="s-inbound-days" type="number" min="1" max="3650" wire:model="inbound_retention_days" @invalid('inbound_retention_days') class="form-control" placeholder="Empty = forever">
                 <p class="mt-1.5 text-[12.5px] text-muted">Applies to all received mail, starred too. The trash is emptied after {{ \App\Models\InboundEmail::TRASH_DAYS }} days either way.</p>
-                @error('inbound_retention_days') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                <x-ui.error for="inbound_retention_days" />
             </div>
             <div class="mt-4">
                 <label for="s-telegram" class="form-label">Telegram bot token <span class="font-normal text-muted">(optional)</span></label>
-                <input id="s-telegram" wire:model="telegram_bot_token" type="password" class="form-control font-mono text-[13px]" autocomplete="new-password"
+                <input id="s-telegram" wire:model="telegram_bot_token" @invalid('telegram_bot_token') type="password" class="form-control font-mono text-[13px]" autocomplete="new-password"
                        placeholder="{{ $hasTelegramToken ? 'Saved (encrypted). Leave blank to keep it.' : '' }}">
                 <p class="mt-1.5 text-[12.5px] text-muted">Sends new-mail notifications to the chat ID set on each mailbox.</p>
-                @error('telegram_bot_token') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                <x-ui.error for="telegram_bot_token" />
             </div>
         </x-ui.card>
 
@@ -192,13 +192,13 @@
                             'border-line hover:bg-surface-2' => $captcha_mode !== $value,
                         ])>
                             <span class="flex items-center gap-2 font-medium">
-                                <input type="radio" wire:model.live="captcha_mode" value="{{ $value }}" class="form-check-input"> {{ $label }}
+                                <input type="radio" wire:model.live="captcha_mode" @invalid('captcha_mode') value="{{ $value }}" class="form-check-input"> {{ $label }}
                             </span>
                             <span class="text-[12.5px] text-muted">{{ $desc }}</span>
                         </label>
                     @endforeach
                 </div>
-                @error('captcha_mode') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                <x-ui.error for="captcha_mode" />
             </div>
 
             @if ($captcha_mode !== 'off')
@@ -210,21 +210,21 @@
                     </p>
                     <div>
                         <label for="cap-site" class="form-label">Site key</label>
-                        <input id="cap-site" wire:model="captcha_site_key" class="form-control font-mono text-[13px]" autocomplete="off" spellcheck="false">
-                        @error('captcha_site_key') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input id="cap-site" wire:model="captcha_site_key" @invalid('captcha_site_key') class="form-control font-mono text-[13px]" autocomplete="off" spellcheck="false">
+                        <x-ui.error for="captcha_site_key" />
                     </div>
                     <div>
                         <label for="cap-secret" class="form-label">Secret key</label>
-                        <input id="cap-secret" wire:model="captcha_secret" type="password" class="form-control font-mono text-[13px]" autocomplete="new-password"
+                        <input id="cap-secret" wire:model="captcha_secret" @invalid('captcha_secret') type="password" class="form-control font-mono text-[13px]" autocomplete="new-password"
                                placeholder="{{ $hasSecret ? 'Saved (encrypted). Leave blank to keep it.' : '' }}">
-                        @error('captcha_secret') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <x-ui.error for="captcha_secret" />
                     </div>
                     @if ($captcha_mode === 'v3')
                         <div class="sm:w-1/2">
                             <label for="cap-score" class="form-label">Minimum score</label>
-                            <input id="cap-score" wire:model="captcha_min_score" type="number" step="0.1" min="0.1" max="0.9" class="form-control">
+                            <input id="cap-score" wire:model="captcha_min_score" @invalid('captcha_min_score') type="number" step="0.1" min="0.1" max="0.9" class="form-control">
                             <p class="mt-1.5 text-[12.5px] text-muted">0.1 lets almost everyone in, 0.9 is strict. 0.5 is Google's suggested start.</p>
-                            @error('captcha_min_score') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <x-ui.error for="captcha_min_score" />
                         </div>
                     @endif
                     <p class="text-[12.5px] text-muted">

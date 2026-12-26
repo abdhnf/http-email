@@ -4,6 +4,8 @@
     @include('layouts.head')
 </head>
 <body class="rz-has-mobile-dock min-h-screen" x-data="{ nav: false }" x-on:keydown.escape.window="nav = false">
+    <a href="#content" class="btn btn-primary fixed left-3 top-3 z-[1100] -translate-y-20 focus:translate-y-0">Skip to content</a>
+
     @php
         $user = auth()->user();
         // Short label for the rail, icon, then the pages: route, label, icon, permission.
@@ -74,7 +76,7 @@
 
             <div class="rz-rail mt-auto">
                 <div class="rz-rail-group" x-data="{ open: false }" :class="open && 'is-flyout-open'" x-on:click.outside="open = false" x-on:keydown.escape="open = false; document.activeElement.blur()">
-                    <button type="button" class="rz-rail-item" x-on:click="open = !open" :aria-expanded="open" aria-label="Account: {{ $user->name }}">
+                    <button type="button" class="rz-rail-item" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $user->initials() }}, account of {{ $user->name }}">
                         <span class="rz-avatar rz-avatar--sm" aria-hidden="true">{{ $user->initials() }}</span>
                     </button>
                     <div class="rz-rail-flyout rz-rail-flyout--up">
@@ -102,7 +104,7 @@
             <x-ui.theme-toggle class="ml-auto" />
         </div>
 
-        <main class="rz-main block pb-10 max-lg:pb-24">
+        <main id="content" tabindex="-1" class="rz-main block pb-10 max-lg:pb-24">
             @if ($current && $current['pages']->count() > 1)
                 <nav class="rz-subnav mb-5 w-fit" aria-label="{{ $current['label'] }}">
                     @foreach ($current['pages'] as $page)
@@ -153,6 +155,7 @@
         </aside>
     </div>
 
+    <x-ui.loading />
     <x-ui.toast />
     @livewireScripts
 </body>

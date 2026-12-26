@@ -40,7 +40,7 @@ class ContactSpreadsheetTest extends TestCase
 
         $reader = ContactFileReader::make($path, 'xlsx');
 
-        $this->assertSame(['Kontak', 'Panduan'], $reader->sheets());
+        $this->assertSame(['Contacts', 'Guide'], $reader->sheets());
         // The banner sits above the header, so the header is the first tabular row.
         $this->assertSame(1, $reader->headerIndex());
         $this->assertSame(['email *', 'name', 'company', 'phone'], $reader->headers());
@@ -60,7 +60,7 @@ class ContactSpreadsheetTest extends TestCase
         $reader = ContactFileReader::make($path, 'xlsx');
         $rowText = implode(' ', array_map('strval', array_merge(...iterator_to_array($reader->rows()))));
 
-        $this->assertStringNotContainsString('PANDUAN', $rowText);
+        $this->assertStringNotContainsString('GUIDE', $rowText);
     }
 
     public function test_csv_template_round_trips(): void

@@ -52,8 +52,8 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="r-name" class="form-label">Name</label>
-                        <input id="r-name" wire:model="name" class="form-control" placeholder="e.g. Support">
-                        @error('name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <input id="r-name" wire:model="name" @invalid('name') class="form-control" placeholder="e.g. Support">
+                        <x-ui.error for="name" />
                     </div>
                     <div>
                         <label for="r-desc" class="form-label">Description</label>

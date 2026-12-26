@@ -1,6 +1,6 @@
 <div class="flex min-h-[calc(100dvh-14rem)] flex-col md:-mb-24 md:min-h-[calc(100dvh-9.5rem)] lg:-mb-10 lg:min-h-[calc(100dvh-7rem)]">
     <x-ui.page-header title="New broadcast"
-        description="Empat langkah: audiens, konten, pengiriman, lalu review. Isi di-snapshot saat mulai, jadi mengubah template nanti tidak mengubah kampanye yang sedang jalan.">
+        description="Pick an audience, write the email, set the delivery, then review. The content is copied when the broadcast starts, so later template edits do not change it.">
         <x-slot:actions>
             <x-ui.button variant="ghost" :href="route('broadcasts')"><x-ui.icon name="chevron-left" class="size-4" /> Broadcasts</x-ui.button>
         </x-slot:actions>
@@ -8,7 +8,7 @@
 
     {{-- Stepper --}}
     <ol class="rz-stepper mb-4 max-sm:hidden">
-        @foreach ([1 => 'Audiens', 2 => 'Konten', 3 => 'Pengiriman', 4 => 'Review'] as $number => $label)
+        @foreach ([1 => 'Audience', 2 => 'Content', 3 => 'Delivery', 4 => 'Review'] as $number => $label)
             <li @class(['rz-step-item', 'is-active' => $step === $number, 'is-done' => $step > $number]) @if ($step === $number) aria-current="step" @endif>
                 <span class="rz-step-num">@if ($step > $number)<x-ui.icon name="check" class="size-3" />@else{{ $number }}@endif</span>
                 {{ $label }}
@@ -21,20 +21,20 @@
         <x-ui.card class="mb-4">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="eyebrow">Audiens</p>
+                    <p class="eyebrow">Audience</p>
                     <p class="mt-1 text-[30px] font-semibold leading-none tabular-nums">{{ number_format($audience) }}</p>
                     <p class="mt-1 truncate text-[13px] text-muted">
-                        kontak berlangganan · {{ $form['list_id'] && $lists->firstWhere('id', $form['list_id']) ? $lists->firstWhere('id', $form['list_id'])->name : 'semua list' }}
+                        subscribed contacts · {{ $form['list_id'] && $lists->firstWhere('id', $form['list_id']) ? $lists->firstWhere('id', $form['list_id'])->name : 'all lists' }}
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                     @if ($form['list_id'] && $lists->firstWhere('id', $form['list_id']))
                         <x-ui.badge tone="accent">{{ $lists->firstWhere('id', $form['list_id'])->name }}</x-ui.badge>
                     @else
-                        <x-ui.badge>Semua list</x-ui.badge>
+                        <x-ui.badge>All lists</x-ui.badge>
                     @endif
                     @if ($audience === 0)
-                        <x-ui.badge tone="warn" dot>Belum ada penerima</x-ui.badge>
+                        <x-ui.badge tone="warn" dot>No recipients yet</x-ui.badge>
                     @endif
                 </div>
             </div>
@@ -43,26 +43,26 @@
 
     @if ($step === 1)
         <x-ui.card>
-            <p class="text-[15px] font-semibold">1. Audiens</p>
-            <p class="mt-1 text-[13px] text-muted">Hanya kontak berstatus subscribed yang masuk. Kontak yang berhenti berlangganan di tengah jalan otomatis dilewati.</p>
+            <p class="text-[15px] font-semibold">1. Audience</p>
+            <p class="mt-1 text-[13px] text-muted">Only subscribed contacts are included. Anyone who unsubscribes while it is running is skipped.</p>
 
             <div class="mt-4 space-y-4">
                 <div>
-                    <label for="wz-name" class="form-label">Nama broadcast</label>
-                    <input id="wz-name" wire:model="form.name" class="form-control" placeholder="Newsletter November" required>
-                    @error('form.name') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <label for="wz-name" class="form-label">Broadcast name</label>
+                    <input id="wz-name" wire:model="form.name" @invalid('form.name') class="form-control" placeholder="Newsletter November" required>
+                    <x-ui.error for="form.name" />
                 </div>
                 <div>
-                    <label for="wz-list" class="form-label">List / grup</label>
-                    <select id="wz-list" wire:model.live="form.list_id" class="form-select">
-                        <option value="">Semua kontak berlangganan</option>
+                    <label for="wz-list" class="form-label">List</label>
+                    <select id="wz-list" wire:model.live="form.list_id" @invalid('form.list_id') class="form-select">
+                        <option value="">All subscribed contacts</option>
                         @foreach ($lists as $l)
                             <option value="{{ $l->id }}">{{ $l->name }} ({{ $l->contacts_count }})</option>
                         @endforeach
                     </select>
-                    @error('form.list_id') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                    <x-ui.error for="form.list_id" />
                     <p class="mt-2 text-[12.5px] text-muted">
-                        Audiens saat ini: <span class="font-medium text-ink">{{ number_format($audience) }}</span> penerima.
+                        Current audience: <span class="font-medium text-ink">{{ number_format($audience) }}</span> {{ Str::plural('recipient', $audience) }}.
                     </p>
                 </div>
             </div>
@@ -72,53 +72,53 @@
     @if ($step === 2)
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <x-ui.card class="flex flex-col">
-                <p class="text-[15px] font-semibold">2. Konten</p>
-                <p class="mt-1 text-[13px] text-muted">Pilih template untuk mengisi semuanya sekaligus, atau tulis langsung di sini.</p>
+                <p class="text-[15px] font-semibold">2. Content</p>
+                <p class="mt-1 text-[13px] text-muted">Pick a template to fill in everything at once, or write it here.</p>
 
                 <div class="mt-4 space-y-4">
                     <div>
-                        <label for="wz-tpl" class="form-label">Template <span class="font-normal text-muted">(opsional)</span></label>
-                        <select id="wz-tpl" wire:model.live="form.template_id" class="form-select">
-                            <option value="">Tanpa template (tulis langsung)</option>
+                        <label for="wz-tpl" class="form-label">Template <span class="font-normal text-muted">(optional)</span></label>
+                        <select id="wz-tpl" wire:model.live="form.template_id" @invalid('form.template_id') class="form-select">
+                            <option value="">No template (write it here)</option>
                             @foreach ($templates as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
                         </select>
-                        @error('form.template_id') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <x-ui.error for="form.template_id" />
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="wz-from" class="form-label">Pengirim (From)</label>
-                            <input id="wz-from" wire:model="form.from" class="form-control" placeholder="Acme &#60;hello@acme.com&#62;" autocomplete="off" required>
-                            @error('form.from') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <label for="wz-from" class="form-label">From</label>
+                            <input id="wz-from" wire:model="form.from" @invalid('form.from') class="form-control" placeholder="Acme &#60;hello@acme.com&#62;" autocomplete="off" required>
+                            <x-ui.error for="form.from" />
                             @unless ($hasDefaultFrom)
-                                <p class="mt-1.5 text-[12px] text-muted">Set sekali di Settings → Sending.</p>
+                                <p class="mt-1.5 text-[12px] text-muted">Set a default in Settings, under Sending.</p>
                             @endunless
                         </div>
                         <div>
-                            <label for="wz-reply" class="form-label">Reply-To <span class="font-normal text-muted">(opsional)</span></label>
-                            <input id="wz-reply" wire:model="form.reply_to" class="form-control" placeholder="support@acme.com" autocomplete="off">
-                            @error('form.reply_to') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <label for="wz-reply" class="form-label">Reply-To <span class="font-normal text-muted">(optional)</span></label>
+                            <input id="wz-reply" wire:model="form.reply_to" @invalid('form.reply_to') class="form-control" placeholder="support@acme.com" autocomplete="off">
+                            <x-ui.error for="form.reply_to" />
                         </div>
                     </div>
 
                     <div>
-                        <label for="wz-subject" class="form-label">Subjek</label>
-                        <input id="wz-subject" wire:model.live.debounce.500ms="form.subject" class="form-control" placeholder="Halo &#123;&#123; name &#125;&#125;, ada kabar baru" required>
-                        @error('form.subject') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <label for="wz-subject" class="form-label">Subject</label>
+                        <input id="wz-subject" wire:model.live.debounce.500ms="form.subject" @invalid('form.subject') class="form-control" placeholder="Hi &#123;&#123; name &#125;&#125;, here is our news" required>
+                        <x-ui.error for="form.subject" />
                     </div>
 
                     <div>
                         <div class="flex flex-wrap items-center gap-1">
-                            <label for="wz-html" class="form-label mb-0 mr-1">Body HTML</label>
-                            <div class="mb-1.5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="Format teks HTML">
+                            <label for="wz-html" class="form-label mb-0 mr-1">HTML body</label>
+                            <div class="mb-1.5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="HTML formatting">
                                 @foreach ([
-                                    ['<strong>', '</strong>', 'B', 'Tebal'],
-                                    ['<em>', '</em>', 'I', 'Miring'],
-                                    ['<u>', '</u>', 'U', 'Garis bawah'],
-                                    ['<a href="">', '</a>', 'Link', 'Tautan'],
-                                    ['<h2>', '</h2>', 'H2', 'Judul bagian'],
-                                    ["<ul>\\n  <li>", "</li>\\n</ul>", 'Daftar', 'Daftar berbutir'],
-                                    ['<blockquote>', '</blockquote>', 'Kutip', 'Kutipan'],
+                                    ['<strong>', '</strong>', 'B', 'Bold'],
+                                    ['<em>', '</em>', 'I', 'Italic'],
+                                    ['<u>', '</u>', 'U', 'Underline'],
+                                    ['<a href="">', '</a>', 'Link', 'Link'],
+                                    ['<h2>', '</h2>', 'H2', 'Section heading'],
+                                    ["<ul>\\n  <li>", "</li>\\n</ul>", 'List', 'Bulleted list'],
+                                    ['<blockquote>', '</blockquote>', 'Quote', 'Block quote'],
                                 ] as [$open, $close, $label, $hint])
                                     <button type="button" title="{{ $hint }}"
                                             x-on:click="window.mailrouteWrapSelection($refs.body, @js($open), @js($close))"
@@ -128,21 +128,21 @@
                                 @endforeach
                             </div>
                         </div>
-                        <textarea id="wz-html" x-ref="body" wire:model.live.debounce.500ms="form.html" rows="14" spellcheck="false" class="form-control font-mono text-[12.5px] leading-relaxed"></textarea>
-                        @error('form.html') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <textarea id="wz-html" x-ref="body" wire:model.live.debounce.500ms="form.html" @invalid('form.html') rows="14" spellcheck="false" class="form-control font-mono text-[12.5px] leading-relaxed"></textarea>
+                        <x-ui.error for="form.html" />
                     </div>
 
                     <div>
-                        <label for="wz-text" class="form-label">Versi teks <span class="font-normal text-muted">(opsional)</span></label>
-                        <textarea id="wz-text" wire:model="form.text" rows="4" class="form-control text-[13px] leading-relaxed"></textarea>
-                        @error('form.text') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <label for="wz-text" class="form-label">Text version <span class="font-normal text-muted">(optional)</span></label>
+                        <textarea id="wz-text" wire:model="form.text" @invalid('form.text') rows="4" class="form-control text-[13px] leading-relaxed"></textarea>
+                        <x-ui.error for="form.text" />
                     </div>
 
                     <div class="rounded-xl border border-line bg-surface-2/50 p-3">
                         <div class="flex flex-wrap items-center gap-2">
-                            <p class="text-[12.5px] font-medium">Sisipkan variabel ke</p>
+                            <p class="text-[12.5px] font-medium">Insert a variable into</p>
                             <div class="inline-flex rounded-control border border-line bg-surface p-0.5 text-[11.5px]">
-                                @foreach (['subject' => 'Subjek', 'html' => 'HTML', 'text' => 'Teks'] as $value => $label)
+                                @foreach (['subject' => 'Subject', 'html' => 'HTML', 'text' => 'Text'] as $value => $label)
                                     <button type="button" wire:click="setTarget('{{ $value }}')" @class([
                                         'rounded-md px-2 py-0.5',
                                         'bg-accent text-accent-fg' => $target === $value,
@@ -154,10 +154,10 @@
 
                         <div class="mt-2 flex flex-wrap gap-1.5">
                             @foreach ([
-                                'name' => 'Nama penerima',
-                                'email' => 'Alamat email',
-                                'broadcast_name' => 'Nama kampanye',
-                                'unsubscribe_url' => 'Tautan berhenti langganan',
+                                'name' => 'Recipient name',
+                                'email' => 'Email address',
+                                'broadcast_name' => 'Broadcast name',
+                                'unsubscribe_url' => 'Unsubscribe link',
                             ] as $key => $hint)
                                 <button type="button" wire:click="insert('{{ $key }}')" title="{{ $hint }}"
                                         class="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[11.5px] text-muted transition-colors hover:border-accent hover:text-accent">{{ $key }}</button>
@@ -170,10 +170,10 @@
 
                         @if ($customKeys === [])
                             <p class="mt-2 text-[11.5px] text-muted">
-                                Belum ada kolom kustom. Tambahkan di halaman Contacts (dialog kontak, bagian Kolom kustom) atau lewat impor.
+                                No custom fields yet. Add them to a contact under Custom fields, or import them.
                             </p>
                         @endif
-                        <p class="mt-2 text-[11.5px] text-muted">Nilai diambil dari data tiap kontak saat dikirim.</p>
+                        <p class="mt-2 text-[11.5px] text-muted">Values come from each contact when the email is sent.</p>
                     </div>
                 </div>
             </x-ui.card>
@@ -182,24 +182,24 @@
                 <div class="flex items-start justify-between gap-3 border-b border-line px-5 py-3">
                     <div>
                         <p class="text-[14px] font-semibold">Preview</p>
-                        <p class="text-[12px] text-muted">Data contoh: Raka Pratama, Lumen Nusantara.</p>
+                        <p class="text-[12px] text-muted">Sample data: Raka Pratama, Lumen Nusantara.</p>
                     </div>
                     @if ($preview)
                         <x-ui.button variant="secondary" size="sm" wire:click="openPreview" class="shrink-0">
-                            <x-ui.icon name="expand" class="size-3.5" /> Perbesar
+                            <x-ui.icon name="expand" class="size-3.5" /> Enlarge
                         </x-ui.button>
                     @endif
                 </div>
                 @if ($preview)
                     <div class="px-4 pt-3">
-                        <p class="text-[12px] text-muted">Subjek</p>
+                        <p class="text-[12px] text-muted">Subject</p>
                         <p class="truncate text-[13.5px] font-medium" title="{{ $preview->subject }}">{{ $preview->subject }}</p>
                     </div>
                     <div class="mt-2 flex min-h-0 flex-1 flex-col">
                         <x-email-body :html="$preview->html" :text="$preview->text" height="h-[380px]" fill class="lg:min-h-0 lg:flex-1" />
                     </div>
                 @else
-                    <x-ui.empty title="Belum ada isi" description="Preview muncul setelah subjek atau body diisi." />
+                    <x-ui.empty title="Nothing to preview" description="Write a subject or a body to see it here." />
                 @endif
             </x-ui.card>
         </div>
@@ -207,42 +207,42 @@
 
     @if ($step === 3)
         <x-ui.card>
-            <p class="text-[15px] font-semibold">3. Pengiriman</p>
-            <p class="mt-1 text-[13px] text-muted">Bawaan: kirim sekarang, selewat kuota provider. Batasi per menit kalau mau menaikkan volume secara perlahan.</p>
+            <p class="text-[15px] font-semibold">3. Delivery</p>
+            <p class="mt-1 text-[13px] text-muted">By default the broadcast starts now and goes as fast as your provider quotas allow. Set a limit per minute to build up volume slowly.</p>
 
             <div class="mt-4 space-y-4">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="wz-route" class="form-label">Rute <span class="font-normal text-muted">(opsional)</span></label>
-                        <select id="wz-route" wire:model="form.route" class="form-select">
-                            <option value="">Ikuti aturan routing</option>
+                        <label for="wz-route" class="form-label">Route <span class="font-normal text-muted">(optional)</span></label>
+                        <select id="wz-route" wire:model="form.route" @invalid('form.route') class="form-select">
+                            <option value="">Follow the routing rules</option>
                             @foreach ($routes as $r)<option value="{{ $r->name }}">{{ $r->name }}</option>@endforeach
                         </select>
-                        @error('form.route') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <x-ui.error for="form.route" />
                     </div>
                     <div>
-                        <label for="wz-rate" class="form-label">Maksimal per menit <span class="font-normal text-muted">(opsional)</span></label>
-                        <input id="wz-rate" wire:model="form.per_minute" class="form-control" inputmode="numeric" placeholder="mis. 60">
-                        @error('form.per_minute') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                        <label for="wz-rate" class="form-label">Limit per minute <span class="font-normal text-muted">(optional)</span></label>
+                        <input id="wz-rate" wire:model="form.per_minute" @invalid('form.per_minute') class="form-control" inputmode="numeric" placeholder="e.g. 60">
+                        <x-ui.error for="form.per_minute" />
                     </div>
                 </div>
 
                 <div class="border-t border-line pt-4">
-                    <span class="form-label">Waktu kirim</span>
+                    <span class="form-label">When to send</span>
                     <div class="mt-1 flex flex-col gap-2 text-[13px] sm:flex-row sm:gap-6">
                         <label class="flex cursor-pointer items-center gap-2">
-                            <input type="radio" wire:model.live="form.schedule_mode" value="now" class="form-check-input"> Kirim sekarang
+                            <input type="radio" wire:model.live="form.schedule_mode" value="now" class="form-check-input"> Send now
                         </label>
                         <label class="flex cursor-pointer items-center gap-2">
-                            <input type="radio" wire:model.live="form.schedule_mode" value="later" class="form-check-input"> Jadwalkan
+                            <input type="radio" wire:model.live="form.schedule_mode" value="later" class="form-check-input"> Schedule
                         </label>
                     </div>
 
                     @if ($form['schedule_mode'] === 'later')
                         <div class="mt-3 sm:w-64">
-                            <label for="wz-when" class="sr-only">Tanggal dan jam</label>
-                            <input id="wz-when" type="datetime-local" wire:model="form.scheduled_at" class="form-control">
-                            @error('form.scheduled_at') <p class="mt-1.5 text-[13px] text-bad">{{ $message }}</p> @enderror
+                            <label for="wz-when" class="sr-only">Date and time</label>
+                            <input id="wz-when" type="datetime-local" wire:model="form.scheduled_at" @invalid('form.scheduled_at') class="form-control">
+                            <x-ui.error for="form.scheduled_at" />
                         </div>
                     @endif
                 </div>
@@ -259,13 +259,13 @@
                         <span class="grid size-6 place-items-center rounded-full bg-accent-soft text-[11.5px] font-bold text-accent">4</span>
                         <p class="text-[15px] font-semibold">Review</p>
                     </div>
-                    <p class="mt-1 text-[13px] text-muted">Periksa sekali lagi sebelum pengiriman dimulai.</p>
+                    <p class="mt-1 text-[13px] text-muted">Check everything once more before it goes out.</p>
                 </div>
                 <div class="self-start">
                     @if ($reviewSchedule['scheduled'])
-                        <x-ui.badge tone="accent" title="{{ $reviewSchedule['hint'] }}"><x-ui.icon name="clock" class="size-3.5" /> Dijadwalkan · {{ $reviewSchedule['label'] }}</x-ui.badge>
+                        <x-ui.badge tone="accent" title="{{ $reviewSchedule['hint'] }}"><x-ui.icon name="clock" class="size-3.5" /> Scheduled · {{ $reviewSchedule['label'] }}</x-ui.badge>
                     @else
-                        <x-ui.badge tone="ok" title="{{ $reviewSchedule['hint'] }}" dot>Kirim sekarang</x-ui.badge>
+                        <x-ui.badge tone="ok" title="{{ $reviewSchedule['hint'] }}" dot>Send now</x-ui.badge>
                     @endif
                 </div>
             </div>
@@ -274,14 +274,14 @@
             <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div class="flex flex-col justify-between rounded-xl border border-line bg-surface-2/60 p-4 sm:p-5 md:col-span-2">
                     <div class="min-w-0">
-                        <p class="eyebrow">Nama broadcast</p>
-                        <p class="mt-1 break-words text-[16px] font-semibold sm:text-[17px]">{{ $form['name'] !== '' ? $form['name'] : '—' }}</p>
+                        <p class="eyebrow">Broadcast name</p>
+                        <p class="mt-1 break-words text-[16px] font-semibold sm:text-[17px]">{{ $form['name'] !== '' ? $form['name'] : 'Not set' }}</p>
                     </div>
                     <div class="mt-3 flex min-w-0 flex-wrap items-center gap-2">
                         <div class="flex min-w-[12rem] flex-1 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 py-1.5 text-[12px] text-muted">
                             <x-ui.icon name="mail" class="size-3.5 shrink-0 text-muted" />
-                            <span class="shrink-0">Subjek:</span>
-                            <span class="truncate font-medium text-ink" title="{{ $form['subject'] }}">{{ $form['subject'] !== '' ? $form['subject'] : '—' }}</span>
+                            <span class="shrink-0">Subject:</span>
+                            <span class="truncate font-medium text-ink" title="{{ $form['subject'] }}">{{ $form['subject'] !== '' ? $form['subject'] : 'Not set' }}</span>
                         </div>
                         @if ($preview)
                             <x-ui.button variant="secondary" size="sm" wire:click="openPreview" class="shrink-0">
@@ -294,12 +294,12 @@
 
                 <div class="flex flex-col justify-between rounded-xl bg-accent p-4 text-accent-fg sm:p-5">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-[11px] font-semibold uppercase tracking-wide text-accent-fg">Penerima</p>
+                        <p class="text-[11px] font-semibold uppercase tracking-wide text-accent-fg">Recipients</p>
                         <x-ui.icon name="users" class="size-4 text-accent-fg" />
                     </div>
                     <div class="mt-2">
-                        <p class="text-[24px] font-bold leading-none tabular-nums">{{ number_format($audience) }}<span class="ml-1 text-[13px] font-medium">kontak</span></p>
-                        <p class="mt-1.5 text-[12px] text-accent-fg">Semua berstatus berlangganan</p>
+                        <p class="text-[24px] font-bold leading-none tabular-nums">{{ number_format($audience) }}<span class="ml-1 text-[13px] font-medium">{{ Str::plural('contact', $audience) }}</span></p>
+                        <p class="mt-1.5 text-[12px] text-accent-fg">All subscribed</p>
                     </div>
                 </div>
             </div>
@@ -308,54 +308,54 @@
             <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div class="rounded-xl border border-line p-4">
                     <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        <x-ui.icon name="contact-card" class="size-3.5" /> Identitas pengirim
+                        <x-ui.icon name="contact-card" class="size-3.5" /> Sender
                     </p>
                     <dl class="mt-3 space-y-2.5 text-[13px]">
                         <div>
-                            <dt class="text-[12px] text-muted">Pengirim</dt>
-                            <dd class="font-medium break-all">{{ $form['from'] !== '' ? $form['from'] : '—' }}</dd>
+                            <dt class="text-[12px] text-muted">From</dt>
+                            <dd class="font-medium break-all">{{ $form['from'] !== '' ? $form['from'] : 'Not set' }}</dd>
                         </div>
                         <div class="border-t border-line pt-2">
                             <dt class="text-[12px] text-muted">Reply-To</dt>
-                            <dd class="font-medium break-all {{ $form['reply_to'] !== '' ? '' : 'text-muted' }}">{{ $form['reply_to'] !== '' ? $form['reply_to'] : '—' }}</dd>
+                            <dd class="font-medium break-all {{ $form['reply_to'] !== '' ? '' : 'text-muted' }}">{{ $form['reply_to'] !== '' ? $form['reply_to'] : 'Not set' }}</dd>
                         </div>
                     </dl>
                 </div>
 
                 <div class="rounded-xl border border-line p-4">
                     <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        <x-ui.icon name="template" class="size-3.5" /> Konten &amp; target
+                        <x-ui.icon name="template" class="size-3.5" /> Content and audience
                     </p>
                     <dl class="mt-3 space-y-2.5 text-[13px]">
                         <div>
                             <dt class="text-[12px] text-muted">Template</dt>
-                            <dd class="font-medium">{{ $form['template_id'] ? optional($templates->firstWhere('id', $form['template_id']))->name : 'Tanpa template' }}</dd>
+                            <dd class="font-medium">{{ $form['template_id'] ? optional($templates->firstWhere('id', $form['template_id']))->name : 'No template' }}</dd>
                         </div>
                         <div class="border-t border-line pt-2">
-                            <dt class="text-[12px] text-muted">Audiens</dt>
-                            <dd class="font-medium">{{ $form['list_id'] ? optional($lists->firstWhere('id', $form['list_id']))->name : 'Semua kontak berlangganan' }}</dd>
+                            <dt class="text-[12px] text-muted">Audience</dt>
+                            <dd class="font-medium">{{ $form['list_id'] ? optional($lists->firstWhere('id', $form['list_id']))->name : 'All subscribed contacts' }}</dd>
                         </div>
                     </dl>
                 </div>
 
                 <div class="rounded-xl border border-line p-4">
                     <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        <x-ui.icon name="route" class="size-3.5" /> Teknis pengiriman
+                        <x-ui.icon name="route" class="size-3.5" /> Delivery
                     </p>
                     <dl class="mt-3 space-y-2.5 text-[13px]">
                         <div>
-                            <dt class="text-[12px] text-muted">Rute</dt>
+                            <dt class="text-[12px] text-muted">Route</dt>
                             <dd class="mt-0.5">
                                 @if ($form['route'] !== '')
                                     <span class="inline-flex items-center rounded-md bg-surface-2 px-2 py-0.5 text-[12px] font-semibold">{{ $form['route'] }}</span>
                                 @else
-                                    <span class="text-muted">Ikuti aturan routing</span>
+                                    <span class="text-muted">Follow the routing rules</span>
                                 @endif
                             </dd>
                         </div>
                         <div class="border-t border-line pt-2">
-                            <dt class="text-[12px] text-muted">Per menit</dt>
-                            <dd class="font-medium">{{ $form['per_minute'] !== '' ? $form['per_minute'].' email' : 'Secepat provider' }}</dd>
+                            <dt class="text-[12px] text-muted">Limit per minute</dt>
+                            <dd class="font-medium">{{ $form['per_minute'] !== '' ? $form['per_minute'].' emails' : 'As fast as the providers allow' }}</dd>
                         </div>
                     </dl>
                 </div>
@@ -364,7 +364,7 @@
             {{-- Note --}}
             <div class="flex items-start gap-2.5 rounded-xl border border-warn/25 bg-warn-soft p-3.5 text-[12.5px] leading-relaxed text-warn">
                 <x-ui.icon name="alert" class="mt-px size-4 shrink-0" />
-                <p>Setelah dimulai, penerima dikunci. Tautan berhenti berlangganan ditambahkan otomatis kalau belum ada di body.</p>
+                <p>The recipient list is fixed once the broadcast starts. We add an unsubscribe link if the body does not have one.</p>
             </div>
         </x-ui.card>
     @endif
@@ -373,29 +373,29 @@
     <div class="sticky bottom-0 z-20 mt-auto -mx-4 border-t border-line bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,23,42,0.35)] backdrop-blur max-md:bottom-[calc(4.6rem+env(safe-area-inset-bottom))] max-md:pb-3">
         <div class="flex flex-wrap items-center gap-2">
             @if ($step > 1)
-                <x-ui.button variant="secondary" wire:click="back"><x-ui.icon name="chevron-left" class="size-4" /> Kembali</x-ui.button>
+                <x-ui.button variant="secondary" wire:click="back"><x-ui.icon name="chevron-left" class="size-4" /> Back</x-ui.button>
             @endif
             @if ($step < 4)
-                <x-ui.button wire:click="next" wire:loading.attr="disabled" wire:target="next" class="flex-1 sm:flex-none">Lanjut</x-ui.button>
+                <x-ui.button wire:click="next" wire:loading.attr="disabled" wire:target="next" class="flex-1 sm:flex-none">Continue</x-ui.button>
             @else
                 <x-ui.button wire:click="start" wire:loading.attr="disabled" wire:target="start" class="flex-1 sm:flex-none">
-                    <x-ui.icon name="send" class="size-4" /> Mulai broadcast
+                    <x-ui.icon name="send" class="size-4" /> Start broadcast
                 </x-ui.button>
             @endif
-            <p class="text-[12.5px] text-muted sm:ml-auto">Langkah {{ $step }} dari 4</p>
+            <p class="text-[12.5px] text-muted sm:ml-auto">Step {{ $step }} of 4</p>
         </div>
     </div>
 
     @if ($showPreview)
         <x-ui.modal title="Preview email" close="$set('showPreview', false)" wide>
             @if ($preview)
-                <p class="text-[12px] text-muted">Subjek</p>
+                <p class="text-[12px] text-muted">Subject</p>
                 <p class="text-[14px] font-medium">{{ $preview->subject }}</p>
                 <div class="mt-3 overflow-hidden rounded-xl border border-line">
                     <x-email-body :html="$preview->html" :text="$preview->text" height="h-[55vh]" />
                 </div>
             @else
-                <p class="text-[13px] text-muted">Belum ada isi untuk dipreview.</p>
+                <p class="text-[13px] text-muted">There is nothing to preview yet.</p>
             @endif
         </x-ui.modal>
     @endif

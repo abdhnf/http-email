@@ -8,7 +8,7 @@ use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 final class XlsxContactReader extends ContactFileReader
 {
     /** Sheets that only hold documentation shipped with a template. */
-    private const HELP_SHEETS = ['petunjuk', 'panduan', 'panduan variabel', 'instruksi'];
+    public const HELP_SHEETS = ['guide', 'petunjuk', 'panduan', 'panduan variabel', 'instruksi'];
 
     private ?string $sheetName = null;
 

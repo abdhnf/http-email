@@ -5,6 +5,8 @@
 </head>
 <body class="min-h-screen">
     {{ $slot }}
+    <x-ui.loading />
+    <x-ui.toast />
     @livewireScripts
 </body>
 </html>

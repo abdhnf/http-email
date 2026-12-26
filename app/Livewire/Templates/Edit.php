@@ -6,10 +6,8 @@ use App\Broadcasts\ContactFields;
 use App\Broadcasts\TemplateRenderer;
 use App\Models\Template;
 use Illuminate\Validation\Rule;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Edit template')]
 class Edit extends Component
 {
     public ?Template $template = null;
@@ -87,8 +85,8 @@ class Edit extends Component
             'html' => ['nullable', 'string', 'required_without:text'],
             'text' => ['nullable', 'string', 'required_without:html'],
         ], [
-            'html.required_without' => 'Isi body HTML atau versi teks, minimal salah satu.',
-            'text.required_without' => 'Isi body HTML atau versi teks, minimal salah satu.',
+            'html.required_without' => 'Write an HTML body, a text version, or both.',
+            'text.required_without' => 'Write an HTML body, a text version, or both.',
         ], ['name' => 'name', 'subject' => 'subject']);
 
         $template = $this->template ?? new Template;
@@ -117,11 +115,11 @@ class Edit extends Component
         $variables = TemplateRenderer::sampleVariables();
         foreach ($used as $key) {
             $inner = str_starts_with($key, 'custom.') ? substr($key, 7) : $key;
-            $variables[$inner] ??= 'contoh '.$inner;
+            $variables[$inner] ??= 'sample '.$inner;
         }
 
         $preview = $renderer->render(
-            $this->subject !== '' ? $this->subject : '(belum ada subjek)',
+            $this->subject !== '' ? $this->subject : '(no subject yet)',
             trim($this->html) !== '' ? $this->html : null,
             trim($this->text) !== '' ? $this->text : null,
             $variables
@@ -143,7 +141,7 @@ class Edit extends Component
             'used' => $used,
             'unknown' => $unknown,
             'hasUnsubscribe' => in_array('unsubscribe_url', $used, true),
-        ]);
+        ])->title($this->template ? 'Edit template' : 'New template');
     }
 
     /** @return list<string> */

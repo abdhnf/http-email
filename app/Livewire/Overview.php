@@ -16,8 +16,11 @@ class Overview extends Component
 {
     public const RANGES = [1 => 'Today', 7 => '7 days', 14 => '14 days', 30 => '30 days'];
 
-    /** One colour per provider in the volume chart (by provider id, so colours stay put). */
-    public const PALETTE = ['#3b82f6', '#8b5cf6', '#14b8a6', '#ec4899', '#84cc16', '#06b6d4', '#6366f1', '#94a3b8'];
+    /** Providers with a colour of their own in the volume chart (--chart-1 to --chart-7 in app.css). */
+    private const CHART_COLORS = 7;
+
+    /** The axis stops following the quota once it is this many times the busiest bar, or the bars would vanish. */
+    private const MAX_HEADROOM = 5;
 
     #[Url(except: 7)]
     public int $range = 7;
@@ -49,7 +52,9 @@ class Overview extends Component
             ->groupBy(fn ($r) => (string) $r->day);
 
         $providers = Provider::orderBy('priority')->orderBy('id')->get();
-        $colors = $providers->sortBy('id')->values()->mapWithKeys(fn ($p, $i) => [$p->id => self::PALETTE[$i % count(self::PALETTE)]])->all();
+        // By provider id, so a colour stays with its provider. Past the last colour they share a neutral one.
+        $colors = $providers->sortBy('id')->values()
+            ->mapWithKeys(fn ($p, $i) => [$p->id => 'var(--chart-'.($i < self::CHART_COLORS ? $i + 1 : 'other').')'])->all();
 
         // Delivered emails per bucket and provider, so each bar can show who sent what.
         $byProviderPerBucket = $inRange()->where('status', 'sent')->whereNotNull('provider_id')
@@ -109,8 +114,10 @@ class Overview extends Component
 
         $maxDay = max(1, $days->max(fn ($d) => $d['sent'] + $d['failed']));
 
-        // The axis always reaches the quota, so the limit stays visible however small the volume is.
-        $scaleMax = max($maxDay, $capacity);
+        // The axis reaches the quota while the bars stay readable. A quota far above the volume is stated in words instead.
+        $busiest = $days->max(fn ($d) => $d['sent'] + $d['failed']);
+        $quotaOnAxis = $capacity > 0 && ($busiest === 0 || $capacity <= $busiest * self::MAX_HEADROOM);
+        $scaleMax = $quotaOnAxis ? max($maxDay, $capacity) : $maxDay;
 
         // Live quota per active provider with a limit: used / limit for each window right now.
         $quota = app(QuotaManager::class);
@@ -138,6 +145,7 @@ class Overview extends Component
             'maxDay' => $maxDay,
             'axis' => $this->axis($scaleMax),
             'capacity' => $capacity,
+            'quotaOnAxis' => $quotaOnAxis,
             'unlimited' => $unlimited,
             'colors' => $colors,
             'names' => $providers->pluck('name', 'id')->all(),

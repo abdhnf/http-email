@@ -3,6 +3,7 @@
 namespace App\Livewire\Contacts;
 
 use App\Contacts\ContactFileReader;
+use App\Contacts\XlsxContactReader;
 use App\Jobs\ImportContactsJob;
 use App\Models\ContactImport;
 use App\Models\ContactList;
@@ -64,7 +65,7 @@ class Import extends Component
 
         if (! in_array($extension, ['xlsx', 'csv'], true)) {
             throw ValidationException::withMessages([
-                'file' => 'Gunakan file .xlsx atau .csv. File .xls lama harus disimpan ulang sebagai .xlsx.',
+                'file' => 'Use an .xlsx or .csv file. Save old .xls files as .xlsx first.',
             ]);
         }
 
@@ -184,7 +185,7 @@ class Import extends Component
             $this->mapping = $this->autoMap($this->headers);
         } catch (Throwable $e) {
             report($e);
-            $this->addError('file', 'File tidak bisa dibaca sebagai spreadsheet: '.$e->getMessage());
+            $this->addError('file', 'The file could not be read as a spreadsheet: '.$e->getMessage());
 
             return false;
         }
@@ -195,11 +196,9 @@ class Import extends Component
     /** @param  list<string>  $sheets  @return list<string> */
     private function sheetChoices(array $sheets): array
     {
-        $help = ['petunjuk', 'panduan', 'panduan variabel', 'instruksi'];
-
         return array_values(array_filter(
             $sheets,
-            fn (string $name) => ! in_array(strtolower(trim($name)), $help, true)
+            fn (string $name) => ! in_array(strtolower(trim($name)), XlsxContactReader::HELP_SHEETS, true)
         ));
     }
 
@@ -281,7 +280,7 @@ class Import extends Component
 
         if ($this->listChoice === 'existing') {
             if (! $this->listId) {
-                throw ValidationException::withMessages(['listId' => 'Pilih list atau buat list baru.']);
+                throw ValidationException::withMessages(['listId' => 'Choose a list or create a new one.']);
             }
 
             return ContactList::findOrFail($this->listId)->id;
@@ -298,7 +297,7 @@ class Import extends Component
         if ($extension === 'csv') {
             $head = (string) file_get_contents($path, false, null, 0, 8192);
             if (str_contains($head, "\0")) {
-                throw ValidationException::withMessages(['file' => 'File CSV ini berisi data biner, bukan teks.']);
+                throw ValidationException::withMessages(['file' => 'This CSV file contains binary data, not text.']);
             }
 
             return;
@@ -308,7 +307,7 @@ class Import extends Component
         $opened = $zip->open($path) === true;
 
         if (! $opened) {
-            throw ValidationException::withMessages(['file' => 'File .xlsx tidak valid (bukan arsip spreadsheet).']);
+            throw ValidationException::withMessages(['file' => 'This is not a valid .xlsx file.']);
         }
 
         $hasWorkbook = $zip->locateName('[Content_Types].xml') !== false
@@ -316,7 +315,7 @@ class Import extends Component
         $zip->close();
 
         if (! $hasWorkbook) {
-            throw ValidationException::withMessages(['file' => 'File .xlsx tidak berisi workbook Excel.']);
+            throw ValidationException::withMessages(['file' => 'This .xlsx file has no Excel workbook in it.']);
         }
     }
 

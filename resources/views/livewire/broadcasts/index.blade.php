@@ -1,6 +1,6 @@
 <div>
     <x-ui.page-header title="Broadcasts"
-        description="Setiap penerima jadi satu email sendiri, dengan nama dan kolom kustomnya tersendiri. Routing, kuota dan failover tetap sama seperti email biasa.">
+        description="Each recipient gets their own email with their own name and custom fields. Routing, quotas and failover work the same as for any other email.">
         <x-slot:actions>
             @can('manage_broadcasts')
                 <x-ui.button :href="route('broadcasts.create')"><x-ui.icon name="plus" class="size-4" /> New broadcast</x-ui.button>
@@ -29,12 +29,13 @@
     </div>
 
     @if ($broadcasts->isEmpty())
+        @php $filtered = $total > 0 && ($search || $status); @endphp
         <x-ui.card>
-            <x-ui.empty title="No broadcasts yet"
-                :description="$search || $status ? 'Nothing matches these filters.' : 'Pick a list, choose a template, and send. Progress stays visible while it runs.'">
-                @can('manage_broadcasts')
+            <x-ui.empty :title="$filtered ? 'No broadcasts match' : 'No broadcasts yet'"
+                :description="$filtered ? 'Change the search or the filter to see more.' : 'Pick a list, choose a template, and send. Progress stays visible while it runs.'">
+                @if (! $filtered && auth()->user()->can('manage_broadcasts'))
                     <x-ui.button :href="route('broadcasts.create')"><x-ui.icon name="plus" class="size-4" /> Create a broadcast</x-ui.button>
-                @endcan
+                @endif
             </x-ui.empty>
         </x-ui.card>
     @else
@@ -49,7 +50,7 @@
                         </div>
                         <p class="mt-0.5 truncate text-[13px] text-muted">{{ $b->subject }}</p>
                         <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted">
-                            @if ($b->list)<span class="rounded bg-surface-2 px-1.5">{{ $b->list->name }}</span>@else<span>Semua kontak berlangganan</span>@endif
+                            @if ($b->list)<span class="rounded bg-surface-2 px-1.5">{{ $b->list->name }}</span>@else<span>All subscribed contacts</span>@endif
                             @if ($b->scheduled_at)<span>dijadwalkan {{ $b->scheduled_at->format('d M Y H:i') }}</span>@endif
                             <span>{{ $b->from }}</span>
                         </p>
@@ -57,8 +58,8 @@
 
                     <div class="w-full lg:w-72 lg:shrink-0">
                         <div class="flex items-baseline justify-between text-[12.5px] text-muted">
-                            <span>{{ number_format($b->sent) }} terkirim</span>
-                            <span class="tabular-nums">{{ number_format($b->total) }} penerima</span>
+                            <span>{{ number_format($b->sent) }} sent</span>
+                            <span class="tabular-nums">{{ number_format($b->total) }} {{ Str::plural('recipient', $b->total) }}</span>
                         </div>
                         <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2">
                             <div @class([
@@ -70,7 +71,7 @@
                             ]) style="width: {{ max(1, $b->progressPercent()) }}%"></div>
                         </div>
                         @if ($b->failed > 0)
-                            <p class="mt-1 text-[12px] text-bad">{{ number_format($b->failed) }} gagal</p>
+                            <p class="mt-1 text-[12px] text-bad">{{ number_format($b->failed) }} failed</p>
                         @else
                             <p class="mt-1 text-[12px] text-muted">{{ $b->progressPercent() }}%</p>
                         @endif
