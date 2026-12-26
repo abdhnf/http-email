@@ -77,7 +77,7 @@ SMTP (STARTTLS, SSL or plain), Resend, SendGrid and Mailgun (US/EU). Per-minute,
 <td valign="top">
 
 **Users and roles you define**
-Add teammates and give each a role. Roles are yours to create: tick exactly which of 12 permissions they get, for example a support role that sees the send log and can retry, but cannot read email content. The built-in Owner role always keeps full access.
+Add teammates and give each a role. Roles are yours to create: tick exactly which of 20 permissions they get, for example a support role that sees the send log and can retry, but cannot read email content. The built-in Owner role always keeps full access.
 
 </td>
 </tr>
