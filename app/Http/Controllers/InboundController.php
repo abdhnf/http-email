@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\ApiError;
 use App\Inbound\Envelope;
+use App\Inbound\WorkerReport;
+use App\Inbound\WorkerStatus;
 use App\Jobs\ParseInboundEmailJob;
 use App\Models\InboundEmail;
 use App\Models\Mailbox;
@@ -22,8 +24,10 @@ use Throwable;
 class InboundController extends Controller
 {
     /** Active addresses, so the Worker can refuse unknown recipients during the SMTP session. */
-    public function mailboxes(): JsonResponse
+    public function mailboxes(Request $request, WorkerStatus $worker): JsonResponse
     {
+        $worker->markSeen(WorkerReport::decode((string) $request->header('X-Mailroute-Envelope')));
+
         return response()->json(['mailboxes' => Mailbox::where('is_active', true)->orderBy('address')->pluck('address')]);
     }
 

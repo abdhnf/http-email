@@ -1,5 +1,6 @@
 <?php
 
+use App\Inbound\InboundAlerts;
 use App\Jobs\DispatchBroadcastJob;
 use App\Jobs\ParseInboundEmailJob;
 use App\Models\Broadcast;
@@ -107,11 +108,15 @@ Artisan::command('inbound:prune', function () {
 
 Artisan::command('inbound:recover', function () {
     // Stored but never parsed: the queue was down or the worker was killed.
-    $ids = InboundEmail::where('status', 'received')->where('created_at', '<', now()->subMinutes(30))->limit(200)->pluck('id');
+    $ids = InboundEmail::stuck()->limit(200)->pluck('id');
     $ids->each(fn ($id) => ParseInboundEmailJob::dispatch($id));
 
     $this->info("Queued {$ids->count()} received email(s) for parsing again.");
 })->purpose('Parse received mail that is stuck');
+
+Artisan::command('inbound:watch', function (InboundAlerts $alerts) {
+    $this->info("Sent {$alerts->check()} message(s).");
+})->purpose('Tell the alert chat when the Worker is silent or mail is held back');
 
 Artisan::command('app:create-admin {email?} {--name=Admin}', function () {
     $email = $this->argument('email') ?? text('Email', required: true);
@@ -147,6 +152,7 @@ Artisan::command('broadcasts:tick', function () {
 
 Schedule::command('inbound:prune')->dailyAt('02:50');
 Schedule::command('inbound:recover')->everyThirtyMinutes()->withoutOverlapping();
+Schedule::command('inbound:watch')->everyMinute()->withoutOverlapping();
 Schedule::command('emails:prune')->dailyAt('03:00');
 Schedule::command('broadcasts:tick')->everyMinute()->withoutOverlapping();
 

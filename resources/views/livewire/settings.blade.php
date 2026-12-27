@@ -145,6 +145,12 @@
                 <p class="mt-1.5 text-sm text-muted-foreground">Sends new-mail notifications to the chat ID set on each mailbox.</p>
                 <x-ui.error for="telegram_bot_token" />
             </div>
+            <div class="mt-4 sm:w-1/2">
+                <label for="s-alert-chat" class="ui-label">Chat ID for system alerts <span class="text-muted-foreground">(optional)</span></label>
+                <input id="s-alert-chat" wire:model="alert_telegram_chat_id" @invalid('alert_telegram_chat_id') class="ui-field font-mono text-sm" autocomplete="off">
+                <p class="mt-1.5 text-sm text-muted-foreground">One message when the Worker is silent, mail is held back for over {{ \App\Inbound\WorkerStatus::SILENT_AFTER_MINUTES }} minutes or lands in <code class="font-mono">failed/</code>, and one when it is solved. Uses the bot above. Empty = off.</p>
+                <x-ui.error for="alert_telegram_chat_id" />
+            </div>
 
             <div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
                 @if ($hasTelegramToken)

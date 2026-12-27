@@ -64,6 +64,7 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
         Route::get('/inbox/{email}/attachments/{attachment}', [InboundDownloadController::class, 'attachment'])->name('inbox.attachment')->whereUuid('email')->whereNumber('attachment');
     });
     Route::get('/mailboxes', Livewire\Mailboxes::class)->name('mailboxes')->middleware('can:manage_mailboxes');
+    Route::get('/inbox/health', Livewire\InboxHealth::class)->name('inbox-health')->middleware('can:manage_mailboxes');
 
     Route::middleware('can:view_contacts')->group(function () {
         Route::get('/contacts', Livewire\Contacts\Index::class)->name('contacts');

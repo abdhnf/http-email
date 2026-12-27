@@ -13,6 +13,12 @@ class InboundEmail extends Model
     /** Days a conversation stays in the trash before inbound:prune deletes it. */
     public const TRASH_DAYS = 30;
 
+    /** Received but not parsed after this long: the queue was down or a worker was killed. */
+    public const STUCK_MINUTES = 30;
+
+    /** The PostgreSQL spelling of the pattern in failedDmarc(). */
+    public const DMARC_FAILED_SQL = '\ydmarc\s*=\s*fail\y';
+
     public $incrementing = false;
 
     protected $keyType = 'string';
@@ -54,6 +60,17 @@ class InboundEmail extends Model
     public function scopeAccessibleBy(Builder $query, User $user): void
     {
         $query->whereHas('mailbox', fn ($q) => $q->accessibleBy($user));
+    }
+
+    public function scopeStuck(Builder $query): void
+    {
+        $query->where('status', 'received')->where('created_at', '<', now()->subMinutes(self::STUCK_MINUTES));
+    }
+
+    /** The same mail as failedDmarc(), in a query. */
+    public function scopeFailedDmarc(Builder $query): void
+    {
+        $query->where('auth_results', '~*', self::DMARC_FAILED_SQL);
     }
 
     public function attachmentDirectory(): string

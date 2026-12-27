@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Inbound\InboxStats;
+use App\Inbound\WorkerStatus;
 use App\Models\Email;
 use App\Models\Provider;
 use App\Routing\QuotaManager;
@@ -33,7 +35,7 @@ class Overview extends Component
         }
     }
 
-    public function render()
+    public function render(WorkerStatus $worker)
     {
         $range = array_key_exists($this->range, self::RANGES) ? $this->range : 7;
         $today = CarbonImmutable::today();
@@ -166,6 +168,12 @@ class Overview extends Component
             'recent' => Email::with('provider')->latest()->limit(6)->get(),
             'ranges' => self::RANGES,
             'hourly' => $hourly,
+            'receiving' => [
+                'worker' => $worker->state(),
+                'lastSeen' => $worker->lastSeen(),
+                'received' => (new InboxStats($range))->received(),
+                'unread' => InboxStats::unread(),
+            ],
         ]);
     }
 

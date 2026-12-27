@@ -66,6 +66,17 @@
         </div>
     </div>
 
+    {{-- Receiving: totals only, the mailboxes are on Inbox health --}}
+    <x-ui.card class="mt-4 flex flex-wrap items-center gap-x-10 gap-y-3">
+        <h2 class="text-base">Receiving</h2>
+        <dl class="flex flex-wrap items-baseline gap-x-10 gap-y-2">
+            <div class="flex items-baseline gap-2"><dt class="order-2 text-muted-foreground">received {{ $range === 1 ? 'today' : 'in '.$ranges[$range] }}</dt><dd class="text-2xl tabular-nums tracking-[-0.01em]">{{ number_format($receiving['received']) }}</dd></div>
+            <div class="flex items-baseline gap-2"><dt class="order-2 text-muted-foreground">unread</dt><dd class="text-2xl tabular-nums tracking-[-0.01em]">{{ number_format($receiving['unread']) }}</dd></div>
+        </dl>
+        <x-ui.worker-status :state="$receiving['worker']" :last-seen="$receiving['lastSeen']" class="xl:ml-auto" />
+        @can('manage_mailboxes')<a href="{{ route('inbox-health') }}" wire:navigate class="inline-flex items-center text-sm link-underline pointer-coarse:-my-3 pointer-coarse:min-h-11">Inbox health</a>@endcan
+    </x-ui.card>
+
     {{-- Volume chart + status donut --}}
     <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
         <x-ui.card wire:key="chart-{{ $range }}">

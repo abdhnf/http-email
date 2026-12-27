@@ -24,6 +24,8 @@ class Setting extends Model
     public const INBOX_DEFAULTS = [
         'inbound_retention_days' => null,
         'telegram_bot_token' => null,
+        // Chat for messages about receiving itself (see InboundAlerts). Null = no messages.
+        'alert_telegram_chat_id' => null,
     ];
 
     /** Settings with their own handling (captcha_secret is stored encrypted and never sent to the browser). */

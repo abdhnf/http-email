@@ -20,6 +20,13 @@ interface StoredEnvelope {
 	to: string;
 }
 
+/** Shown on Inbox health in mailroute. oldest_age is in seconds, 0 when nothing is waiting. */
+interface Report {
+	pending: number;
+	oldest_age: number;
+	failed: number;
+}
+
 /** What to do with a stored email after a delivery attempt. */
 type Outcome = 'delivered' | 'rejected' | 'retry' | 'unreachable';
 
@@ -54,7 +61,11 @@ export default {
 	},
 
 	async scheduled(_event, env): Promise<void> {
-		await refreshMailboxes(env).catch((error) => console.error('Could not refresh the mailbox list', { error: String(error) }));
+		const report = await countStored(env).catch((error) => {
+			console.error('Could not count the stored emails', { error: String(error) });
+			return null;
+		});
+		await refreshMailboxes(env, report).catch((error) => console.error('Could not refresh the mailbox list', { error: String(error) }));
 		await requeueFailed(env);
 		await retryPending(env);
 	},
@@ -101,10 +112,11 @@ async function mailboxExists(env: Env, address: string): Promise<boolean | null>
 	}
 }
 
-async function fetchMailboxes(env: Env): Promise<string[]> {
+/** The report travels in the envelope header, because that is part of the signature. */
+async function fetchMailboxes(env: Env, report: Report | null = null): Promise<string[]> {
 	const path = '/inbound/mailboxes';
 	const response = await fetch(url(env, path), {
-		headers: await signedHeaders(env, 'GET', path, ''),
+		headers: await signedHeaders(env, 'GET', path, report ? base64url(JSON.stringify(report)) : ''),
 		redirect: 'manual',
 		signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
 	});
@@ -120,8 +132,21 @@ async function fetchMailboxes(env: Env): Promise<string[]> {
 	return body.mailboxes.filter((m): m is string => typeof m === 'string');
 }
 
-async function refreshMailboxes(env: Env): Promise<void> {
-	await env.INBOUND.put(MAILBOXES_KEY, JSON.stringify(await fetchMailboxes(env)));
+async function refreshMailboxes(env: Env, report: Report | null): Promise<void> {
+	await env.INBOUND.put(MAILBOXES_KEY, JSON.stringify(await fetchMailboxes(env, report)));
+}
+
+/** Counts what is left from earlier rounds; younger emails may still be on their way. */
+async function countStored(env: Env): Promise<Report> {
+	const now = Date.now();
+	const waiting = (await listKeys(env, PENDING)).map((key) => now - ageOf(key)).filter((age) => age >= MIN_AGE_MS);
+	const failed = await listKeys(env, FAILED);
+
+	return {
+		pending: waiting.length,
+		oldest_age: Math.floor(waiting.reduce((oldest, age) => Math.max(oldest, age), 0) / 1000),
+		failed: failed.length,
+	};
 }
 
 /** Streams the message to R2 without holding it in memory. */

@@ -219,6 +219,67 @@ describe('cron', () => {
 		expect(await keys('pending/')).toEqual([]);
 	});
 
+	it('reports what is stored, over more than one page of the list', async () => {
+		mailroute.email = () => new Response(null, { status: 500 });
+		await stored(MINUTE);
+		await stored(10 * MINUTE);
+		await stored(20 * MINUTE);
+		await stored(DAY, 'failed/');
+		const list = env.INBOUND.list.bind(env.INBOUND);
+		const paged = { ...env, INBOUND: new Proxy(env.INBOUND, {
+			get(bucket, name) {
+				if (name === 'list') {
+					return (options: R2ListOptions) => list({ ...options, limit: 1 });
+				}
+				const value = Reflect.get(bucket, name);
+				return typeof value === 'function' ? value.bind(bucket) : value;
+			},
+		}) } as Env;
+		await worker.scheduled(createScheduledController(), paged);
+
+		const [call] = calls.filter((c) => c.path === '/inbound/mailboxes');
+		const report = envelopeOf(call);
+		expect(report).toMatchObject({ pending: 2, failed: 1 });
+		expect(report.oldest_age).toBeGreaterThanOrEqual(20 * 60);
+		expect(report.oldest_age).toBeLessThan(20 * 60 + 30);
+
+		const { headers } = call;
+		const signed = ['GET', '/inbound/mailboxes', headers.get('X-Mailroute-Timestamp'), headers.get('X-Mailroute-Envelope')].join('\n');
+		expect(headers.get('X-Mailroute-Signature')).toBe(await hmac(signed));
+	});
+
+	it('reports zeros when nothing is stored', async () => {
+		await runCron();
+		expect(envelopeOf(calls[0])).toEqual({ pending: 0, oldest_age: 0, failed: 0 });
+	});
+
+	it('still refreshes and retries when counting fails', async () => {
+		await stored(10 * MINUTE);
+		const list = env.INBOUND.list.bind(env.INBOUND);
+		let first = true;
+		const flaky = { ...env, INBOUND: new Proxy(env.INBOUND, {
+			get(bucket, name) {
+				if (name === 'list' && first) {
+					first = false;
+					return () => Promise.reject(new Error('R2 down'));
+				}
+				const value = name === 'list' ? list : Reflect.get(bucket, name);
+				return typeof value === 'function' ? value.bind(bucket) : value;
+			},
+		}) } as Env;
+		await worker.scheduled(createScheduledController(), flaky);
+
+		expect(calls.find((c) => c.path === '/inbound/mailboxes')!.headers.get('X-Mailroute-Envelope')).toBe('');
+		expect(await env.INBOUND.head('config/mailboxes.json')).not.toBeNull();
+		expect(deliveries()).toHaveLength(1);
+	});
+
+	it('sends no report with a lookup for an arriving email', async () => {
+		await stored(DAY, 'failed/');
+		await receive(message('tidakada@uns.test'));
+		expect(calls.map((c) => [c.path, c.headers.get('X-Mailroute-Envelope')])).toEqual([['/inbound/mailboxes', '']]);
+	});
+
 	it('sends failed emails around again when asked', async () => {
 		await stored(DAY, 'failed/');
 		await runCron();

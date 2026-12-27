@@ -57,6 +57,9 @@ class Settings extends Component
     /** Only filled when the admin types a new token; the stored one never reaches the browser. */
     public string $telegram_bot_token = '';
 
+    /** Chat for messages about receiving itself; empty turns them off. */
+    public string $alert_telegram_chat_id = '';
+
     public function mount(Captcha $captcha): void
     {
         foreach (array_keys(Setting::DEFAULTS) as $key) {
@@ -64,6 +67,7 @@ class Settings extends Component
         }
 
         $this->inbound_retention_days = Setting::get('inbound_retention_days');
+        $this->alert_telegram_chat_id = (string) Setting::get('alert_telegram_chat_id');
         $this->queue_mode = QueueWorkers::mode();
         $this->queue_workers_manual = QueueWorkers::manual() ?? QueueWorkers::auto();
 
@@ -152,11 +156,17 @@ class Settings extends Component
         $data = $this->validate([
             'inbound_retention_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'telegram_bot_token' => ['nullable', 'string', 'max:200', 'regex:/\A\s*\d+:[\w-]+\s*\z/'],
-        ], ['telegram_bot_token.regex' => 'A bot token looks like 123456:ABC-DEF. Copy it from @BotFather.'], [
+            'alert_telegram_chat_id' => ['nullable', 'string', 'max:64', 'regex:/\A\s*(-?\d+|@\w+)\s*\z/'],
+        ], [
+            'telegram_bot_token.regex' => 'A bot token looks like 123456:ABC-DEF. Copy it from @BotFather.',
+            'alert_telegram_chat_id.regex' => 'A chat ID is a number (groups start with -) or @channelname.',
+        ], [
             'inbound_retention_days' => 'retention',
+            'alert_telegram_chat_id' => 'chat ID',
         ]);
 
         Setting::put('inbound_retention_days', $data['inbound_retention_days'] === null ? null : (int) $data['inbound_retention_days']);
+        Setting::put('alert_telegram_chat_id', trim($this->alert_telegram_chat_id) ?: null);
         if (trim($this->telegram_bot_token) !== '') {
             Telegram::storeToken(trim($this->telegram_bot_token));
         }
