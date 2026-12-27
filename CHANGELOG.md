@@ -1,0 +1,24 @@
+# Changelog
+
+What to know before updating. Newest first.
+
+## 2026-12-27: account security
+
+**Before you update**
+
+- **Everybody has to sign in again.** Old "Keep me signed in" cookies worked for 400 days and stop working with this update.
+- **An API key now reads and changes only the emails it sent.** This includes existing keys: `GET /emails` and `GET /emails/{id}`, cancelling, rescheduling and sending again. Emails of other keys, and emails written in the dashboard, answer 404. An app that has to read all emails needs a new key with *Read all emails*, which only a user who may read email content can create.
+- Run `composer install` (two new packages) and `php artisan migrate`.
+
+**Added**
+
+- Two-step verification with an authenticator app and recovery codes, under *Your account*. Settings can require it for owners. `php artisan app:reset-2fa <email>` helps a user who lost their phone.
+- *Your account* for every user: change your password, sign out other devices.
+- Growing pauses for wrong passwords at one account from many addresses.
+- `X-Content-Type-Options`, `Referrer-Policy` and `Content-Security-Policy: frame-ancestors 'none'` on every page.
+
+**Changed**
+
+- Sign-ins end after 12 hours, or after 14 days with *Keep me signed in*, which is no longer ticked by default.
+- Changing a password signs that user out on every other device.
+- Users can only manage users and roles that have no more permissions than they have themselves, and only give permissions they have.

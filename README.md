@@ -118,7 +118,9 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
   conversations waiting over 24 hours. Numbers only, no subjects or senders. Optional Telegram alerts when receiving breaks.
 - **Compose** and schedule emails from the browser through the same routing as the API.
 - **Users and dynamic roles**, deactivation that signs people out immediately, and protection against removing the last owner.
-- **Sign-in protection**: 5 wrong passwords lock an account for 30 minutes (20 per IP), and optional Google reCAPTCHA v2 or v3.
+- **Two-step verification**: codes from an authenticator app plus ten one-time recovery codes, turned on by each user under *Your account*. Owners can be required to use it, under Settings.
+- **Sign-in protection**: 5 wrong passwords for an account lock out that IP address for 30 minutes (20 across all accounts). Guesses at one account from many addresses get pauses of up to a minute. Optional Google reCAPTCHA v2 or v3.
+- **Sessions that end**: after 12 hours, or 14 days with *Keep me signed in*. Changing your password signs out every other device.
 - **Light and dark mode**, sidebar layout that works on phones.
 - **No Redis needed**: the queue, cache and rate limiter run on PostgreSQL (`FOR UPDATE SKIP LOCKED`), so it also runs on shared hosting.
 
@@ -313,7 +315,9 @@ limit the form shows that limit instead.
 | `MAILROUTE_LOGIN_LOCKOUT_MINUTES` | `30` | Lockout length |
 | `MAILROUTE_CAPTCHA_DISABLED` | `false` | Ignore the reCAPTCHA setting (recovery switch) |
 
-Everything else (default sender, retention, failover threshold and cooldown, reCAPTCHA keys) lives on the Settings page. `php artisan app:captcha-off` turns off a misconfigured captcha.
+Everything else (default sender, retention, failover threshold and cooldown, reCAPTCHA keys) lives on the Settings page. `php artisan app:captcha-off` turns off a misconfigured captcha, and `php artisan app:reset-2fa you@example.com` turns off two-step verification for a user who lost their phone and recovery codes.
+
+Two-step secrets are encrypted with `APP_KEY`. After changing that key, users can only sign in with a recovery code until the command resets them; keep the old key in `APP_PREVIOUS_KEYS` to avoid this.
 
 ## Development
 

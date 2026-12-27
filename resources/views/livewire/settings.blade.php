@@ -171,16 +171,40 @@
         </x-ui.card>
     </form>
 
+    @if ($isOwner)
+        <form wire:submit="saveTwoFactor" class="mt-4">
+            <x-ui.card>
+                <h2 class="text-base">Two-step verification for owners</h2>
+                <p class="mt-1 text-sm text-muted-foreground">Owners can do everything here, so a stolen owner password opens everything. Everybody can turn this on for themselves under <a href="{{ route('account') }}" wire:navigate class="link-underline">Your account</a>.</p>
+                <label class="ui-choice mt-5 items-start gap-2.5 p-3">
+                    <input type="checkbox" wire:model="require_owner_two_factor" @invalid('require_owner_two_factor') class="mt-0.5 ui-check">
+                    <span>Require it for owners<br><span class="text-sm text-muted-foreground">An owner without it can only open their account page until it is set up.</span></span>
+                </label>
+                <x-ui.error for="require_owner_two_factor" />
+                @if ($ownersWithout->isNotEmpty())
+                    <p class="mt-3 text-sm text-muted-foreground">Not set up yet: {{ $ownersWithout->join(', ', ' and ') }}.</p>
+                @endif
+                <div class="mt-5 flex justify-end border-t border-border pt-4">
+                    <x-ui.button type="submit">Save</x-ui.button>
+                </div>
+            </x-ui.card>
+        </form>
+    @endif
+
     {{-- Sign-in captcha --}}
     <form wire:submit="saveCaptcha" class="mt-4">
         <x-ui.card>
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 class="text-base">Sign-in captcha</h2>
-                    <p class="mt-1 text-sm text-muted-foreground">Google reCAPTCHA on the login page, on top of the 30-minute lockout after repeated wrong passwords.</p>
+                    <p class="mt-1 text-sm text-muted-foreground">Google reCAPTCHA on the login page, on top of the limits on wrong passwords per address and per account.</p>
                 </div>
                 <x-ui.badge :tone="$captchaActive ? 'ok' : 'neutral'"><span class="ui-dot" aria-hidden="true"></span>{{ $captchaActive ? 'Active' : 'Off' }}</x-ui.badge>
             </div>
+
+            @if ($isOwner && ! $captchaActive)
+                <p class="ui-alert mt-4 bg-warn-soft text-warn">The captcha is not active. Repeated wrong passwords are slowed down, but nothing stops automated sign-ins from the start.</p>
+            @endif
 
             @if ($killSwitch)
                 <div class="mt-4 ui-alert bg-warn-soft text-warn">

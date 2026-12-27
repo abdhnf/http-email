@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'role_id', 'is_active', 'last_login_at'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_last_step'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -27,6 +27,9 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -43,6 +46,22 @@ class User extends Authenticatable
     public function isOwner(): bool
     {
         return (bool) $this->role?->is_owner;
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
+    }
+
+    /** Owners can be required to use two-step verification, under Settings. */
+    public function twoFactorRequired(): bool
+    {
+        return $this->isOwner() && Setting::get('require_owner_two_factor');
+    }
+
+    public function mustSetUpTwoFactor(): bool
+    {
+        return ! $this->hasTwoFactor() && $this->twoFactorRequired();
     }
 
     /** Nobody hands out more access than they have: only an owner grants the owner role. */

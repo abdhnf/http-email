@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\DashboardGuard;
 use App\Auth\Permission;
+use App\Http\Middleware\EnsureTwoFactorIsSetUp;
 use App\Livewire\Compose;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,6 +41,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(function (User $user, string $ability) {
             return array_key_exists($ability, Permission::ALL) ? $user->hasPermission($ability) : null;
         });
+
+        // Also for the actions of a page that was already open.
+        Livewire::addPersistentMiddleware([EnsureTwoFactorIsSetUp::class]);
 
         // Livewire stops at 12 MB. Attachments may be larger; other uploads check their own, lower limit.
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.intdiv(Compose::maxAttachmentBytes(), 1024)]]);

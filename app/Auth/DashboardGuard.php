@@ -16,9 +16,13 @@ class DashboardGuard extends SessionGuard
 
     private const UNTIL = 'signed_in_until';
 
+    private const SECOND_STEP = 'second_step_done';
+
+    /** Call this only after the second step, for a user who has one. */
     public function login(Authenticatable $user, $remember = false)
     {
         $this->session->put(self::UNTIL, now()->addHours(self::SESSION_HOURS)->timestamp);
+        $this->session->put(self::SECOND_STEP, $user->hasTwoFactor());
 
         // A cookie left from before must not bring this sign-in back after its end.
         if (! $remember && $this->recaller()) {
@@ -33,14 +37,19 @@ class DashboardGuard extends SessionGuard
     {
         // Without an id in the session the user was set by code for this request only.
         return $this->session->has($this->getName())
-            && (int) $this->session->get(self::UNTIL) <= now()->timestamp;
+            && ((int) $this->session->get(self::UNTIL) <= now()->timestamp
+                // Signed in with only a password, before the second step was turned on.
+                || ($this->user()?->hasTwoFactor() && ! $this->session->get(self::SECOND_STEP)));
     }
 
-    /** The user changed their password on this device: it stays signed in, all others do not. */
+    /** The user changed their password or turned on the second step here: this device stays signed in, all others do not. */
     public function keepThisDevice(): void
     {
-        $this->user?->refresh();
-        if ($this->user && $this->recaller()) {
+        if (! $this->user) {
+            return;
+        }
+        $this->session->put(self::SECOND_STEP, $this->user->refresh()->hasTwoFactor());
+        if ($this->recaller()) {
             $this->queueRecallerCookie($this->user);
         }
     }
@@ -60,14 +69,17 @@ class DashboardGuard extends SessionGuard
     protected function userFromRecaller($recaller)
     {
         $user = parent::userFromRecaller($recaller);
-        $until = (int) ($recaller->segments()[3] ?? 0) + $this->getRememberDuration() * 60;
+        $issued = (int) ($recaller->segments()[3] ?? 0);
+        $until = $issued + $this->getRememberDuration() * 60;
 
-        if (! $user || $until <= now()->timestamp) {
+        // A cookie from before the second step was turned on proves only the password.
+        if (! $user || $until <= now()->timestamp || $issued < (int) $user->two_factor_confirmed_at?->timestamp) {
             $this->viaRemember = false;
 
             return null;
         }
         $this->session->put(self::UNTIL, $until);
+        $this->session->put(self::SECOND_STEP, $user->hasTwoFactor());
 
         return $user;
     }

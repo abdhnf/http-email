@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Auth\Captcha;
 use App\Inbound\Telegram;
 use App\Models\Setting;
+use App\Models\User;
 use App\Rules\TelegramChatId;
 use App\Support\QueueWorkers;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,9 @@ class Settings extends Component
 
     public float $captcha_min_score = 0.5;
 
+    /** Every owner needs two-step verification. */
+    public bool $require_owner_two_factor = false;
+
     /** Broadcast defaults: queue window per campaign, a global per-minute ceiling, compliance line. */
     public int $broadcast_window = 300;
 
@@ -79,6 +83,7 @@ class Settings extends Component
         $this->queue_mode = QueueWorkers::mode();
         $this->queue_workers_manual = QueueWorkers::manual() ?? QueueWorkers::auto();
 
+        $this->require_owner_two_factor = (bool) Setting::get('require_owner_two_factor');
         $this->captcha_mode = $captcha->mode();
         $this->captcha_site_key = $captcha->siteKey();
         $this->captcha_min_score = $captcha->minScore();
@@ -133,6 +138,19 @@ class Settings extends Component
         $this->dispatch('toast', message: $enabling
             ? Captcha::MODES[$this->captcha_mode].' enabled on the sign-in page'
             : 'Sign-in captcha turned off');
+    }
+
+    public function saveTwoFactor()
+    {
+        abort_unless(auth()->user()->isOwner(), 403);
+        $this->validate(['require_owner_two_factor' => 'boolean']);
+        Setting::put('require_owner_two_factor', $this->require_owner_two_factor);
+
+        // Turning it on applies to you as well.
+        if (auth()->user()->mustSetUpTwoFactor()) {
+            return $this->redirectRoute('account', navigate: true);
+        }
+        $this->dispatch('toast', message: $this->require_owner_two_factor ? 'Owners now need two-step verification' : 'Two-step verification is optional for owners');
     }
 
     public function saveBroadcast(): void
@@ -230,6 +248,8 @@ class Settings extends Component
     public function render(Captcha $captcha, Telegram $telegram)
     {
         return view('livewire.settings', [
+            'isOwner' => auth()->user()->isOwner(),
+            'ownersWithout' => User::whereNull('two_factor_confirmed_at')->where('is_active', true)->whereRelation('role', 'is_owner', true)->orderBy('name')->pluck('name'),
             'hasTelegramToken' => $telegram->configured(),
             'hasSecret' => $captcha->hasSecret(),
             'captchaActive' => $captcha->enabled(),

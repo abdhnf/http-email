@@ -2,10 +2,14 @@
 
 namespace App\Livewire\Auth;
 
+use App\Auth\Backoff;
 use App\Auth\Captcha;
+use App\Auth\KnownDevice;
+use App\Auth\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -17,6 +21,11 @@ use Livewire\Component;
 #[Title('Sign in')]
 class Login extends Component
 {
+    /** Session key for a sign-in that still needs its second step. */
+    private const PENDING = 'second_step';
+
+    private const PENDING_MINUTES = 10;
+
     public string $name = '';
 
     public string $email = '';
@@ -24,6 +33,13 @@ class Login extends Component
     public string $password = '';
 
     public bool $remember = false;
+
+    /** From the authenticator app, or a recovery code. */
+    public string $code = '';
+
+    /** Which form to show. Whether the password was right is noted in the session, not here. */
+    #[Locked]
+    public bool $secondStep = false;
 
     /** Response token from the reCAPTCHA widget (v2) or grecaptcha.execute (v3). */
     public string $captchaToken = '';
@@ -39,6 +55,8 @@ class Login extends Component
     public function mount(): void
     {
         if (User::count() > 0) {
+            $this->secondStep = $this->pendingUser() !== null;
+
             return;
         }
 
@@ -93,7 +111,16 @@ class Login extends Component
             throw ValidationException::withMessages(['captcha' => $error]);
         }
 
-        if (! Auth::attempt(['email' => $this->email, 'password' => $this->password, 'is_active' => true], $this->remember)) {
+        // Guesses from many addresses at one account. Counted for addresses without an account as well,
+        // so the answer says nothing about who has one.
+        $tries = new Backoff('login:'.KnownDevice::bucket($this->email), free: 10, firstPause: 5, maxPause: 60);
+        if ($wait = $tries->attempt()) {
+            $this->dispatch('captcha-reset');
+            throw ValidationException::withMessages(['email' => 'Too many failed sign-in attempts. Try again in '.Backoff::describe($wait).'.']);
+        }
+
+        $user = User::where('email', $this->email)->first();
+        if (! $this->passwordMatches($user) || ! $user->is_active) {
             $this->dispatch('captcha-reset');
             RateLimiter::hit($accountKey, $lockout);
             RateLimiter::hit($ipKey, $lockout);
@@ -104,8 +131,71 @@ class Login extends Component
         }
 
         RateLimiter::clear($accountKey);
-        session()->regenerate();
-        Auth::user()->forceFill(['last_login_at' => now()])->saveQuietly();
+        $tries->clear();
+        Auth::getProvider()->rehashPasswordIfRequired($user, ['password' => $this->password]);
+        $this->reset('password');
+
+        if (! $user->hasTwoFactor()) {
+            return $this->finish($user, $this->remember);
+        }
+
+        // Nobody is signed in yet: the session only notes whose password was right.
+        session()->put(self::PENDING, [
+            'user' => $user->id,
+            'password' => hash('sha256', $user->password),
+            'remember' => $this->remember,
+            'until' => now()->addMinutes(self::PENDING_MINUTES)->timestamp,
+        ]);
+        $this->secondStep = true;
+    }
+
+    public function verifyCode(TwoFactor $twoFactor)
+    {
+        $user = $this->pendingUser();
+        if (! $user) {
+            $this->startOver();
+            throw ValidationException::withMessages(['email' => 'That took too long. Please sign in again.']);
+        }
+
+        $this->validate(['code' => 'required|string|max:64']);
+        $code = $this->code;
+        $this->reset('code');
+        $twoFactor->check($user, $code, 'code', KnownDevice::bucket($user->email));
+
+        return $this->finish($user, session()->pull(self::PENDING)['remember']);
+    }
+
+    public function startOver(): void
+    {
+        session()->forget(self::PENDING);
+        $this->reset('secondStep', 'code', 'password');
+        $this->resetErrorBag();
+    }
+
+    /** An address without an account takes as long as a wrong password. */
+    private function passwordMatches(?User $user): bool
+    {
+        $nobody = sprintf('$2y$%02d$%s', (int) config('hashing.bcrypt.rounds', 12), str_repeat('.', 53));
+
+        return Hash::check($this->password, $user->password ?? $nobody) && $user !== null;
+    }
+
+    private function pendingUser(): ?User
+    {
+        $pending = session(self::PENDING);
+        if (! $pending || $pending['until'] <= now()->timestamp) {
+            return null;
+        }
+        $user = User::where('is_active', true)->find($pending['user']);
+
+        return $user && $user->hasTwoFactor() && hash_equals($pending['password'], hash('sha256', $user->password)) ? $user : null;
+    }
+
+    private function finish(User $user, bool $remember)
+    {
+        Auth::login($user, $remember);
+        KnownDevice::remember($user->email);
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
 
         return $this->redirectIntended(route('home'), navigate: true);
     }
@@ -136,7 +226,7 @@ class Login extends Component
 
     public function render(Captcha $captcha)
     {
-        $active = ! $this->setup && $captcha->enabled();
+        $active = ! $this->setup && ! $this->secondStep && $captcha->enabled();
 
         return view('livewire.auth.login', [
             'captchaMode' => $active ? $captcha->mode() : 'off',

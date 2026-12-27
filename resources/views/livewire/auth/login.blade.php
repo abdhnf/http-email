@@ -13,8 +13,10 @@
             <p class="mb-5 flex items-center gap-2 text-base lg:hidden"><x-ui.logo class="size-7" /> mailroute</p>
             <x-ui.card>
             <div class="mb-6">
-                <h2 class="text-lg">{{ $setup ? 'Create the admin account' : 'Sign in to the dashboard' }}</h2>
-                <p class="mt-1 text-muted-foreground">{{ $setup ? 'No users exist yet. This account manages providers, routes and API keys.' : 'Manage providers, routes and API keys.' }}</p>
+                <h2 class="text-lg">{{ $setup ? 'Create the admin account' : ($secondStep ? 'Enter your code' : 'Sign in to the dashboard') }}</h2>
+                @unless ($secondStep)
+                    <p class="mt-1 text-muted-foreground">{{ $setup ? 'No users exist yet. This account manages providers, routes and API keys.' : 'Manage providers, routes and API keys.' }}</p>
+                @endunless
             </div>
 
             @if (session('status'))
@@ -28,6 +30,23 @@
                 </div>
             @endif
 
+            @if ($secondStep)
+                {{-- One field for both kinds of code; "recovery" only changes the hint and the keyboard. --}}
+                <form wire:submit="verifyCode" class="space-y-4" x-data="{ recovery: false }" x-init="$nextTick(() => $refs.code.focus())">
+                    <div>
+                        <label for="code" class="ui-label" x-text="recovery ? 'Recovery code' : 'Six-digit code'">Six-digit code</label>
+                        <input wire:model="code" @invalid('code', 'code-hint') id="code" type="text" class="ui-field font-mono" x-ref="code"
+                               inputmode="numeric" :inputmode="recovery ? 'text' : 'numeric'" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="64" required>
+                        <p id="code-hint" class="mt-1.5 text-sm text-muted-foreground" x-text="recovery ? 'One of the codes you saved when you turned on two-step verification. Each works once.' : 'From the authenticator app on your phone.'">From the authenticator app on your phone.</p>
+                        <x-ui.error for="code" />
+                    </div>
+                    <x-ui.button type="submit" size="lg" class="w-full" wire:loading.attr="disabled" wire:target="verifyCode">Sign in</x-ui.button>
+                    <div class="flex flex-wrap justify-between gap-2">
+                        <x-ui.button variant="ghost" size="sm" x-on:click="recovery = !recovery; $refs.code.focus()"><span x-text="recovery ? 'Use the app instead' : 'Use a recovery code'">Use a recovery code</span></x-ui.button>
+                        <x-ui.button variant="ghost" size="sm" wire:click="startOver">Back</x-ui.button>
+                    </div>
+                </form>
+            @else
             @if ($captchaMode === 'v3')
                 {{-- v3: get a fresh token right before each sign-in, then submit. --}}
                 <form class="space-y-4"
@@ -102,6 +121,7 @@
                     </p>
                 @endif
             </form>
+            @endif
 
             @if ($captchaMode === 'v2')
                 <script>window.mrCaptchaOnload = () => window.mrCaptchaRender && window.mrCaptchaRender()</script>

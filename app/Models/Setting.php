@@ -28,6 +28,9 @@ class Setting extends Model
         'alert_telegram_chat_id' => null,
     ];
 
+    /** Only an owner can change these. */
+    public const SECURITY_DEFAULTS = ['require_owner_two_factor' => false];
+
     /** Settings with their own handling (captcha_secret is stored encrypted and never sent to the browser). */
     public const CAPTCHA_DEFAULTS = [
         'captcha_mode' => 'off',
@@ -55,7 +58,7 @@ class Setting extends Model
     {
         $all = Cache::remember('settings.all', 60, fn () => self::pluck('value', 'key')->all());
 
-        return $all[$key] ?? self::DEFAULTS[$key] ?? self::CAPTCHA_DEFAULTS[$key] ?? self::INBOX_DEFAULTS[$key] ?? null;
+        return $all[$key] ?? self::DEFAULTS[$key] ?? self::CAPTCHA_DEFAULTS[$key] ?? self::INBOX_DEFAULTS[$key] ?? self::SECURITY_DEFAULTS[$key] ?? null;
     }
 
     public static function put(string $key, mixed $value): void

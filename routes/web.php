@@ -5,6 +5,7 @@ use App\Http\Controllers\ContactDownloadController;
 use App\Http\Controllers\EmailDownloadController;
 use App\Http\Controllers\InboundDownloadController;
 use App\Http\Controllers\UnsubscribeController;
+use App\Http\Middleware\EnsureTwoFactorIsSetUp;
 use App\Livewire;
 use App\Models\MailThread;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ Route::post('/logout', function (Request $request) {
     return redirect('/login');
 })->middleware('auth')->name('logout');
 
-Route::middleware('auth')->prefix('dashboard')->group(function () {
+Route::middleware(['auth', EnsureTwoFactorIsSetUp::class])->prefix('dashboard')->group(function () {
     // Landing page: the first section this user's role can open.
     Route::get('/start', function (Request $request) {
         foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'view_inbox' => 'inbox', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'view_templates' => 'templates', 'view_broadcasts' => 'broadcasts', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {
@@ -101,7 +102,7 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
         'Content-Disposition' => 'attachment; filename="mailroute-openapi.json"',
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))->name('docs.openapi');
 
-    Route::get('/account', Livewire\Account::class)->name('account');
+    Route::get('/account', Livewire\Account::class)->name('account')->withoutMiddleware(EnsureTwoFactorIsSetUp::class);
     Route::get('/users', Livewire\Users::class)->name('users')->middleware('can:manage_users');
     Route::get('/roles', Livewire\Roles::class)->name('roles')->middleware('can:manage_roles');
     Route::get('/settings', Livewire\Settings::class)->name('settings')->middleware('can:manage_settings');

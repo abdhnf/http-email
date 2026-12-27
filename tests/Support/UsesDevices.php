@@ -42,7 +42,8 @@ trait UsesDevices
     /** The snapshot of the page's own component, as the browser would send it back. */
     protected function snapshot(string $html): string
     {
-        preg_match('/<main.*?wire:snapshot="([^"]+)"/s', $html, $match);
+        // The sign-in page has its component around <main>, the dashboard pages inside.
+        preg_match('/<main.*?wire:snapshot="([^"]+)"/s', $html, $match) || preg_match('/wire:snapshot="([^"]+)"/', $html, $match);
 
         return html_entity_decode($match[1], ENT_QUOTES);
     }

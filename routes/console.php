@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\TwoFactor;
 use App\Inbound\InboundAlerts;
 use App\Inbound\MimeParser;
 use App\Jobs\DispatchBroadcastJob;
@@ -17,6 +18,7 @@ use App\Routing\QuotaManager;
 use App\Support\QueueWorkers;
 use Illuminate\Console\Scheduling\Schedule as Scheduler;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 
@@ -144,6 +146,24 @@ Artisan::command('app:create-admin {email?} {--name=Admin}', function () {
     ]);
     $this->info("Admin {$email} saved.");
 })->purpose('Create or reset a dashboard admin account');
+
+Artisan::command('app:reset-2fa {email}', function (TwoFactor $twoFactor) {
+    $user = User::where('email', $this->argument('email'))->first();
+    if (! $user) {
+        $this->error('There is no user with this email address.');
+
+        return 1;
+    }
+
+    $twoFactor->remove($user);
+    // Whoever has the lost device may still be signed in on it.
+    $user->forceFill(['remember_token' => null])->save();
+    if (config('session.driver') === 'database') {
+        DB::table(config('session.table'))->where('user_id', $user->id)->delete();
+    }
+
+    $this->info("Two-step verification is off for {$user->email}, and the user is signed out everywhere. They can sign in with their password and set it up again.");
+})->purpose('Turn off two-step verification for a user who lost their device');
 
 Artisan::command('app:captcha-off', function () {
     Setting::put('captcha_mode', 'off');
