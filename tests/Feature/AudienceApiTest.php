@@ -109,7 +109,7 @@ class AudienceApiTest extends TestCase
 
     public function test_a_failed_email_is_retried_once(): void
     {
-        $make = fn (array $attrs) => Email::create($attrs + ['from' => 'a@acme.test', 'to' => ['user@example.com'], 'subject' => 'Hello', 'text' => 'x']);
+        $make = fn (array $attrs) => Email::create($attrs + ['api_key_id' => ApiKey::value('id'), 'from' => 'a@acme.test', 'to' => ['user@example.com'], 'subject' => 'Hello', 'text' => 'x']);
         $email = $make(['status' => 'failed', 'failed_reason' => 'Down']);
 
         $this->api('POST', "/emails/{$email->id}/retry")->assertOk()->assertJson(['id' => $email->id]);
@@ -125,7 +125,7 @@ class AudienceApiTest extends TestCase
     {
         $this->travelTo(now()->startOfSecond());
         foreach (range(1, 5) as $i) {
-            Email::create(['from' => 'a@acme.test', 'to' => ['user@example.com'], 'subject' => "Mail {$i}", 'text' => 'x', 'status' => $i === 5 ? 'failed' : 'sent']);
+            Email::create(['api_key_id' => ApiKey::value('id'), 'from' => 'a@acme.test', 'to' => ['user@example.com'], 'subject' => "Mail {$i}", 'text' => 'x', 'status' => $i === 5 ? 'failed' : 'sent']);
         }
 
         $seen = [];

@@ -34,7 +34,7 @@ final class ApiReference
         return [
             'emails' => [
                 'title' => 'Emails',
-                'description' => 'Send, follow and correct single emails. The sending endpoints work with every key, the others need email access or full access.',
+                'description' => 'Send, follow and correct single emails. The sending endpoints work with every key, the others need email access or full access. A key sees only the emails it sent: an email from another key or from the dashboard answers 404, unless the key was created with Read all emails.',
                 'endpoints' => self::emails(),
             ],
             'routing' => [
@@ -231,6 +231,7 @@ final class ApiReference
                 ],
                 'response' => ['data' => [['id' => self::EMAIL], ['id' => '01a2b560-3262-73eb-8fe2-09c757a1b0d2']]]],
             ['method' => 'GET', 'path' => '/emails', 'key' => 'read', 'summary' => 'List emails, newest first',
+                'note' => 'Only the emails sent with this key, or every email for a key that reads all emails.',
                 'query' => [...self::PAGING, ['status', 'string', implode(', ', Email::STATUSES).'.']],
                 'response' => ['object' => 'list', 'has_more' => false, 'data' => [$summary]]],
             ['method' => 'GET', 'path' => '/emails/{id}', 'key' => 'read', 'summary' => 'Get one email with its content', 'ids' => $id,

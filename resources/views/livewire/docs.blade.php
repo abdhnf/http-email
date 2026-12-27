@@ -69,6 +69,7 @@
                         </div>
                     @endforeach
                 </dl>
+                <p class="mt-3 text-sm text-muted-foreground">A key sees only the emails it sent. <span class="text-foreground">Read all emails</span> is a separate choice when you create the key. A new key does not see what the key it replaces has sent.</p>
             </x-ui.card>
 
             <x-ui.card>

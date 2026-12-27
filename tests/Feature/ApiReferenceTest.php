@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\ApiReference;
+use App\Models\ApiKey;
 use App\Models\Broadcast;
 use App\Models\Contact;
 use App\Models\ContactList;
@@ -102,7 +103,7 @@ class ApiReferenceTest extends TestCase
         $action = str_replace('/broadcasts/{id}/', '', $endpoint['path']);
         $broadcast = Broadcast::create(['name' => 'News', 'subject' => 'News', 'html' => 'x', 'from' => 'a@acme.test', 'contact_list_id' => $segment->id,
             'status' => ['pause' => 'running', 'resume' => 'paused'][$action] ?? 'draft']);
-        $email = Email::create(['from' => 'a@acme.test', 'to' => ['user@example.com'], 'subject' => 'Hello', 'html' => 'x',
+        $email = Email::create(['api_key_id' => ApiKey::value('id'), 'from' => 'a@acme.test', 'to' => ['user@example.com'], 'subject' => 'Hello', 'html' => 'x',
             'status' => str_ends_with($endpoint['path'], '/retry') ? 'failed' : 'scheduled', 'scheduled_at' => now()->addHour()]);
         $email->attemptLogs()->create(['status' => 'failed', 'error_code' => '503']);
 

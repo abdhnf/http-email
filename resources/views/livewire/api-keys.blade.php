@@ -1,6 +1,6 @@
 <div>
     <x-ui.page-header title="Keys for your applications"
-        description="Send as a Bearer token. Sending-only keys can create emails but cannot read them back.">
+        description="Send as a Bearer token. A key reads only the emails it sent, unless you allow it to read all of them.">
         <x-slot:actions>
             <x-ui.button wire:click="create">Create key</x-ui.button>
         </x-slot:actions>
@@ -24,7 +24,10 @@
                             @if ($k->revoked_at)
                                 <x-ui.badge tone="bad">Revoked</x-ui.badge>
                             @else
-                                <x-ui.badge :tone="$k->permission === 'full_access' ? 'info' : 'neutral'" class="shrink-0">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
+                                <span class="flex shrink-0 flex-col items-end gap-1">
+                                    <x-ui.badge :tone="$k->permission === 'full_access' ? 'info' : 'neutral'">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
+                                    @if ($k->reads_all_emails)<x-ui.badge tone="warn">Reads all emails</x-ui.badge>@endif
+                                </span>
                             @endif
                         </div>
                         <div class="mt-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
@@ -58,6 +61,7 @@
                                     <x-ui.badge tone="bad">Revoked</x-ui.badge>
                                 @else
                                     <x-ui.badge :tone="$k->permission === 'full_access' ? 'info' : 'neutral'">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
+                                    @if ($k->reads_all_emails)<x-ui.badge tone="warn">Reads all emails</x-ui.badge>@endif
                                 @endif
                             </td>
                             <td class="text-right tabular-nums">{{ number_format($k->emails_count) }}</td>
@@ -103,6 +107,20 @@
                             <p class="mt-2 text-sm text-muted-foreground">Full access needs a role that can manage contacts, templates and broadcasts.</p>
                         @endunless
                     </div>
+                    @if ($permission !== 'sending_access')
+                        <div>
+                            <span class="ui-label">Emails it can read</span>
+                            @can('view_email_content')
+                                <label class="ui-choice items-start gap-2.5 p-3">
+                                    <input type="checkbox" wire:model="readsAllEmails" @invalid('readsAllEmails') class="mt-0.5 ui-check">
+                                    <span>Read all emails<br><span class="text-sm text-muted-foreground">Also those sent with other keys, from the dashboard and by broadcasts, with their content. Leave it off for an app that only follows its own emails. Inbox replies are never included.</span></span>
+                                </label>
+                            @else
+                                <p class="text-sm text-muted-foreground">Only the emails sent with this key. Reading all emails needs a role that can read email content.</p>
+                            @endcan
+                            <x-ui.error for="readsAllEmails" />
+                        </div>
+                    @endif
                 </form>
             @endif
             <x-slot:footer>

@@ -176,7 +176,7 @@ const resend = new Resend(process.env.RESEND_API_KEY); // a mailroute key: re_..
 await resend.emails.send({ from: 'Acme <hello@acme.com>', to: ['user@example.com'], subject: 'Hello', html: '<p>It works</p>' });
 ```
 
-Errors use Resend's shape (`{"statusCode":422,"name":"validation_error","message":"…"}`). `GET /emails/{id}` adds `status`, `provider`, `provider_message_id`, `attempts`, `sent_at` and `failed_reason` to Resend's fields. Keys have three levels: sending, email and full access.
+Errors use Resend's shape (`{"statusCode":422,"name":"validation_error","message":"…"}`). `GET /emails/{id}` adds `status`, `provider`, `provider_message_id`, `attempts`, `sent_at` and `failed_reason` to Resend's fields. Keys have three levels: sending, email and full access. A key reads only the emails it sent, so several apps can share one mailroute; reading all emails is a separate choice when you create the key.
 
 ## How routing works
 

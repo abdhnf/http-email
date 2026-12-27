@@ -22,12 +22,15 @@ class ApiKeys extends Component
 
     public string $permission = 'email_access';
 
+    /** Also read emails sent by other keys, the dashboard and broadcasts. */
+    public bool $readsAllEmails = false;
+
     /** Shown once right after creation. */
     public ?string $newToken = null;
 
     public function create(): void
     {
-        $this->reset('name', 'newToken');
+        $this->reset('name', 'newToken', 'readsAllEmails');
         $this->permission = 'email_access';
         $this->resetErrorBag();
         $this->showForm = true;
@@ -40,7 +43,14 @@ class ApiKeys extends Component
             'permission' => ['required', Rule::in(array_keys($this->grantable()))],
         ]);
 
-        [, $token] = ApiKey::generate($this->name, $this->permission);
+        $readsAll = $this->readsAllEmails && $this->permission !== 'sending_access';
+        if ($readsAll && ! auth()->user()->can('view_email_content')) {
+            $this->addError('readsAllEmails', 'Only somebody who can read email content can create a key that reads all emails.');
+
+            return;
+        }
+
+        [, $token] = ApiKey::generate($this->name, $this->permission, $readsAll);
         $this->newToken = $token;
     }
 
