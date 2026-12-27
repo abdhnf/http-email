@@ -72,7 +72,7 @@ final class ApiReference
         $lines = [($endpoint['method'] === 'GET' ? 'curl ' : "curl -X {$endpoint['method']} ").$base.$path, '-H "Authorization: Bearer re_your_key"'];
         if (isset($endpoint['example'])) {
             $lines[] = '-H "Content-Type: application/json"';
-            $lines[] = "-d '".self::json($endpoint['example'])."'";
+            $lines[] = "-d '".str_replace("\n", "\n  ", self::json($endpoint['example']))."'";
         }
 
         return implode(" \\\n  ", $lines);
