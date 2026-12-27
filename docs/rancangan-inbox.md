@@ -493,3 +493,8 @@ masuk ke percakapan yang sama di Gmail, dua domain tidak saling tercampur, dan b
 | 7 | Alamat percakapan memakai `mail_threads.uuid`; alamat lama bernomor dialihkan setelah cek keanggotaan | Nomor urut memperlihatkan jumlah percakapan |
 | 7 | Email baru juga diumumkan lewat Reverb (opsional), satu channel privat per user; `wire:poll.30s` tetap ada | Langsung terlihat, dan penerimaan email tidak bergantung pada Reverb |
 | 7 | Balasan dan terusan bisa membawa lampiran baru, total 25 MB | Batas umum server penerima |
+| Baru | Halaman Inbox health dan kartu Receiving di Overview: hanya angka, izin `manage_mailboxes` | Pengelola mailbox belum tentu boleh membaca isinya |
+| Baru | Cron Worker melaporkan isi `pending/` dan `failed/` lewat header envelope di `GET /inbound/mailboxes` | Header itu sudah ikut ditandatangani, jadi tidak perlu endpoint baru |
+| Baru | `inbound:watch` tiap menit mengirim peringatan ke `alert_telegram_chat_id` | Satu pesan per kejadian dan satu saat pulih; mati kalau server mailroute mati, jadi `/up` tetap perlu dipantau dari luar |
+| Baru | `emails.inbox_mode` dan `inbound_emails.is_automated` | Terusan bukan balasan; newsletter dan email otomatis tidak menunggu balasan |
+| Baru | "Belum dibalas" dihitung dari pesan tertua sejak balasan terakhir | Pengingat dari pengirim tidak mengulang hitungan 24 jam |

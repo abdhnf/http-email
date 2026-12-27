@@ -6,6 +6,7 @@ use App\Inbound\InboxStats;
 use App\Inbound\WorkerStatus;
 use App\Livewire\InboxHealth;
 use App\Livewire\Overview;
+use App\Models\Email;
 use App\Models\InboundEmail;
 use App\Models\Mailbox;
 use App\Models\Role;
@@ -167,7 +168,9 @@ class InboxHealthTest extends TestCase
     public function test_no_subject_sender_or_content_is_shown_and_the_overview_names_no_mailbox(): void
     {
         $owner = $this->owner();
-        $this->inbound($this->mailbox('info@uns.test', $owner));
+        $box = $this->mailbox('info@uns.test', $owner);
+        $this->inbound($box);
+        Email::create(['from' => $box->address, 'to' => ['rahasia@pengirim.test'], 'subject' => 'Re: Subjek Rahasia', 'text' => 'x', 'status' => 'sent', 'mailbox_id' => $box->id, 'inbox_mode' => 'reply']);
         $this->actingAs($owner);
 
         $this->get('/dashboard/inbox/health')->assertOk()->assertSee('info@uns.test')->assertDontSee('Rahasia')->assertDontSee('pengirim.test');

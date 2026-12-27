@@ -30,7 +30,18 @@ not parse mail and has no list of domains; the mailboxes in mailroute decide wha
 If a firewall rule or Bot Fight Mode answers the Worker with 403, add an exception for `/inbound/*`. The mail waits
 in `pending/` meanwhile.
 
+## Update
+
+Update mailroute first, then the Worker (`npx wrangler deploy`). An older mailroute ignores what a newer Worker reports,
+and a newer mailroute accepts an older Worker without a report, so mail keeps arriving in between.
+
 ## Look after it
+
+- **Inbox health** in mailroute shows the last contact and how much is in `pending/` and `failed/`. The cron counts both
+  before each request for the mailbox list, every 5 minutes. Mail younger than 2 minutes is not counted.
+- For Telegram alerts, set *Chat ID for system alerts* in mailroute's settings: silent Worker or held mail for over
+  15 minutes, and growth of `failed/`. They come from mailroute's scheduler. When that server is down there is no alert,
+  so watch `https://<your mailroute>/up` with an uptime monitor elsewhere.
 
 - `npx wrangler tail` shows errors. Mail in `pending/` that does not move usually means a wrong secret (401) or a
   firewall (403).

@@ -114,6 +114,8 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
 - **Inbox**: receive mail for any number of domains through a small Cloudflare Worker, read it in conversations,
   and reply, reply all or forward. Only the members of a mailbox can open it, owners included. Remote images are
   blocked until you ask for them, and replies use the same routing and failover as everything else.
+- **Inbox health**: Worker status, received mail, storage, processing time, mail held back in R2, first reply time and
+  conversations waiting over 24 hours. Numbers only, no subjects or senders. Optional Telegram alerts when receiving breaks.
 - **Compose** and schedule emails from the browser through the same routing as the API.
 - **Users and dynamic roles**, deactivation that signs people out immediately, and protection against removing the last owner.
 - **Sign-in protection**: 5 wrong passwords lock an account for 30 minutes (20 per IP), and optional Google reCAPTCHA v2 or v3.
@@ -221,6 +223,12 @@ where it is verified. Providers with a *Default sender* on another domain are sk
 and says why.
 
 Back up `storage/app/private/inbound` and `inbound-attachments` together with the database.
+
+**Inbox health** in the dashboard (permission *Manage mailboxes*) shows whether the Worker is connected and what is
+waiting. For Telegram alerts, set the bot token and *Chat ID for system alerts* under Settings, Inbox. They are sent by
+this server's scheduler, so nothing arrives when the server itself is down: point an outside uptime monitor at `/up` for
+that. After an update from a version without Inbox health, `inbound:classify` marks older newsletters by itself within
+10 minutes, as part of the scheduler.
 
 ### Live notifications (optional)
 

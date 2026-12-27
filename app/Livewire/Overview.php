@@ -105,9 +105,11 @@ class Overview extends Component
         $byProvider = $inRange()->where('status', 'sent')->whereNotNull('provider_id')
             ->select('provider_id', DB::raw('count(*) as n'))->groupBy('provider_id')->pluck('n', 'provider_id');
 
+        // Mail sent from a mailbox belongs to its members: it is counted above, but not named here or under `recent`.
         $topDomains = DB::table('emails')
             ->crossJoin(DB::raw('jsonb_array_elements_text(emails."to") as rcpt(addr)'))
             ->where('emails.created_at', '>=', $since)
+            ->whereNull('emails.mailbox_id')
             ->selectRaw("lower(substring(rcpt.addr from '@([^>\\s]+)')) as domain, count(*) as n")
             ->groupBy('domain')
             ->orderByDesc('n')
@@ -165,7 +167,7 @@ class Overview extends Component
             'byProvider' => $byProvider,
             'providerTotal' => max(1, $byProvider->sum()),
             'topDomains' => $topDomains,
-            'recent' => Email::with('provider')->latest()->limit(6)->get(),
+            'recent' => Email::with('provider')->whereNull('mailbox_id')->latest()->limit(6)->get(),
             'ranges' => self::RANGES,
             'hourly' => $hourly,
             'receiving' => [
