@@ -5,14 +5,18 @@ namespace App\Livewire;
 use App\Auth\Captcha;
 use App\Inbound\Telegram;
 use App\Models\Setting;
+use App\Rules\TelegramChatId;
 use App\Support\QueueWorkers;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Title('Settings')]
 class Settings extends Component
 {
+    private const TELEGRAM_MESSAGES = ['telegram_bot_token.regex' => 'A bot token looks like 123456:ABC-DEF. Copy it from @BotFather.'];
+
     /** Runs on every request, including Livewire actions. */
     public function boot(): void
     {
@@ -59,6 +63,10 @@ class Settings extends Component
 
     /** Chat for messages about receiving itself; empty turns them off. */
     public string $alert_telegram_chat_id = '';
+
+    /** Outcome of the last test message. @var array{ok: bool, text: string}|null */
+    #[Locked]
+    public ?array $alertTest = null;
 
     public function mount(Captcha $captcha): void
     {
@@ -153,14 +161,12 @@ class Settings extends Component
 
     public function saveInbox(): void
     {
+        $this->alertTest = null;
         $data = $this->validate([
             'inbound_retention_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
-            'telegram_bot_token' => ['nullable', 'string', 'max:200', 'regex:/\A\s*\d+:[\w-]+\s*\z/'],
-            'alert_telegram_chat_id' => ['nullable', 'string', 'max:64', 'regex:/\A\s*(-?\d+|@\w+)\s*\z/'],
-        ], [
-            'telegram_bot_token.regex' => 'A bot token looks like 123456:ABC-DEF. Copy it from @BotFather.',
-            'alert_telegram_chat_id.regex' => 'A chat ID is a number (groups start with -) or @channelname.',
-        ], [
+            'telegram_bot_token' => $this->tokenRules(),
+            'alert_telegram_chat_id' => ['nullable', 'string', 'max:64', new TelegramChatId($this->typedBot()->botId())],
+        ], self::TELEGRAM_MESSAGES, [
             'inbound_retention_days' => 'retention',
             'alert_telegram_chat_id' => 'chat ID',
         ]);
@@ -173,6 +179,38 @@ class Settings extends Component
 
         $this->telegram_bot_token = '';
         $this->dispatch('toast', message: 'Inbox settings saved');
+    }
+
+    /** Tries what is in the form, saved or not. */
+    public function testAlertChat(): void
+    {
+        $this->alertTest = null;
+        $bot = $this->typedBot();
+        $this->validate([
+            'telegram_bot_token' => $this->tokenRules(),
+            'alert_telegram_chat_id' => ['required', 'string', 'max:64', new TelegramChatId($bot->botId())],
+        ], self::TELEGRAM_MESSAGES, ['alert_telegram_chat_id' => 'chat ID']);
+
+        if (! $bot->configured()) {
+            $this->addError('telegram_bot_token', 'Enter the bot token first.');
+
+            return;
+        }
+
+        $reply = $bot->message(trim($this->alert_telegram_chat_id), "<b>Test message</b>\nSystem alerts from mailroute arrive here.");
+        $this->alertTest = ['ok' => $reply->ok, 'text' => $reply->ok ? 'Test message sent. Check the chat in Telegram.' : $reply->problem()];
+    }
+
+    /** @return list<string> */
+    private function tokenRules(): array
+    {
+        return ['nullable', 'string', 'max:200', 'regex:/\A\s*\d+:[\w-]+\s*\z/'];
+    }
+
+    /** The bot of the token in the form, or else the saved one. */
+    private function typedBot(): Telegram
+    {
+        return new Telegram(trim($this->telegram_bot_token) ?: null);
     }
 
     public function forgetTelegramToken(): void

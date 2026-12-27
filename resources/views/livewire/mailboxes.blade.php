@@ -82,12 +82,47 @@
                     <x-ui.error for="access.*" />
                 </fieldset>
 
-                <div>
-                    <label for="mb-telegram" class="ui-label">Telegram chat ID <span class="text-muted-foreground">(optional)</span></label>
-                    <input id="mb-telegram" wire:model="telegram_chat_id" @invalid('telegram_chat_id') class="ui-field" autocomplete="off">
-                    <p class="mt-1.5 text-sm text-muted-foreground">Gets the sender, subject and a link for every new email, never the content. The bot token is under Settings.</p>
-                    <x-ui.error for="telegram_chat_id" />
-                </div>
+                <fieldset class="min-w-0">
+                    <legend class="ui-label">Telegram notifications <span class="text-muted-foreground">(optional)</span></legend>
+                    <p class="text-sm text-muted-foreground">The sender, subject and a link for every new email, never the content.</p>
+                    @unless ($hasBot)
+                        <p class="mt-3 ui-alert bg-warn-soft text-warn">There is no bot token yet, so nothing is sent. Add it under Settings, Inbox.</p>
+                    @endunless
+
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="mb-telegram" class="ui-label">Chat ID</label>
+                            <input id="mb-telegram" wire:model.live.blur="telegram_chat_id" @invalid('telegram_chat_id', 'mb-telegram-help') class="ui-field font-mono text-sm" autocomplete="off">
+                            <x-ui.error for="telegram_chat_id" />
+                        </div>
+                        <div>
+                            <label for="mb-topic" class="ui-label">Topic ID</label>
+                            <input id="mb-topic" wire:model="telegram_topic_id" @invalid('telegram_topic_id', 'mb-topic-help') inputmode="numeric" class="ui-field font-mono text-sm" autocomplete="off">
+                            <p id="mb-topic-help" class="mt-1.5 text-sm text-muted-foreground">Empty = General.</p>
+                            <x-ui.error for="telegram_topic_id" />
+                        </div>
+                    </div>
+                    <div id="mb-telegram-help" class="mt-3 space-y-1.5 text-sm text-muted-foreground">
+                        <p>A group ID starts with a minus sign. It changes when the group becomes a supergroup, for example when you turn on Topics. A new chat ID clears the topic ID.</p>
+                        <p>Everyone in a group can see all of its topics. For different readers, use separate groups.</p>
+                    </div>
+
+                    @if ($hasBot)
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            @if (trim($telegram_topic_id) === '')
+                                <x-ui.button variant="secondary" size="sm" wire:key="create-topic" wire:click="createTopic" wire:loading.attr="disabled" wire:target="createTopic, testTelegram">
+                                    <span wire:loading.remove wire:target="createTopic">Create topic</span>
+                                    <span wire:loading wire:target="createTopic">Creating…</span>
+                                </x-ui.button>
+                            @endif
+                            <x-ui.button variant="secondary" size="sm" wire:key="test-telegram" wire:click="testTelegram" wire:loading.attr="disabled" wire:target="createTopic, testTelegram">
+                                <span wire:loading.remove wire:target="testTelegram">Send test message</span>
+                                <span wire:loading wire:target="testTelegram">Sending…</span>
+                            </x-ui.button>
+                        </div>
+                    @endif
+                    <x-ui.outcome :result="$telegramResult" class="mt-3" />
+                </fieldset>
 
                 <label class="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" wire:model="is_active" class="ui-check"> Active (receives mail)</label>
             </form>

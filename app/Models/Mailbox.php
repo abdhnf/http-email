@@ -11,13 +11,13 @@ use Symfony\Component\Mime\Address as MimeAddress;
 
 class Mailbox extends Model
 {
-    protected $fillable = ['address', 'display_name', 'is_active', 'telegram_chat_id'];
+    protected $fillable = ['address', 'display_name', 'is_active', 'telegram_chat_id', 'telegram_topic_id'];
 
     protected $attributes = ['is_active' => true];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'telegram_topic_id' => 'integer'];
     }
 
     public function members(): BelongsToMany

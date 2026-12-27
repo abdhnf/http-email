@@ -230,6 +230,16 @@ this server's scheduler, so nothing arrives when the server itself is down: poin
 that. After an update from a version without Inbox health, `inbound:classify` marks older newsletters by itself within
 10 minutes, as part of the scheduler.
 
+**Telegram, one topic per mailbox.** New mail can be announced in one group with a topic for each mailbox:
+
+1. Create a bot with @BotFather and save its token under Settings, Inbox.
+2. Turn on Topics in the group, and make the bot an admin with the right to manage topics.
+3. In Mailboxes, enter the group's chat ID and press *Create topic*, or type the ID of an existing topic. Empty means
+   General. *Send test message* shows at once whether Telegram accepts it.
+
+Turning on Topics makes a normal group a supergroup, and that changes its chat ID. Everyone in the group sees every topic,
+so use separate groups for different readers. When a topic is deleted, its notifications go to General.
+
 ### Live notifications (optional)
 
 New mail appears in an open inbox within 30 seconds on its own. With [Laravel Reverb](https://laravel.com/docs/reverb)

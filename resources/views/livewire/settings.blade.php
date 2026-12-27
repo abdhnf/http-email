@@ -142,14 +142,24 @@
                 <label for="s-telegram" class="ui-label">Telegram bot token <span class="text-muted-foreground">(optional)</span></label>
                 <input id="s-telegram" wire:model="telegram_bot_token" @invalid('telegram_bot_token') type="password" class="ui-field font-mono text-sm" autocomplete="new-password"
                        placeholder="{{ $hasTelegramToken ? 'Saved (encrypted). Leave blank to keep it.' : '' }}">
-                <p class="mt-1.5 text-sm text-muted-foreground">Sends new-mail notifications to the chat ID set on each mailbox.</p>
+                <p class="mt-1.5 text-sm text-muted-foreground">Sends new-mail notifications to the chat and topic set on each mailbox.</p>
                 <x-ui.error for="telegram_bot_token" />
             </div>
-            <div class="mt-4 sm:w-1/2">
+            <div class="mt-4">
                 <label for="s-alert-chat" class="ui-label">Chat ID for system alerts <span class="text-muted-foreground">(optional)</span></label>
-                <input id="s-alert-chat" wire:model="alert_telegram_chat_id" @invalid('alert_telegram_chat_id') class="ui-field font-mono text-sm" autocomplete="off">
-                <p class="mt-1.5 text-sm text-muted-foreground">One message when the Worker is silent, mail is held back for over {{ \App\Inbound\WorkerStatus::SILENT_AFTER_MINUTES }} minutes or lands in <code class="font-mono">failed/</code>, and one when it is solved. Uses the bot above. Empty = off.</p>
+                <div class="flex flex-wrap gap-2">
+                    <input id="s-alert-chat" wire:model="alert_telegram_chat_id" @invalid('alert_telegram_chat_id', 's-alert-chat-help') class="ui-field min-w-0 flex-1 basis-48 font-mono text-sm" autocomplete="off">
+                    <x-ui.button variant="secondary" wire:click="testAlertChat" wire:loading.attr="disabled" wire:target="testAlertChat">
+                        <span wire:loading.remove wire:target="testAlertChat">Send test message</span>
+                        <span wire:loading wire:target="testAlertChat">Sending…</span>
+                    </x-ui.button>
+                </div>
+                <div id="s-alert-chat-help" class="mt-1.5 space-y-1.5 text-sm text-muted-foreground">
+                    <p>One message when the Worker is silent, mail is held back for over {{ \App\Inbound\WorkerStatus::SILENT_AFTER_MINUTES }} minutes or lands in <code class="font-mono">failed/</code>, and one when it is solved. Uses the bot above. Empty = off.</p>
+                    <p>A group ID starts with a minus sign. It changes when the group becomes a supergroup, for example when you turn on Topics. In a group with Topics, alerts go to General.</p>
+                </div>
                 <x-ui.error for="alert_telegram_chat_id" />
+                <x-ui.outcome :result="$alertTest" class="mt-3" />
             </div>
 
             <div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-border pt-4">

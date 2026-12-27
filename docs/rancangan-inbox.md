@@ -192,6 +192,7 @@ Semua tabel lewat migration baru. Migration lama tidak diubah.
 | `display_name` | string, null | Nama pengirim saat membalas |
 | `is_active` | boolean | Nonaktif = email ditolak, isi lama tetap ada |
 | `telegram_chat_id` | string, null | Tujuan notifikasi |
+| `telegram_topic_id` | bigint, null | Topik di grup itu; kosong = General |
 | timestamps | | |
 
 ### 4.2 `mailbox_user`
@@ -389,6 +390,10 @@ Kalau tidak ada provider aktif yang cocok, email langsung `failed` dengan penjel
 Setelah parse, kalau `telegram_chat_id` terisi, dispatch `NotifyInboundTelegramJob`. Kirim nama pengirim, subjek, dan tautan ke
 dashboard saja, **tanpa isi email**. Pakai `parse_mode` HTML dengan `e()`; MarkdownV2 mudah salah escape. Token bot disimpan
 terenkripsi di `settings`, seperti `captcha_secret`. Kegagalan Telegram tidak boleh menggagalkan email.
+
+Satu grup bisa punya satu topik per mailbox (`telegram_topic_id`, dikirim sebagai `message_thread_id`). Kalau topiknya sudah
+dihapus, notifikasi dikirim sekali ke General dan dicatat di log; ID-nya tidak dihapus. ID topik hanya berlaku di grup asalnya,
+jadi mengganti chat ID mengosongkannya. Topik 1 (General) ditolak Telegram sebagai tujuan, jadi form memintanya dikosongkan.
 
 ### 6.6 Retensi
 

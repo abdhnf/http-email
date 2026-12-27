@@ -9,7 +9,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Tells a Telegram chat that mail arrived: sender, subject and a link, never the content. */
+/** Tells a Telegram chat, or the mailbox's own topic in it, that mail arrived: sender, subject and a link, never the content. */
 class NotifyInboundTelegramJob implements ShouldQueue
 {
     use Queueable;
@@ -48,7 +48,7 @@ class NotifyInboundTelegramJob implements ShouldQueue
             'From: '.e(mb_substr($sender, 0, 300)),
             'Subject: '.e(mb_substr($email->subject ?? '(no subject)', 0, 300)),
             '<a href="'.e(route('inbox.show', $email->thread)).'">Open in mailroute</a>',
-        ]));
+        ]), $email->mailbox->telegram_topic_id);
 
         if (! $sent && $this->job && $this->job->getConnectionName() !== 'sync' && $this->attempts() < $this->tries) {
             $this->release($this->backoff[$this->attempts() - 1] ?? 300);

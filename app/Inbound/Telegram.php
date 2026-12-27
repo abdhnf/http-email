@@ -11,6 +11,9 @@ use Throwable;
 /** The bot token is stored encrypted and is part of the request URL, so exceptions are never logged as they are. */
 class Telegram
 {
+    /** @param string|null $token a token that is not saved yet; null uses the saved one */
+    public function __construct(private readonly ?string $token = null) {}
+
     public function configured(): bool
     {
         return $this->token() !== '';
@@ -21,30 +24,76 @@ class Telegram
         Setting::put('telegram_bot_token', $token === null || $token === '' ? null : Crypt::encryptString($token));
     }
 
-    public function send(string $chatId, string $html): bool
+    /** The bot's own user ID, which is the public part of the token. */
+    public function botId(): string
+    {
+        return strstr($this->token(), ':', true) ?: '';
+    }
+
+    /** Without a topic, or when the topic is gone, the message lands in General. */
+    public function send(string $chatId, string $html, ?int $topicId = null): bool
+    {
+        $reply = $this->message($chatId, $html, $topicId);
+
+        if ($topicId !== null && $reply->topicMissing()) {
+            Log::warning('Telegram topic not found, sending to General instead', ['chat' => $chatId, 'topic' => $topicId]);
+            $reply = $this->message($chatId, $html);
+        }
+
+        return $reply->ok;
+    }
+
+    /** One attempt at exactly this place, for whoever wants to see the answer. */
+    public function message(string $chatId, string $html, ?int $topicId = null): TelegramReply
+    {
+        return $this->request('sendMessage', [
+            'chat_id' => $chatId,
+            'text' => $html,
+            'parse_mode' => 'HTML',
+            'link_preview_options' => ['is_disabled' => true],
+        ] + ($topicId === null ? [] : ['message_thread_id' => $topicId]));
+    }
+
+    /** The new topic's ID is in result['message_thread_id']. */
+    public function createTopic(string $chatId, string $name): TelegramReply
+    {
+        return $this->request('createForumTopic', ['chat_id' => $chatId, 'name' => mb_substr($name, 0, 128)]);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function request(string $method, array $data): TelegramReply
     {
         try {
-            $response = Http::timeout(10)->post("https://api.telegram.org/bot{$this->token()}/sendMessage", [
-                'chat_id' => $chatId,
-                'text' => $html,
-                'parse_mode' => 'HTML',
-                'link_preview_options' => ['is_disabled' => true],
-            ]);
+            $response = Http::timeout(10)->post("https://api.telegram.org/bot{$this->token()}/{$method}", $data);
         } catch (Throwable $e) {
             Log::warning('Telegram could not be reached', ['exception' => $e::class]);
 
-            return false;
+            return new TelegramReply(false);
         }
 
+        $description = str_replace($this->token(), '[token]', (string) $response->json('description'));
         if ($response->failed()) {
-            Log::warning('Telegram refused a notification', ['status' => $response->status(), 'description' => $response->json('description')]);
+            Log::warning('Telegram refused a request', ['method' => $method, 'status' => $response->status(), 'description' => $description]);
         }
 
-        return $response->successful();
+        $movedTo = $response->json('parameters.migrate_to_chat_id');
+        $result = $response->json('result');
+
+        return new TelegramReply(
+            $response->successful(),
+            $response->status(),
+            $description,
+            is_array($result) ? $result : [],
+            $movedTo === null ? null : (string) $movedTo,
+        );
     }
 
     private function token(): string
     {
+        if ($this->token !== null) {
+            return $this->token;
+        }
+
         $stored = Setting::get('telegram_bot_token');
         if (! is_string($stored) || $stored === '') {
             return '';
