@@ -20,7 +20,7 @@ class ApiKeys extends Component
 
     public string $name = '';
 
-    public string $permission = 'full_access';
+    public string $permission = 'email_access';
 
     /** Shown once right after creation. */
     public ?string $newToken = null;
@@ -28,7 +28,7 @@ class ApiKeys extends Component
     public function create(): void
     {
         $this->reset('name', 'newToken');
-        $this->permission = 'full_access';
+        $this->permission = 'email_access';
         $this->resetErrorBag();
         $this->showForm = true;
     }
@@ -37,7 +37,7 @@ class ApiKeys extends Component
     {
         $this->validate([
             'name' => ['required', 'string', 'max:100'],
-            'permission' => ['required', Rule::in(array_keys(ApiKey::PERMISSIONS))],
+            'permission' => ['required', Rule::in(array_keys($this->grantable()))],
         ]);
 
         [, $token] = ApiKey::generate($this->name, $this->permission);
@@ -56,9 +56,24 @@ class ApiKeys extends Component
         $this->dispatch('toast', message: 'Key revoked');
     }
 
+    /**
+     * A key must not reach further than the person who creates it, so full access is only offered to
+     * someone who can manage the audience in the dashboard too.
+     *
+     * @return array<string, string>
+     */
+    private function grantable(): array
+    {
+        $user = auth()->user();
+        $full = $user->can('manage_contacts') && $user->can('manage_templates') && $user->can('manage_broadcasts');
+
+        return $full ? ApiKey::PERMISSIONS : array_diff_key(ApiKey::PERMISSIONS, ['full_access' => true]);
+    }
+
     public function render()
     {
         return view('livewire.api-keys', [
+            'grantable' => $this->grantable(),
             'keys' => ApiKey::withCount('emails')->orderByRaw('revoked_at is not null')->latest()->get(),
         ]);
     }

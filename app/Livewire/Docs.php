@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Http\ApiReference;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -68,33 +69,12 @@ PY,
 PHP,
         ];
 
-        $endpoints = [
-            ['POST', '/emails', 'Send one email. Returns {"id": "…"}.'],
-            ['POST', '/emails/batch', 'Send up to 100 emails in one request. Returns {"data": [{"id": "…"}]}.'],
-            ['GET', '/emails', 'List emails, newest first. Query: limit (max 100), after (email ID).'],
-            ['GET', '/emails/{id}', 'Get one email with status, provider and last_event.'],
-            ['PATCH', '/emails/{id}', 'Reschedule a scheduled email: {"scheduled_at": "…"}.'],
-            ['POST', '/emails/{id}/cancel', 'Cancel a scheduled email.'],
-        ];
-
-        $fields = [
-            ['from', 'string', 'Sender, "email@x.com" or "Name <email@x.com>". Falls back to the default from address.'],
-            ['to', 'string | string[]', 'Recipients. Up to 50 across to, cc and bcc.'],
-            ['subject', 'string', 'Required.'],
-            ['html / text', 'string', 'At least one is required.'],
-            ['cc, bcc, reply_to', 'string | string[]', 'Optional.'],
-            ['headers', 'object', 'Custom headers, e.g. {"X-Entity-Ref-ID": "123"}.'],
-            ['attachments', 'array', '{filename, content (base64) or path (URL), content_type, content_id}. 40MB total.'],
-            ['tags', 'array', '{name, value}. Usable as a routing condition.'],
-            ['scheduled_at', 'string', 'ISO 8601 date or a phrase such as "in 1 hour".'],
-        ];
-
         $headers = [
             ['Authorization', 'Bearer re_… (required)'],
             ['Idempotency-Key', 'Repeat-safe sends: the same key returns the same email instead of sending twice.'],
             ['X-Route', 'Force a route by name or ID, skipping condition matching.'],
         ];
 
-        return view('livewire.docs', compact('base', 'snippets', 'endpoints', 'fields', 'headers'));
+        return view('livewire.docs', ['base' => $base, 'snippets' => $snippets, 'headers' => $headers, 'groups' => ApiReference::groups()]);
     }
 }

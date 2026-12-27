@@ -2,13 +2,15 @@
 
 namespace App\Services;
 
+use App\Broadcasts\TemplateRenderer;
 use App\Jobs\SendEmailJob;
 use App\Models\ApiKey;
 use App\Models\Email;
 use App\Models\Setting;
+use App\Models\Template;
 use App\Support\Address;
-use App\Support\SafeFetchException;
 use App\Support\SafeFetcher;
+use App\Support\SafeFetchException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,7 @@ class EmailIntake
      */
     public function normalize(array $data, string $prefix = ''): array
     {
+        $data = $this->applyTemplate($data, $prefix);
         $data['from'] ??= Setting::get('default_from');
         foreach (['to', 'cc', 'bcc', 'reply_to'] as $field) {
             if (isset($data[$field]) && is_string($data[$field])) {
@@ -98,6 +101,50 @@ class EmailIntake
         }
 
         $data['scheduled_at'] = ! empty($data['scheduled_at']) ? $this->parseSchedule($data['scheduled_at']) : null;
+
+        return $data;
+    }
+
+    /**
+     * Replace {"template": {"id", "variables"}} with the rendered subject and body. A subject in the payload wins.
+     *
+     * @throws ValidationException
+     */
+    private function applyTemplate(array $data, string $prefix): array
+    {
+        $reference = $data['template'] ?? null;
+        unset($data['template']);
+        if ($reference === null) {
+            return $data;
+        }
+
+        $fail = fn (string $message) => throw ValidationException::withMessages([($prefix !== '' ? "{$prefix}." : '').'template' => $message]);
+
+        $id = is_array($reference) ? ($reference['id'] ?? null) : null;
+        if ((! is_string($id) && ! is_int($id)) || $id === '') {
+            $fail('Invalid `template` field. It must be an object with the `id` of a template.');
+        }
+        if (filled($data['html'] ?? null) || filled($data['text'] ?? null)) {
+            $fail('Use either `template` or `html` and `text`, not both.');
+        }
+
+        $variables = $reference['variables'] ?? [];
+        if (! is_array($variables) || array_filter($variables, fn ($value) => $value !== null && ! is_scalar($value)) !== []) {
+            $fail('Invalid `template.variables` field. It must be an object of names and text or numbers.');
+        }
+
+        $template = Template::resolve((string) $id) ?? $fail('Template not found.');
+        $ownSubject = filled($data['subject'] ?? null);
+        $email = app(TemplateRenderer::class)->render($ownSubject ? '' : (string) $template->subject, $template->html, $template->text, $variables);
+
+        // A blank in the middle of a sentence is worse than an error the caller can fix.
+        if ($email->missing !== []) {
+            $fail('Missing template variables: '.implode(', ', $email->missing).'.');
+        }
+
+        $data['subject'] = $ownSubject ? $data['subject'] : $email->subject;
+        $data['html'] = $email->html;
+        $data['text'] = $email->text;
 
         return $data;
     }

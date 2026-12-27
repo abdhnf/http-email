@@ -26,6 +26,10 @@ class AuthenticateApiKey
             return ApiError::make(401, 'restricted_api_key', 'This API key is restricted to only send emails');
         }
 
+        if ($ability === 'full' && ! $key->canManageAudience()) {
+            return ApiError::make(401, 'restricted_api_key', 'This endpoint needs an API key with full access');
+        }
+
         if (! $key->last_used_at || $key->last_used_at->lt(now()->subMinute())) {
             $key->forceFill(['last_used_at' => now()])->saveQuietly();
         }

@@ -26,6 +26,14 @@ class Template extends Model
         });
     }
 
+    /** Find a template by id or by name; names are unique in the editor and the API. */
+    public static function resolve(string $reference): ?self
+    {
+        $byId = ctype_digit($reference) && strlen($reference) <= 18 ? self::find((int) $reference) : null;
+
+        return $byId ?? self::where('name', $reference)->first();
+    }
+
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

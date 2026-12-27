@@ -1,9 +1,10 @@
 <?php
 
+use App\Http\ApiReference;
 use App\Http\Controllers\ContactDownloadController;
-use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\EmailDownloadController;
 use App\Http\Controllers\InboundDownloadController;
+use App\Http\Controllers\UnsubscribeController;
 use App\Livewire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -92,6 +93,9 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
     Route::get('/routing', Livewire\Routing::class)->name('routing')->middleware('can:manage_routing');
     Route::get('/keys', Livewire\ApiKeys::class)->name('keys')->middleware('can:manage_api_keys');
     Route::get('/docs', Livewire\Docs::class)->name('docs');
+    Route::get('/docs/openapi.json', fn () => response()->json(ApiReference::openApi(), 200, [
+        'Content-Disposition' => 'attachment; filename="mailroute-openapi.json"',
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))->name('docs.openapi');
 
     Route::get('/users', Livewire\Users::class)->name('users')->middleware('can:manage_users');
     Route::get('/roles', Livewire\Roles::class)->name('roles')->middleware('can:manage_roles');

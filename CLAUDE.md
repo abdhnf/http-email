@@ -3,7 +3,8 @@
 Self-hosted email router: Resend-compatible HTTP API in front of many SMTP/HTTP providers. See README.md for features.
 
 ## Layout
-- `app/Http/Controllers/Api/EmailController.php` + `app/Services/EmailIntake.php`: public API (validation, idempotency, attachments, queueing). Errors use Resend's shape via `app/Http/ApiError.php` and the renderer in `bootstrap/app.php`.
+- `app/Http/Controllers/Api/EmailController.php` + `app/Services/EmailIntake.php`: public API (validation, idempotency, attachments, queueing). Errors use Resend's shape via `app/Http/ApiError.php` and the renderer in `bootstrap/app.php`. Templates, contacts, segments (contact lists) and broadcasts extend `ResourceController` and need a key with `full_access`.
+- `app/Http/ApiReference.php`: every public endpoint described once; `/dashboard/docs` and the OpenAPI file are built from it, and `ApiReferenceTest` sends each example. Add new endpoints there.
 - `app/Jobs/SendEmailJob.php`: walks the candidate providers, records `email_attempts`, retries with backoff.
 - `app/Routing/`: `EmailRouter` (rule matching, failover/weighted ordering), `QuotaManager` (atomic Postgres upsert per minute/hour/day), `CircuitBreaker`.
 - `app/Mail/Drivers/`: one driver per provider type; `DriverException` classifies failures as retryable / provider fault / permanent.

@@ -102,6 +102,7 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
 ### Everything in the box
 
 - **Resend-compatible API**: `POST /emails`, `POST /emails/batch`, `GET /emails`, `GET /emails/{id}`, `PATCH /emails/{id}`, `POST /emails/{id}/cancel`, same payloads and error format, also under `/v1`. Scheduling (`scheduled_at`, ISO date or "in 1 hour"), `Idempotency-Key`, attachments (base64 or URL, 40 MB), tags and custom headers. `X-Route` forces a route.
+- **API for the audience too**: templates (`POST /emails` accepts `template: {id, variables}`), contacts, segments and broadcasts, plus `POST /emails/{id}/retry` and `GET /emails/{id}/attempts`. The reference with a request and response for every endpoint is at `/dashboard/docs`, which also offers an OpenAPI file. API keys have three levels: sending, email and full access.
 - **Smart retries**: connection and auth problems fail over to the next provider at once; rejected recipients (550-553) stop immediately; when every provider fails the email is retried after 1, 5 and 30 minutes.
 - **Overview** with animated charts: daily volume for 7/14/30 days, status donut, provider share, top recipient domains, success rate and average delivery time.
 - **Send log** with status tabs, search, filters, bulk retry of failed mail and CSV export.

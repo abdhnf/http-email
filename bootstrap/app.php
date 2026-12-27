@@ -38,7 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return match (true) {
                 $e instanceof ValidationException => ApiError::make(422, 'validation_error', collect($e->errors())->flatten()->first() ?? 'Invalid request'),
-                $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => ApiError::make(404, 'not_found', 'Email not found'),
+                $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => ApiError::notFound($e),
                 $e instanceof ThrottleRequestsException => ApiError::make(429, 'rate_limit_exceeded', 'Too many requests. Please slow down.', $e->getHeaders()),
                 $e instanceof HttpExceptionInterface => ApiError::make($e->getStatusCode(), 'application_error', $e->getMessage() ?: 'Request failed'),
                 default => ApiError::make(500, 'application_error', config('app.debug') ? $e->getMessage() : 'An unexpected error occurred.'),

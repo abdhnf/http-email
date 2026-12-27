@@ -6,6 +6,7 @@ use App\Http\ApiError;
 use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
 use App\Models\Email;
+use App\Models\EmailAttempt;
 use App\Services\EmailIntake;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -58,10 +59,17 @@ class EmailController extends Controller
         $limit = min(100, max(1, (int) $request->query('limit', 20)));
 
         $query = $this->emails()->orderByDesc('created_at')->orderByDesc('id');
+        if ($status = $request->query('status')) {
+            if (! in_array($status, Email::STATUSES, true)) {
+                throw ValidationException::withMessages(['status' => 'Invalid `status`. Use one of: '.implode(', ', Email::STATUSES).'.']);
+            }
+            $query->where('status', $status);
+        }
         if ($after = $request->query('after')) {
             $cursor = $this->emails()->find($after);
             if ($cursor) {
-                $query->where('created_at', '<', $cursor->created_at);
+                // The id breaks the tie: a batch stores many emails in the same second.
+                $query->whereRaw('(created_at, id) < (?, ?)', [$cursor->getRawOriginal('created_at'), $cursor->id]);
             }
         }
 
@@ -110,6 +118,41 @@ class EmailController extends Controller
         return response()->json(['object' => 'email', 'id' => $email->id]);
     }
 
+    public function retry(string $id): JsonResponse
+    {
+        $email = $this->find($id);
+
+        // Claimed in one statement, so two calls at once cannot queue the same email twice.
+        $claimed = $this->emails()->whereKey($email->id)->where('status', 'failed')
+            ->update(['status' => 'queued', 'failed_reason' => null, 'scheduled_at' => null]);
+        if ($claimed === 0) {
+            return ApiError::make(422, 'validation_error', 'Only failed emails can be retried.');
+        }
+
+        $this->intake->dispatch($email->refresh());
+
+        return response()->json(['object' => 'email', 'id' => $email->id]);
+    }
+
+    /** Every provider that was tried, oldest first. */
+    public function attempts(string $id): JsonResponse
+    {
+        $attempts = $this->find($id)->attemptLogs()->with('provider')->get();
+
+        return response()->json([
+            'object' => 'list',
+            'data' => $attempts->map(fn (EmailAttempt $a) => [
+                'object' => 'attempt',
+                'provider' => $a->provider?->name,
+                'status' => $a->status,
+                'error_code' => $a->error_code,
+                'error_message' => $a->error_message,
+                'duration_ms' => $a->duration_ms,
+                'created_at' => $a->created_at?->format('Y-m-d H:i:s.uP'),
+            ]),
+        ]);
+    }
+
     private function present(Email $e, bool $full = true): array
     {
         $out = [
@@ -145,7 +188,7 @@ class EmailController extends Controller
     private function find(string $id): Email
     {
         if (! preg_match('/^[0-9a-f-]{36}$/i', $id)) {
-            abort(404);
+            abort(404, 'Email not found');
         }
 
         return $this->emails()->with('provider')->findOrFail($id);

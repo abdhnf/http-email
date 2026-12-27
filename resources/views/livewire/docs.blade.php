@@ -1,6 +1,10 @@
 <div>
     <x-ui.page-header title="One line to change"
-        description="The API follows Resend's request and response format. Point an existing Resend integration at this server, or call it with any HTTP client." />
+        description="The API follows Resend's request and response format. Point an existing Resend integration at this server, or call it with any HTTP client.">
+        <x-slot:actions>
+            <x-ui.button variant="secondary" :href="route('docs.openapi')" download><x-ui.icon name="download" /> OpenAPI file</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
         <div class="min-w-0 space-y-4">
@@ -19,27 +23,31 @@
                 @endforeach
             </x-ui.card>
 
-            <x-ui.card :padding="false">
-                <h2 class="px-6 pb-2 pt-5 text-base">Endpoints</h2>
-                @foreach ($endpoints as [$method, $path, $desc])
-                    <div class="flex flex-col gap-1 border-t border-border px-6 py-3 sm:flex-row sm:items-baseline sm:gap-4">
-                        <code class="flex shrink-0 items-baseline gap-2 font-mono text-sm sm:w-56">
-                            <span class="w-12 text-xs text-muted-foreground">{{ $method }}</span>{{ $path }}
-                        </code>
-                        <p class="text-sm text-muted-foreground">{{ $desc }}</p>
+            {{-- The chosen group is kept in the address, so a link such as /dashboard/docs#contacts opens it. --}}
+            <x-ui.card :padding="false" x-data="{
+                groups: {{ Js::from(array_keys($groups)) }},
+                group: '{{ array_key_first($groups) }}',
+                read() { const name = location.hash.slice(1); if (this.groups.includes(name)) this.group = name },
+                show(name) { this.group = name; history.replaceState(history.state, '', '#' + name) },
+            }" x-init="read()" x-on:hashchange.window="read()">
+                <div class="px-6 pb-4 pt-5">
+                    <h2 class="text-base">Endpoints</h2>
+                    <div class="-mx-6 mt-3 overflow-x-auto px-6">
+                        <x-ui.segmented small role="tablist" aria-label="Endpoint group" class="w-max">
+                            @foreach ($groups as $name => $group)
+                                <button type="button" role="tab" id="tab-{{ $name }}" aria-controls="group-{{ $name }}" x-on:click="show('{{ $name }}')"
+                                        aria-selected="{{ $loop->first ? 'true' : 'false' }}" :aria-selected="group === '{{ $name }}'">{{ $group['title'] }}</button>
+                            @endforeach
+                        </x-ui.segmented>
                     </div>
-                @endforeach
-            </x-ui.card>
+                </div>
 
-            <x-ui.card :padding="false">
-                <h2 class="px-6 pb-2 pt-5 text-base">Request body</h2>
-                @foreach ($fields as [$name, $type, $desc])
-                    <div class="flex flex-col gap-1 border-t border-border px-6 py-3 sm:flex-row sm:gap-4">
-                        <div class="shrink-0 sm:w-56">
-                            <code class="font-mono text-sm">{{ $name }}</code>
-                            <span class="ml-1.5 text-xs text-muted-foreground">{{ $type }}</span>
-                        </div>
-                        <p class="text-sm text-muted-foreground">{{ $desc }}</p>
+                @foreach ($groups as $name => $group)
+                    <div role="tabpanel" id="group-{{ $name }}" aria-labelledby="tab-{{ $name }}" x-show="group === '{{ $name }}'" @unless ($loop->first) x-cloak @endunless>
+                        <p class="max-w-2xl px-6 pb-4 text-sm text-muted-foreground">{{ $group['description'] }}</p>
+                        @foreach ($group['endpoints'] as $endpoint)
+                            <x-docs.endpoint :$endpoint :$base />
+                        @endforeach
                     </div>
                 @endforeach
             </x-ui.card>
@@ -54,6 +62,18 @@
             </x-ui.card>
 
             <x-ui.card>
+                <h2 class="text-base">Key permissions</h2>
+                <dl class="mt-3 space-y-3">
+                    @foreach (\App\Models\ApiKey::PERMISSIONS as $value => $label)
+                        <div>
+                            <dt class="text-sm">{{ $label }}</dt>
+                            <dd class="text-sm text-muted-foreground">{{ \App\Models\ApiKey::DESCRIPTIONS[$value] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </x-ui.card>
+
+            <x-ui.card>
                 <h2 class="text-base">Headers</h2>
                 <dl class="mt-3 space-y-3">
                     @foreach ($headers as [$name, $desc])
@@ -63,6 +83,13 @@
                         </div>
                     @endforeach
                 </dl>
+            </x-ui.card>
+
+            <x-ui.card>
+                <h2 class="text-base">Lists</h2>
+                <p class="mt-1 text-sm text-muted-foreground">Newest first, 20 at a time. While <span class="font-mono">has_more</span> is true, ask again with <span class="font-mono">after</span> set to the last id.</p>
+                <pre tabindex="0" class="mt-3 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">GET /contacts?limit=100&amp;after=42</pre>
+                <p class="mt-3 text-sm text-muted-foreground">Each key can make {{ number_format((int) config('mailroute.api_rate_limit')) }} requests per minute.</p>
             </x-ui.card>
 
             <x-ui.card>

@@ -92,13 +92,16 @@
                     <div>
                         <span class="ui-label">Permission</span>
                         <div class="space-y-2">
-                            @foreach (['full_access' => 'Send, read and cancel emails.', 'sending_access' => 'Only send emails.'] as $value => $desc)
+                            @foreach ($grantable as $value => $label)
                                 <label class="ui-choice items-start gap-2.5 p-3">
                                     <input type="radio" wire:model.live="permission" value="{{ $value }}" class="mt-0.5 ui-check">
-                                    <span><span>{{ \App\Models\ApiKey::PERMISSIONS[$value] }}</span><br><span class="text-sm text-muted-foreground">{{ $desc }}</span></span>
+                                    <span><span>{{ $label }}</span><br><span class="text-sm text-muted-foreground">{{ \App\Models\ApiKey::DESCRIPTIONS[$value] }}</span></span>
                                 </label>
                             @endforeach
                         </div>
+                        @unless (isset($grantable['full_access']))
+                            <p class="mt-2 text-sm text-muted-foreground">Full access needs a role that can manage contacts, templates and broadcasts.</p>
+                        @endunless
                     </div>
                 </form>
             @endif
