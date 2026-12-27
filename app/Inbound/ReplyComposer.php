@@ -56,7 +56,7 @@ class ReplyComposer
     }
 
     /**
-     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, quote?: bool}  $input
+     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, quote?: bool}  $input  body is HTML
      *
      * @throws AuthorizationException when the user may not reply from this mailbox
      * @throws ValidationException
@@ -67,6 +67,8 @@ class ReplyComposer
         if (! in_array($mode, self::MODES, true) || ! $user->can('view_inbox') || ! $mailbox->canReply($user)) {
             throw new AuthorizationException('You cannot reply from this mailbox.');
         }
+
+        $body = MessageHtml::clean($input['body']);
 
         // From and Reply-To always come from the mailbox, never from the browser.
         $payload = [
@@ -79,11 +81,8 @@ class ReplyComposer
         ];
 
         $payload += $mode === 'forward'
-            ? $this->forwarded($email, $input['body'])
-            : [
-                'text' => $input['body'].(($input['quote'] ?? true) ? $this->quoted($email) : ''),
-                'headers' => $this->threadHeaders($email) ?: null,
-            ];
+            ? $this->forwarded($email, $body)
+            : $this->reply($email, $body, $input['quote'] ?? true) + ['headers' => $this->threadHeaders($email) ?: null];
 
         $sent = $this->intake->create($this->intake->normalize($payload), mailbox: [
             'mailbox_id' => $mailbox->id,
@@ -115,15 +114,27 @@ class ReplyComposer
         ];
     }
 
-    private function quoted(InboundEmail $email): string
+    /** @return array{text: string, html: string} */
+    private function reply(InboundEmail $email, string $body, bool $quote): array
     {
-        $lines = preg_split('/\r\n|\r|\n/', $this->plainText($email));
+        $out = ['text' => MessageHtml::toText($body), 'html' => $body];
+        if (! $quote) {
+            return $out;
+        }
 
-        return "\n\nOn {$email->received_at->format('j M Y, H:i')} UTC, {$this->from($email)} wrote:\n"
-            .implode("\n", array_map(fn ($line) => rtrim('> '.$line), $lines));
+        // The quote is the text of the original in both parts: its own HTML could restyle or break the reply.
+        $intro = "On {$email->received_at->format('j M Y, H:i')} UTC, {$this->from($email)} wrote:";
+        $original = $this->plainText($email);
+        $lines = array_map(fn ($line) => rtrim('> '.$line), preg_split('/\r\n|\r|\n/', $original));
+
+        return [
+            'text' => "{$out['text']}\n\n{$intro}\n".implode("\n", $lines),
+            'html' => $body."\n<br>\n<div>".e($intro)."</div>\n"
+                .'<blockquote style="margin: 0 0 0 8px; border-left: 2px solid #ccc; padding-left: 12px">'.nl2br(e($original)).'</blockquote>',
+        ];
     }
 
-    /** @return array{text: string, html?: string, attachments?: list<array<string, mixed>>} */
+    /** @return array{text: string, html: string, attachments?: list<array<string, mixed>>} */
     private function forwarded(InboundEmail $email, string $note): array
     {
         $header = implode("\n", array_filter([
@@ -135,7 +146,8 @@ class ReplyComposer
             $email->cc ? 'Cc: '.implode(', ', $email->cc) : null,
         ]));
 
-        $out = ['text' => "{$note}\n\n{$header}\n\n".$this->plainText($email, null)];
+        $original = $this->plainText($email, null);
+        $out = ['text' => ltrim(MessageHtml::toText($note)."\n\n{$header}\n\n{$original}")];
         $html = $email->html;
 
         foreach ($email->attachments as $i => $attachment) {
@@ -155,9 +167,8 @@ class ReplyComposer
             $out['attachments'][] = $item;
         }
 
-        if ($html !== null) {
-            $out['html'] = '<div>'.nl2br(e("{$note}\n\n{$header}"))."</div><br>\n".$html;
-        }
+        $out['html'] = ($note !== '' ? "{$note}\n<br>\n" : '').'<div>'.nl2br(e($header))."</div><br>\n"
+            .($html ?? '<div>'.nl2br(e($original)).'</div>');
 
         return $out;
     }

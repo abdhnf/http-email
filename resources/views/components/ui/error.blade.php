@@ -1,4 +1,4 @@
-@props(['for', 'class' => 'mt-1.5 text-[13px]'])
+@props(['for', 'class' => 'mt-1.5 text-xs'])
 
 {{-- Pairs with @invalid() on the field, which points aria-describedby at this id. --}}
 @error($for)

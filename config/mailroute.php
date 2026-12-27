@@ -7,9 +7,6 @@ return [
     // Start the queue worker from the scheduler (cron) instead of a supervisor.
     'queue_via_scheduler' => (bool) env('MAILROUTE_QUEUE_VIA_SCHEDULER', false),
 
-    // Reatoz UI palette: solar-sage, terracotta, warm-amber, plum-slate, nordic-blue or monochrome.
-    'palette' => env('MAILROUTE_PALETTE', 'nordic-blue'),
-
     // Failed dashboard sign-ins allowed per email+IP before a lockout (an IP gets 4x this across all emails).
     'login_max_attempts' => (int) env('MAILROUTE_LOGIN_MAX_ATTEMPTS', 5),
     'login_lockout_minutes' => (int) env('MAILROUTE_LOGIN_LOCKOUT_MINUTES', 30),

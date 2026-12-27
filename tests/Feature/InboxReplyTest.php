@@ -58,6 +58,42 @@ class InboxReplyTest extends TestCase
         $this->assertSame([['name' => 'source', 'value' => 'inbox']], $sent->tags);
     }
 
+    public function test_a_reply_is_sent_as_html_and_as_text(): void
+    {
+        $email = $this->received($this->fixture('lengkap'));
+        $email->update(['text' => "Baris <b>satu</b>\nBaris dua"]);
+
+        $sent = $this->send($email, input: ['body' => '<p>Halo <strong>Siti</strong>,</p><ul><li>Satu</li><li><a href="https://uns.test/a">Jadwal</a></li></ul>']);
+
+        $this->assertStringStartsWith('<p>Halo <strong>Siti</strong>,</p><ul><li>Satu</li><li><a href="https://uns.test/a">Jadwal</a></li></ul>', $sent->html);
+        // The original is quoted as text, so its markup cannot reach the reply.
+        $this->assertStringContainsString('Baris &lt;b&gt;satu&lt;/b&gt;<br />', $sent->html);
+        $this->assertStringContainsString("Halo Siti,\n\n- Satu\n- Jadwal (https://uns.test/a)", $sent->text);
+        $this->assertStringContainsString("\n> Baris <b>satu</b>\n> Baris dua", $sent->text);
+
+        $sent = $this->send($email, input: ['body' => '<p>Singkat</p>', 'quote' => false]);
+        $this->assertSame(['<p>Singkat</p>', 'Singkat'], [$sent->html, $sent->text]);
+    }
+
+    public function test_only_editor_formatting_survives_in_a_reply(): void
+    {
+        $sent = $this->send($this->received($this->fixture('sederhana')), input: ['quote' => false, 'body' => '<p style="text-align: center; background: url(https://x.test/a)" onclick="x()">Halo</p>'
+            .'<script>alert(1)</script><style>p{color:red}</style><iframe src="https://x.test"></iframe><form action="https://x.test"><input name="a"></form>'
+            .'<a href="javascript:alert(1)">klik</a><img src="data:image/png;base64,AAAA" onerror="x()"><img src="https://uns.test/logo.png" alt="Logo">']);
+
+        $this->assertStringContainsString('<p style="text-align: center">Halo</p>', $sent->html);
+        $this->assertStringContainsString('<img src="https://uns.test/logo.png" alt="Logo"', $sent->html);
+        $this->assertDoesNotMatchRegularExpression('/script|alert|onclick|onerror|iframe|<form|<input|<style|x\.test|data:/i', $sent->html);
+    }
+
+    public function test_a_forward_without_a_note_starts_with_the_original_header(): void
+    {
+        $sent = $this->send($this->received($this->fixture('sederhana')), 'forward', ['to' => ['rekan@uns.test'], 'body' => '']);
+
+        $this->assertStringStartsWith('<div>---------- Forwarded message', $sent->html);
+        $this->assertStringStartsWith('---------- Forwarded message', $sent->text);
+    }
+
     public function test_the_built_message_keeps_the_thread_headers(): void
     {
         $sent = $this->send($this->received($this->fixture('lengkap')));

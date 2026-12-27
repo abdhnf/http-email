@@ -157,6 +157,8 @@ class AccessControlTest extends TestCase
             ->set('to', 'one@example.com, two@example.com')
             ->set('subject', 'From the dashboard')
             ->set('tags', 'category:test')
+            ->call('send')->assertHasErrors('html')
+            ->set('html', '<p>Hello</p>')
             ->call('send')
             ->assertHasNoErrors();
 

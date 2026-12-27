@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="{{ config('mailroute.palette') }}">
+<html lang="en">
 <head>
     @include('layouts.head')
 </head>

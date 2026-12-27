@@ -1,25 +1,26 @@
-<div class="rz-auth-body">
-    <x-ui.theme-toggle class="fixed! right-5 top-5 z-10" />
+<div class="grid min-h-screen place-items-center px-4 py-10">
+    <x-ui.theme-toggle class="fixed! right-4 top-4 z-10" />
 
-    <div class="rz-auth-shell">
-        <div class="rz-auth-hero panel-gradient">
-            <p class="flex items-center gap-2.5 text-[17px] font-bold"><x-ui.logo class="size-9" /> mailroute</p>
-            <h1>One API for every mail server.</h1>
-            <p>Send through your own SMTP servers, Resend, SendGrid and Mailgun from a single endpoint, with routing, failover and per-provider limits.</p>
-            <p class="font-mono text-[13px]">POST {{ url('/emails') }}</p>
+    <main class="ui-enter grid w-full max-w-4xl items-center gap-x-16 gap-y-8 lg:grid-cols-[1fr_24rem]">
+        <div class="max-lg:hidden">
+            <p class="flex items-center gap-2.5 text-base"><x-ui.logo class="size-8" /> mailroute</p>
+            <h1 class="mt-8 text-5xl leading-[1.08] tracking-[-0.03em]">One API for every mail server.</h1>
+            <p class="mt-4 max-w-md text-base text-muted-foreground">Send through your own SMTP servers, Resend, SendGrid and Mailgun from a single endpoint, with routing, failover and per-provider limits.</p>
+            <p class="mt-6 w-fit break-all rounded-md bg-card px-2.5 py-1.5 font-mono text-xs shadow-button">POST {{ url('/emails') }}</p>
         </div>
 
-        <div class="rz-auth-panel">
-            <p class="mb-6 flex items-center gap-2 text-[17px] font-bold lg:hidden"><x-ui.logo class="size-7" /> mailroute</p>
-            <div class="rz-auth-head">
-                <h2 class="font-semibold">{{ $setup ? 'Create the admin account' : 'Sign in to the dashboard' }}</h2>
-                <p>{{ $setup ? 'No users exist yet. This account manages providers, routes and API keys.' : 'Manage providers, routes and API keys.' }}</p>
+        <div>
+            <p class="mb-5 flex items-center gap-2 text-base lg:hidden"><x-ui.logo class="size-7" /> mailroute</p>
+            <x-ui.card>
+            <div class="mb-6">
+                <h2 class="text-lg">{{ $setup ? 'Create the admin account' : 'Sign in to the dashboard' }}</h2>
+                <p class="mt-1 text-muted-foreground">{{ $setup ? 'No users exist yet. This account manages providers, routes and API keys.' : 'Manage providers, routes and API keys.' }}</p>
             </div>
 
             @if ($setupLocked)
-                <div class="rz-well mb-5 text-[13px] leading-relaxed text-muted">
-                    No admin account exists yet. Open the setup link that contains your <code class="font-mono text-ink">MAILROUTE_SETUP_TOKEN</code>,
-                    or run <code class="font-mono text-ink">php artisan app:create-admin</code> on the server.
+                <div class="ui-well mb-5 text-sm text-muted-foreground">
+                    No admin account exists yet. Open the setup link that contains your <code class="font-mono text-foreground">MAILROUTE_SETUP_TOKEN</code>,
+                    or run <code class="font-mono text-foreground">php artisan app:create-admin</code> on the server.
                 </div>
             @endif
 
@@ -37,28 +38,28 @@
             @endif
                 @if ($setup)
                     <div>
-                        <label for="name" class="form-label">Name</label>
-                        <input wire:model="name" @invalid('name') id="name" type="text" class="form-control" autocomplete="name" required>
+                        <label for="name" class="ui-label">Name</label>
+                        <input wire:model="name" @invalid('name') id="name" type="text" class="ui-field" autocomplete="name" required>
                         <x-ui.error for="name" />
                     </div>
                 @endif
 
                 <div>
-                    <label for="email" class="form-label">Email</label>
-                    <input wire:model="email" @invalid('email') id="email" type="email" class="form-control" autocomplete="email" required autofocus>
+                    <label for="email" class="ui-label">Email</label>
+                    <input wire:model="email" @invalid('email') id="email" type="email" class="ui-field" autocomplete="email" required autofocus>
                     <x-ui.error for="email" />
                 </div>
 
                 <div>
-                    <label for="password" class="form-label">Password</label>
-                    <input wire:model="password" @invalid('password') id="password" type="password" class="form-control" autocomplete="{{ $setup ? 'new-password' : 'current-password' }}" required>
-                    @if ($setup)<p class="mt-1.5 text-[12px] text-muted">At least 10 characters.</p>@endif
+                    <label for="password" class="ui-label">Password</label>
+                    <input wire:model="password" @invalid('password') id="password" type="password" class="ui-field" autocomplete="{{ $setup ? 'new-password' : 'current-password' }}" required>
+                    @if ($setup)<p class="mt-1.5 text-xs text-muted-foreground">At least 10 characters.</p>@endif
                     <x-ui.error for="password" />
                 </div>
 
                 @unless ($setup)
-                    <label class="flex items-center gap-2 text-sm text-muted">
-                        <input wire:model="remember" type="checkbox" class="form-check-input"> Keep me signed in
+                    <label class="flex items-center gap-2 text-sm text-muted-foreground">
+                        <input wire:model="remember" type="checkbox" class="ui-check"> Keep me signed in
                     </label>
                 @endunless
 
@@ -82,7 +83,7 @@
                         <div x-ref="box" class="min-h-[78px]"></div>
                     </div>
                 @endif
-                <x-ui.error for="captcha" class="text-[13px]" />
+                <x-ui.error for="captcha" class="text-sm" />
 
                 <x-ui.button type="submit" size="lg" class="w-full" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="login">{{ $setup ? 'Create account' : 'Sign in' }}</span>
@@ -90,7 +91,7 @@
                 </x-ui.button>
 
                 @if ($captchaMode === 'v3')
-                    <p class="text-center text-[11.5px] leading-relaxed text-muted">
+                    <p class="text-center text-xs text-muted-foreground">
                         Protected by reCAPTCHA. Google's
                         <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="underline">Privacy Policy</a> and
                         <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" class="underline">Terms of Service</a> apply.
@@ -104,6 +105,7 @@
             @elseif ($captchaMode === 'v3')
                 <script src="https://www.google.com/recaptcha/api.js?render={{ urlencode($captchaSiteKey) }}" async defer></script>
             @endif
+            </x-ui.card>
         </div>
-    </div>
+    </main>
 </div>

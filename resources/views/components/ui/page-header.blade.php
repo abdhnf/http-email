@@ -1,13 +1,13 @@
 @props(['title', 'description' => null])
 
-<header class="rz-topbar mb-6">
-    <div class="rz-topbar-title">
-        <h1 class="whitespace-normal break-words">{{ $title }}</h1>
+<header class="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div class="min-w-0">
+        <h1 class="break-words text-2xl leading-8 tracking-[-0.01em]">{{ $title }}</h1>
         @if ($description)
-            <p class="rz-topbar-sub max-w-2xl">{{ $description }}</p>
+            <p class="mt-1 max-w-2xl text-muted-foreground">{{ $description }}</p>
         @endif
     </div>
     @isset($actions)
-        <div class="rz-topbar-actions max-sm:justify-start">{{ $actions }}</div>
+        <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
     @endisset
 </header>

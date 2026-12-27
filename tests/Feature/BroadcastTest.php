@@ -350,7 +350,7 @@ class BroadcastTest extends TestCase
             ->assertSee('Preview email');
     }
 
-    public function test_the_review_step_groups_the_details_into_bento_cards(): void
+    public function test_the_review_step_shows_every_detail(): void
     {
         $this->actingAs($this->owner());
         $list = ContactList::create(['name' => 'Newsletter']);
@@ -374,8 +374,7 @@ class BroadcastTest extends TestCase
             ->assertSee('All subscribed')
             ->assertSee('HTML and text')
             ->assertSee('60 email')
-            ->assertSee('Send now')
-            ->assertSeeHtml('bg-accent');
+            ->assertSee('Send now');
     }
 
     public function test_the_review_step_shows_a_scheduled_delivery(): void

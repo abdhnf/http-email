@@ -47,7 +47,6 @@ class Compose extends Component
     {
         $this->authorize('send_emails');
         $this->from = (string) Setting::get('default_from');
-        $this->html = "<h1>Hello!</h1>\n<p>Write your message here.</p>";
 
         if ($this->copyOf !== '' && preg_match('/^[0-9a-f-]{36}$/i', $this->copyOf)) {
             $source = Email::find($this->copyOf);
@@ -70,6 +69,7 @@ class Compose extends Component
     public function send(EmailIntake $intake)
     {
         $this->authorize('send_emails');
+        $this->resetErrorBag();
 
         $list = fn (string $v) => array_values(array_filter(array_map('trim', preg_split('/[,;\n]+/', $v))));
         $tags = collect($list($this->tags))->map(function ($t) {

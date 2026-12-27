@@ -369,11 +369,14 @@ Email masuk adalah konten tidak tepercaya, berbeda dari email keluar yang dituli
 | `cc` | Hanya untuk balas semua, tanpa alamat mailbox sendiri |
 | `headers` | `In-Reply-To`, dan `References` lama + Message-ID email itu |
 | `tags` | `source:inbox` |
+| `html` | Isi dari editor Tiptap, dibersihkan `App\Inbound\MessageHtml` (hanya format yang dikenal) |
+| `text` | Diturunkan dari `html` |
 
 - Buang CR/LF dari nilai header yang berasal dari email masuk.
 - `EmailIntake::create()` langsung men-dispatch job. Tambahkan parameter opsional untuk `mailbox_id`, `thread_id`, dan
   `sent_by_user_id`, supaya tersimpan dalam transaksi yang sama.
 - Cek `can_reply` di server.
+- Kutipan email asli di balasan selalu berupa teks, juga di bagian HTML, supaya markup pengirim tidak ikut masuk.
 - Meneruskan menyertakan lampiran asli, dengan batas 40 MB yang sudah ada.
 
 **Perhatian pada provider:** email dari Inbox selalu berangkat dengan alamat mailbox. *Default sender* provider tidak

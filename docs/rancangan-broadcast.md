@@ -698,6 +698,8 @@ punya akses broadcast tidak jatuh ke halaman kosong.
 - Daftar: tabel di desktop, kartu bertumpuk di mobile (pola `livewire/emails/index.blade.php`).
 - Progress kampanye: bar `h-1` + angka tabular, seperti bar kuota provider.
 - Preview: iframe `sandbox="allow-popups"` dengan tinggi tetap — sama seperti `email-body`.
+- **Diperbarui 2026-12-27:** isi template dan broadcast kini ditulis di editor Tiptap (`<x-ui.editor>`), dengan mode sumber HTML.
+  Catatan awal di bawah ini tidak berlaku lagi.
 - Editor template sengaja **textarea monospace + panel preview**, bukan rich text editor. Konsisten
   dengan halaman Compose yang sudah ada dan tidak menambah dependensi JS. Rich editor (Tiptap dll.)
   dicatat sebagai pekerjaan lanjutan.
@@ -877,7 +879,6 @@ Kontak berlangganan tidak pernah dihapus oleh prune, dan email yang masih di ant
   menambahkannya berarti mengubah isi email user dan menyimpan event tambahan.
 - A/B test, automation/drip sequence, segment builder berbasis query bebas.
 - Webhook bounce/complaint dari provider.
-- Rich text editor untuk template.
 - Multi-kanal (SMS/WhatsApp) — hanya bentuk skemanya yang disiapkan.
 
 ## 15. Daftar file

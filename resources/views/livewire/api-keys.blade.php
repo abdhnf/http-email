@@ -13,31 +13,31 @@
             </x-ui.empty>
         @else
             {{-- Phones: one card per key --}}
-            <ul class="divide-y divide-line md:hidden">
+            <ul class="divide-y divide-border md:hidden">
                 @foreach ($keys as $k)
                     <li wire:key="mk-{{ $k->id }}" class="px-4 py-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="truncate text-[14px] font-medium">{{ $k->name }}</p>
-                                <p class="mt-0.5 font-mono text-[12.5px] text-muted">{{ $k->prefix }}…</p>
+                                <p class="truncate text-sm">{{ $k->name }}</p>
+                                <p class="mt-0.5 font-mono text-sm text-muted-foreground">{{ $k->prefix }}…</p>
                             </div>
                             @if ($k->revoked_at)
                                 <x-ui.badge tone="bad">Revoked</x-ui.badge>
                             @else
-                                <x-ui.badge :tone="$k->permission === 'full_access' ? 'accent' : 'neutral'" class="shrink-0">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
+                                <x-ui.badge :tone="$k->permission === 'full_access' ? 'info' : 'neutral'" class="shrink-0">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
                             @endif
                         </div>
-                        <div class="mt-2 flex items-center justify-between gap-3 text-[12.5px] text-muted">
+                        <div class="mt-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
                             <span>{{ number_format($k->emails_count) }} emails · used {{ $k->last_used_at?->diffForHumans(short: true) ?? 'never' }}</span>
                             @unless ($k->revoked_at)
-                                <x-ui.button variant="ghost" size="sm" wire:click="revoke({{ $k->id }})" wire:confirm="Revoke {{ $k->name }}? Apps using it will get 403 immediately." class="text-bad hover:bg-bad-soft hover:text-bad">Revoke</x-ui.button>
+                                <x-ui.button variant="ghost" size="sm" wire:click="revoke({{ $k->id }})" wire:confirm="Revoke {{ $k->name }}? Apps using it will get 403 immediately." class="text-bad">Revoke</x-ui.button>
                             @endunless
                         </div>
                     </li>
                 @endforeach
             </ul>
 
-            <table class="table min-w-[640px] max-md:hidden">
+            <table class="ui-table min-w-[640px] max-md:hidden">
                 <thead>
                     <tr>
                         <th>Name</th>
@@ -51,20 +51,20 @@
                 <tbody>
                     @foreach ($keys as $k)
                         <tr wire:key="key-{{ $k->id }}">
-                            <td class="font-medium">{{ $k->name }}</td>
-                            <td class="font-mono text-[12.5px] text-muted">{{ $k->prefix }}…</td>
+                            <td>{{ $k->name }}</td>
+                            <td class="font-mono text-sm text-muted-foreground">{{ $k->prefix }}…</td>
                             <td>
                                 @if ($k->revoked_at)
                                     <x-ui.badge tone="bad">Revoked</x-ui.badge>
                                 @else
-                                    <x-ui.badge :tone="$k->permission === 'full_access' ? 'accent' : 'neutral'">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
+                                    <x-ui.badge :tone="$k->permission === 'full_access' ? 'info' : 'neutral'">{{ \App\Models\ApiKey::PERMISSIONS[$k->permission] }}</x-ui.badge>
                                 @endif
                             </td>
                             <td class="text-right tabular-nums">{{ number_format($k->emails_count) }}</td>
-                            <td class="text-muted">{{ $k->last_used_at?->diffForHumans() ?? 'Never' }}</td>
+                            <td class="text-muted-foreground">{{ $k->last_used_at?->diffForHumans() ?? 'Never' }}</td>
                             <td class="text-right">
                                 @unless ($k->revoked_at)
-                                    <x-ui.button variant="ghost" size="sm" wire:click="revoke({{ $k->id }})" wire:confirm="Revoke {{ $k->name }}? Apps using it will get 403 immediately." class="text-bad hover:bg-bad-soft hover:text-bad">Revoke</x-ui.button>
+                                    <x-ui.button variant="ghost" size="sm" wire:click="revoke({{ $k->id }})" wire:confirm="Revoke {{ $k->name }}? Apps using it will get 403 immediately." class="text-bad">Revoke</x-ui.button>
                                 @endunless
                             </td>
                         </tr>
@@ -77,29 +77,25 @@
     @if ($showForm)
         <x-ui.modal :title="$newToken ? 'Copy your key' : 'Create API key'" close="close">
             @if ($newToken)
-                <div x-data="{ copied: false }">
-                    <p class="text-sm text-muted">This is the only time the key is shown. Store it somewhere safe.</p>
-                    <div class="mt-4 flex items-center gap-2 rounded-xl border border-line bg-canvas p-2 pl-3">
-                        <code class="min-w-0 flex-1 break-all font-mono text-[13px]">{{ $newToken }}</code>
-                        <x-ui.button size="sm" variant="secondary" x-on:click="navigator.clipboard.writeText(@js($newToken)); copied = true; setTimeout(() => copied = false, 1500)">
-                            <span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
-                        </x-ui.button>
-                    </div>
+                <p class="text-muted-foreground">This is the only time the key is shown. Store it somewhere safe.</p>
+                <div class="mt-4 flex items-center gap-2 rounded-md bg-muted p-2 pl-3">
+                    <code class="min-w-0 flex-1 break-all font-mono">{{ $newToken }}</code>
+                    <x-ui.copy js="{{ Js::from($newToken) }}" />
                 </div>
             @else
                 <form id="key-form" wire:submit="save" class="space-y-4">
                     <div>
-                        <label for="k-name" class="form-label">Name</label>
-                        <input id="k-name" wire:model="name" @invalid('name') class="form-control" placeholder="e.g. Production app" autofocus>
+                        <label for="k-name" class="ui-label">Name</label>
+                        <input id="k-name" wire:model="name" @invalid('name') class="ui-field" placeholder="e.g. Production app" autofocus>
                         <x-ui.error for="name" />
                     </div>
                     <div>
-                        <span class="form-label">Permission</span>
+                        <span class="ui-label">Permission</span>
                         <div class="space-y-2">
                             @foreach (['full_access' => 'Send, read and cancel emails.', 'sending_access' => 'Only send emails.'] as $value => $desc)
-                                <label @class(['flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm', 'border-accent bg-accent-soft' => $permission === $value, 'border-line' => $permission !== $value])>
-                                    <input type="radio" wire:model.live="permission" value="{{ $value }}" class="mt-0.5 form-check-input">
-                                    <span><span class="font-medium">{{ \App\Models\ApiKey::PERMISSIONS[$value] }}</span><br><span class="text-[12.5px] text-muted">{{ $desc }}</span></span>
+                                <label class="ui-choice items-start gap-2.5 p-3">
+                                    <input type="radio" wire:model.live="permission" value="{{ $value }}" class="mt-0.5 ui-check">
+                                    <span><span>{{ \App\Models\ApiKey::PERMISSIONS[$value] }}</span><br><span class="text-sm text-muted-foreground">{{ $desc }}</span></span>
                                 </label>
                             @endforeach
                         </div>

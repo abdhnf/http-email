@@ -176,7 +176,8 @@ class InboxAccessTest extends TestCase
             ->call('compose', $this->email->id, 'reply')
             ->assertSet('subject', 'Re: Résumé dan foto')
             ->call('send')->assertHasErrors('body')
-            ->set('body', 'Baik.')->set('to', 'bukan-alamat')->call('send')->assertHasErrors('to')
+            ->set('body', '<p> </p>')->call('send')->assertHasErrors('body')
+            ->set('body', '<p>Baik.</p>')->set('to', 'bukan-alamat')->call('send')->assertHasErrors('to')
             ->set('to', '"Siti, Tim" <balas@pengirim.test>')->call('send')->assertHasNoErrors()
             ->assertSet('composeFor', null)->assertSee('Baik.');
         $page->call('send');

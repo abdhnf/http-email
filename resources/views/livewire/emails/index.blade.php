@@ -3,39 +3,39 @@
         <x-slot:actions>
             @can('manage_emails')
                 <x-ui.button variant="secondary" wire:click="retryFailed" wire:confirm="Queue every failed email matching these filters again?">
-                    <x-ui.icon name="refresh" class="size-4" /> Retry failed
+                    <x-ui.icon name="refresh" /> Retry failed
                 </x-ui.button>
             @endcan
             @can('export_emails')
-                <x-ui.button variant="secondary" :href="$exportUrl" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" class="size-4" /> Export CSV</x-ui.button>
+                <x-ui.button variant="secondary" :href="$exportUrl" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" /> Export CSV</x-ui.button>
             @endcan
             @can('send_emails')
-                <x-ui.button :href="route('compose')"><x-ui.icon name="send" class="size-4" /> Send email</x-ui.button>
+                <x-ui.button :href="route('compose')"><x-ui.icon name="send" /> Send email</x-ui.button>
             @endcan
         </x-slot:actions>
     </x-ui.page-header>
 
     {{-- Status tabs --}}
-    <div class="rz-cat-pills mb-4" role="group" aria-label="Filter">
+    <x-ui.segmented ground class="mb-4" role="group" aria-label="Filter">
         @foreach (['' => 'All'] + array_combine(\App\Models\Email::STATUSES, array_map('ucfirst', \App\Models\Email::STATUSES)) as $value => $label)
-            <button type="button" wire:click="$set('status', '{{ $value }}')" @class(['rz-cat-pill', 'is-active' => $status === $value]) aria-pressed="{{ $status === $value ? 'true' : 'false' }}">
+            <button type="button" wire:click="$set('status', '{{ $value }}')" @class(['is-active' => $status === $value]) aria-pressed="{{ $status === $value ? 'true' : 'false' }}">
                 {{ $label }}
-                <span class="text-[11px] tabular-nums">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
+                <span class="text-xs tabular-nums">{{ number_format($value === '' ? $counts->sum() : ($counts[$value] ?? 0)) }}</span>
             </button>
         @endforeach
-    </div>
+    </x-ui.segmented>
 
     <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="relative sm:w-80">
-            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input wire:model.live.debounce.400ms="search" type="search" class="form-control pl-9" placeholder="Search subject, address or ID" aria-label="Search emails">
+            <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search subject, address or ID" aria-label="Search emails">
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex">
-            <select wire:model.live="provider" class="form-select sm:w-44" aria-label="Provider">
+            <select wire:model.live="provider" class="ui-field sm:w-44" aria-label="Provider">
                 <option value="">All providers</option>
                 @foreach ($providers as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach
             </select>
-            <select wire:model.live="range" class="form-select sm:w-40" aria-label="Time range">
+            <select wire:model.live="range" class="ui-field sm:w-40" aria-label="Time range">
                 <option value="">Any time</option>
                 <option value="1h">Last hour</option>
                 <option value="24h">Last 24 hours</option>
@@ -46,7 +46,7 @@
         @if ($search || $status || $provider || $range)
             <x-ui.button variant="ghost" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
         @endif
-        <span class="text-[13px] text-muted sm:ml-auto">{{ number_format($emails->total()) }} {{ Str::plural('email', $emails->total()) }}</span>
+        <span class="text-sm text-muted-foreground sm:ml-auto">{{ number_format($emails->total()) }} {{ Str::plural('email', $emails->total()) }}</span>
     </div>
 
     <x-ui.card :padding="false" class="relative overflow-x-auto">
@@ -54,29 +54,29 @@
             <x-ui.empty title="No emails found" :description="($search || $status || $provider || $range) ? 'Try different filters.' : 'Emails sent through the API show up here.'" />
         @else
             {{-- Phones: one card per email --}}
-            <ul class="divide-y divide-line md:hidden">
+            <ul class="divide-y divide-border md:hidden">
                 @foreach ($emails as $e)
                     <li wire:key="m-{{ $e->id }}">
-                        <button type="button" wire:click="open('{{ $e->id }}')" @class(['block w-full px-4 py-3.5 text-left transition-colors active:bg-surface-2', 'bg-accent-soft/60' => $previewId === $e->id])>
+                        <button type="button" wire:click="open('{{ $e->id }}')" @class(['block w-full px-4 py-3.5 text-left transition-colors active:bg-accent', 'bg-accent' => $previewId === $e->id])>
                             <div class="flex items-baseline gap-3">
-                                <p class="min-w-0 flex-1 truncate text-[14px] font-medium">{{ implode(', ', $e->to) }}</p>
-                                <span class="shrink-0 text-[12px] text-muted">{{ $e->created_at->diffForHumans(short: true) }}</span>
+                                <p class="min-w-0 flex-1 truncate text-sm">{{ implode(', ', $e->to) }}</p>
+                                <span class="shrink-0 text-xs text-muted-foreground">{{ $e->created_at->diffForHumans(short: true) }}</span>
                             </div>
-                            <p class="mt-0.5 flex items-center gap-1.5 text-[13.5px]">
+                            <p class="mt-0.5 flex items-center gap-1.5 text-sm">
                                 <span class="truncate">{{ $e->subject }}</span>
-                                @if ($e->attachments_count)<x-ui.icon name="paperclip" class="size-3.5 text-muted" />@endif
+                                @if ($e->attachments_count)<x-ui.icon name="paperclip" class="size-3.5 text-muted-foreground" />@endif
                             </p>
-                            <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted">
+                            <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                                 <x-ui.status :status="$e->status" />
                                 @if ($e->provider)<span class="max-w-40 truncate">{{ $e->provider->name }}</span>@endif
-                                @foreach (array_slice($e->tags ?? [], 0, 1) as $t)<span class="rounded bg-surface-2 px-1.5">{{ $t['name'] }}{{ ($t['value'] ?? '') !== '' ? ':'.$t['value'] : '' }}</span>@endforeach
+                                @foreach (array_slice($e->tags ?? [], 0, 1) as $t)<span class="rounded-sm bg-muted px-1.5">{{ $t['name'] }}{{ ($t['value'] ?? '') !== '' ? ':'.$t['value'] : '' }}</span>@endforeach
                             </div>
                         </button>
                     </li>
                 @endforeach
             </ul>
 
-            <table class="table min-w-[820px] max-md:hidden">
+            <table class="ui-table min-w-[820px] max-md:hidden">
                 <thead>
                     <tr>
                         <th>Recipient</th>
@@ -88,31 +88,28 @@
                 </thead>
                 <tbody>
                     @foreach ($emails as $e)
-                        <tr wire:key="e-{{ $e->id }}" wire:click="open('{{ $e->id }}')" @class([
-                            'cursor-pointer border-t border-line transition-colors hover:bg-surface-2/60',
-                            'bg-accent-soft/60' => $previewId === $e->id,
-                        ])>
+                        <tr wire:key="e-{{ $e->id }}" wire:click="open('{{ $e->id }}')" @class(['cursor-pointer', 'bg-accent' => $previewId === $e->id])>
                             <td class="max-w-64">
                                 {{-- The row is clickable for the mouse; this button is the same action for the keyboard. --}}
-                                <button type="button" wire:click.stop="open('{{ $e->id }}')" class="block max-w-full truncate text-left font-medium">{{ implode(', ', $e->to) }}</button>
-                                <p class="truncate text-[12px] text-muted">{{ $e->from }}</p>
+                                <button type="button" wire:click.stop="open('{{ $e->id }}')" class="block max-w-full truncate text-left">{{ implode(', ', $e->to) }}</button>
+                                <p class="truncate text-xs text-muted-foreground">{{ $e->from }}</p>
                             </td>
                             <td class="max-w-96">
                                 <div class="flex items-center gap-1.5">
                                     <span class="truncate">{{ $e->subject }}</span>
-                                    @if ($e->attachments_count)<x-ui.icon name="paperclip" class="size-3.5 text-muted" />@endif
+                                    @if ($e->attachments_count)<x-ui.icon name="paperclip" class="size-3.5 text-muted-foreground" />@endif
                                 </div>
                                 @if ($e->tags)
-                                    <div class="mt-1 flex gap-1">@foreach (array_slice($e->tags, 0, 2) as $t)<span class="rounded bg-surface-2 px-1.5 text-[11px] text-muted">{{ $t['name'] }}{{ ($t['value'] ?? '') !== '' ? ':'.$t['value'] : '' }}</span>@endforeach</div>
+                                    <div class="mt-1 flex gap-1">@foreach (array_slice($e->tags, 0, 2) as $t)<span class="rounded-sm bg-muted px-1.5 text-xs text-muted-foreground">{{ $t['name'] }}{{ ($t['value'] ?? '') !== '' ? ':'.$t['value'] : '' }}</span>@endforeach</div>
                                 @endif
                             </td>
                             <td><x-ui.status :status="$e->status" /></td>
-                            <td class="text-muted">
+                            <td class="text-muted-foreground">
                                 @if ($e->provider)
-                                    <span class="inline-flex items-center gap-1.5"><x-ui.provider-icon :type="$e->provider->type" class="size-5 text-[10px]" /><span class="max-w-40 truncate">{{ $e->provider->name }}</span></span>
+                                    <span class="inline-flex items-center gap-1.5"><x-ui.provider-icon :type="$e->provider->type" class="size-5 text-xs" /><span class="max-w-40 truncate">{{ $e->provider->name }}</span></span>
                                 @else None yet @endif
                             </td>
-                            <td class="whitespace-nowrap text-right text-muted" title="{{ $e->created_at }}">{{ $e->created_at->diffForHumans() }}</td>
+                            <td class="whitespace-nowrap text-right text-muted-foreground" title="{{ $e->created_at }}">{{ $e->created_at->diffForHumans() }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -125,53 +122,54 @@
     {{-- Drawer --}}
     @if ($preview)
         @php $canRead = $preview->contentVisibleTo(auth()->user()); @endphp
-        <div class="rz-sheet-backdrop fixed z-[1080]" wire:click="close" x-data x-on:keydown.escape.window="$wire.close()"></div>
-        <aside class="fixed inset-y-0 right-0 z-[1085] flex w-full max-w-2xl flex-col overflow-hidden bg-surface shadow-(--rz-shadow-raised) sm:rounded-l-[1.75rem] anim-drawer-in" x-data x-trap="true" role="dialog" aria-modal="true" aria-label="Email {{ $preview->subject }}">
-            <div class="flex items-start gap-3 border-b border-line px-6 py-4">
+        <div class="ui-overlay" x-data x-trap.inert.noscroll="true" x-on:keydown.escape.window="$wire.close()">
+        <div class="ui-backdrop" wire:click="close"></div>
+        <aside class="ui-drawer ui-drawer--right w-full max-w-2xl overflow-hidden sm:rounded-l-lg" role="dialog" aria-modal="true" aria-label="Email {{ $preview->subject }}">
+            <div class="flex items-start gap-3 border-b border-border px-6 py-4">
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2"><x-ui.status :status="$preview->status" /><span class="text-[12px] text-muted">{{ $preview->created_at->format('j M Y, H:i') }}</span></div>
-                    <h2 class="mt-1.5 text-[18px] font-semibold leading-snug">{{ $preview->subject }}</h2>
+                    <div class="flex items-center gap-2"><x-ui.status :status="$preview->status" /><span class="text-xs text-muted-foreground">{{ $preview->created_at->format('j M Y, H:i') }}</span></div>
+                    <h2 class="mt-1.5 text-lg leading-snug">{{ $preview->subject }}</h2>
                 </div>
-                <button type="button" wire:click="close" class="rz-theme-dialog-close" aria-label="Close"><x-ui.icon name="x" /></button>
+                <button type="button" wire:click="close" class="ui-icon-btn" aria-label="Close"><x-ui.icon name="x" /></button>
             </div>
 
             <div class="flex-1 overflow-y-auto">
-                <dl class="grid grid-cols-1 gap-x-4 gap-y-1.5 px-6 py-4 text-[13px] sm:grid-cols-[80px_1fr]">
-                    <dt class="text-muted">From</dt><dd class="break-words">{{ $preview->from }}</dd>
-                    <dt class="text-muted">To</dt><dd class="break-words">{{ implode(', ', $preview->to) }}</dd>
-                    @if ($preview->cc)<dt class="text-muted">Cc</dt><dd class="break-words">{{ implode(', ', $preview->cc) }}</dd>@endif
-                    @if ($preview->bcc)<dt class="text-muted">Bcc</dt><dd class="break-words">{{ implode(', ', $preview->bcc) }}</dd>@endif
-                    @if ($preview->reply_to)<dt class="text-muted">Reply-To</dt><dd class="break-words">{{ implode(', ', $preview->reply_to) }}</dd>@endif
-                    <dt class="text-muted">Provider</dt><dd>{{ $preview->provider?->name ?? 'None yet' }}{{ $preview->routingRule ? ' · route '.$preview->routingRule->name : '' }}</dd>
+                <dl class="grid grid-cols-1 gap-x-4 gap-y-1.5 px-6 py-4 text-sm sm:grid-cols-[80px_1fr]">
+                    <dt class="text-muted-foreground">From</dt><dd class="break-words">{{ $preview->from }}</dd>
+                    <dt class="text-muted-foreground">To</dt><dd class="break-words">{{ implode(', ', $preview->to) }}</dd>
+                    @if ($preview->cc)<dt class="text-muted-foreground">Cc</dt><dd class="break-words">{{ implode(', ', $preview->cc) }}</dd>@endif
+                    @if ($preview->bcc)<dt class="text-muted-foreground">Bcc</dt><dd class="break-words">{{ implode(', ', $preview->bcc) }}</dd>@endif
+                    @if ($preview->reply_to)<dt class="text-muted-foreground">Reply-To</dt><dd class="break-words">{{ implode(', ', $preview->reply_to) }}</dd>@endif
+                    <dt class="text-muted-foreground">Provider</dt><dd>{{ $preview->provider?->name ?? 'None yet' }}{{ $preview->routingRule ? ' · route '.$preview->routingRule->name : '' }}</dd>
                 </dl>
 
                 @if ($preview->failed_reason && $preview->status !== 'sent')
-                    <div class="mx-6 mb-4 rounded-xl border border-bad/25 bg-bad-soft px-4 py-3 text-[13px] text-bad">{{ $preview->failed_reason }}</div>
+                    <div class="mx-6 mb-4 ui-alert bg-bad-soft text-bad">{{ $preview->failed_reason }}</div>
                 @endif
 
-                <div class="mx-6 overflow-hidden rounded-card border border-line">
+                <div class="mx-6 overflow-hidden rounded-lg border border-border">
                     @if ($canRead)
                         <x-email-body :email="$preview" height="h-[360px] sm:h-[420px]" />
                     @else
                         <div class="flex flex-col items-center px-6 py-12 text-center">
-                            <x-ui.icon name="shield" class="size-6 text-muted" />
-                            <p class="mt-2 text-sm font-medium">Content hidden</p>
-                            <p class="mt-1 text-[13px] text-muted">{{ $preview->mailbox_id ? 'This was sent from the inbox. Only members of that mailbox can read it.' : 'Your role can see delivery details but not email content.' }}</p>
+                            <x-ui.icon name="shield" class="size-6 text-muted-foreground" />
+                            <p class="mt-2 text-sm">Content hidden</p>
+                            <p class="mt-1 text-sm text-muted-foreground">{{ $preview->mailbox_id ? 'This was sent from the inbox. Only members of that mailbox can read it.' : 'Your role can see delivery details but not email content.' }}</p>
                         </div>
                     @endif
                 </div>
 
                 @if ($preview->attachments->isNotEmpty())
                     <div class="px-6 pt-4">
-                        <p class="eyebrow mb-2">Attachments</p>
+                        <p class="mb-2 text-xs text-muted-foreground">Attachments</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach ($preview->attachments as $att)
                                 @if ($canRead)
-                                    <a href="{{ route('emails.attachment', [$preview, $att]) }}" class="inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-[13px] hover:bg-surface-2">
-                                        <x-ui.icon name="paperclip" class="size-4 text-muted" />{{ $att->filename }}
+                                    <a href="{{ route('emails.attachment', [$preview, $att]) }}" class="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-accent">
+                                        <x-ui.icon name="paperclip" class="size-4 text-muted-foreground" />{{ $att->filename }}
                                     </a>
                                 @else
-                                    <span class="inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-[13px]"><x-ui.icon name="paperclip" class="size-4 text-muted" />{{ $att->filename }}</span>
+                                    <span class="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><x-ui.icon name="paperclip" class="size-4 text-muted-foreground" />{{ $att->filename }}</span>
                                 @endif
                             @endforeach
                         </div>
@@ -179,35 +177,36 @@
                 @endif
 
                 <div class="px-6 py-5">
-                    <p class="eyebrow mb-3">Delivery attempts</p>
+                    <p class="mb-3 text-xs text-muted-foreground">Delivery attempts</p>
                     @forelse ($preview->attemptLogs as $a)
-                        <div class="flex gap-3 pb-3 text-[13px]">
-                            <span @class(['mt-1.5 size-2 shrink-0 rounded-full', 'bg-ok' => $a->status === 'sent', 'bg-bad' => $a->status === 'failed', 'bg-muted/60' => $a->status === 'skipped'])></span>
+                        <div class="flex gap-3 pb-3 text-sm">
+                            <span @class(['mt-1.5 size-2 shrink-0 rounded-full', 'bg-ok' => $a->status === 'sent', 'bg-bad' => $a->status === 'failed', 'bg-muted-foreground/60' => $a->status === 'skipped'])></span>
                             <div class="min-w-0">
-                                <p><span class="font-medium">{{ ucfirst($a->status) }}</span> via {{ $a->provider?->name ?? 'deleted provider' }} <span class="text-muted">· {{ $a->created_at->format('H:i:s') }} · {{ $a->duration_ms }} ms</span></p>
+                                <p><span>{{ ucfirst($a->status) }}</span> via {{ $a->provider?->name ?? 'deleted provider' }} <span class="text-muted-foreground">· {{ $a->created_at->format('H:i:s') }} · {{ $a->duration_ms }} ms</span></p>
                                 @if ($a->error_message)<p class="break-words text-bad">{{ Str::limit($a->error_message, 240) }}</p>@endif
                             </div>
                         </div>
                     @empty
-                        <p class="text-[13px] text-muted">No attempts yet.</p>
+                        <p class="text-sm text-muted-foreground">No attempts yet.</p>
                     @endforelse
                 </div>
             </div>
 
-            <div class="flex flex-wrap gap-2 border-t border-line bg-canvas/60 px-6 py-3">
-                <x-ui.button size="sm" :href="route('emails.show', $preview)"><x-ui.icon name="external" class="size-4" /> Open full view</x-ui.button>
+            <div class="flex flex-wrap gap-2 border-t border-border px-6 py-3">
+                <x-ui.button size="sm" :href="route('emails.show', $preview)"><x-ui.icon name="external" /> Open full view</x-ui.button>
                 @if ($canRead)
-                    <x-ui.button size="sm" variant="secondary" :href="route('emails.eml', $preview)" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" class="size-4" /> .eml</x-ui.button>
+                    <x-ui.button size="sm" variant="secondary" :href="route('emails.eml', $preview)" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" /> .eml</x-ui.button>
                 @endif
                 @can('send_emails')
-                    <x-ui.button size="sm" variant="secondary" :href="route('compose', ['from_email' => $preview->id])"><x-ui.icon name="copy" class="size-4" /> Duplicate</x-ui.button>
+                    <x-ui.button size="sm" variant="secondary" :href="route('compose', ['from_email' => $preview->id])"><x-ui.icon name="copy" /> Duplicate</x-ui.button>
                 @endcan
                 @can('manage_emails')
                     @if (in_array($preview->status, ['failed', 'canceled']))
-                        <x-ui.button size="sm" variant="secondary" wire:click="retry('{{ $preview->id }}')"><x-ui.icon name="refresh" class="size-4" /> Retry</x-ui.button>
+                        <x-ui.button size="sm" variant="secondary" wire:click="retry('{{ $preview->id }}')"><x-ui.icon name="refresh" /> Retry</x-ui.button>
                     @endif
                 @endcan
             </div>
         </aside>
+        </div>
     @endif
 </div>

@@ -237,7 +237,6 @@ Back up `storage/app/private/inbound` and `inbound-attachments` together with th
 | `MAILROUTE_LOGIN_MAX_ATTEMPTS` | `5` | Wrong passwords before an account is locked |
 | `MAILROUTE_LOGIN_LOCKOUT_MINUTES` | `30` | Lockout length |
 | `MAILROUTE_CAPTCHA_DISABLED` | `false` | Ignore the reCAPTCHA setting (recovery switch) |
-| `MAILROUTE_PALETTE` | `nordic-blue` | Dashboard colours: `nordic-blue`, `solar-sage`, `monochrome` or `plum-slate` |
 
 Everything else (default sender, retention, failover threshold and cooldown, reCAPTCHA keys) lives on the Settings page. `php artisan app:captcha-off` turns off a misconfigured captcha.
 
@@ -249,4 +248,4 @@ Tests run against PostgreSQL in a separate `testing` schema (create it once with
 php artisan test
 ```
 
-Stack: Laravel 13, Livewire 4, Tailwind CSS 4, [Reatoz UI](https://ui.reatoz.com/) styles on Bootstrap 5.3 components, Symfony Mailer, PostgreSQL. The screenshots use the fictional "Lumen" data from `DemoSeeder`.
+Stack: Laravel 13, Livewire 4, Tailwind CSS 4, components and motion ported from [Shadcn Vega](https://github.com/julianromli/shadcn-vega-faiz), [Tiptap](https://tiptap.dev/) for writing emails, Symfony Mailer, PostgreSQL. The screenshots use the fictional "Lumen" data from `DemoSeeder`.

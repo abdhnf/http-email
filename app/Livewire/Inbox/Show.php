@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Inbox;
 
+use App\Inbound\MessageHtml;
 use App\Inbound\ReplyComposer;
 use App\Models\Email;
 use App\Models\InboundEmail;
@@ -35,6 +36,7 @@ class Show extends Component
 
     public string $subject = '';
 
+    /** HTML from the editor; ReplyComposer cleans it before anything is sent. */
     public string $body = '';
 
     public bool $quote = true;
@@ -148,10 +150,12 @@ class Show extends Component
         abort_unless($thread->mailbox->canReply(auth()->user()), 403);
         $email = $thread->inboundEmails()->with('attachments')->findOrFail($this->composeFor);
 
-        $this->validate(
-            ['body' => [$this->composeMode === 'forward' ? 'nullable' : 'required', 'string', 'max:200000']],
-            ['body.required' => 'Write a message first.'],
-        );
+        $this->validate(['body' => ['nullable', 'string', 'max:200000']]);
+        if ($this->composeMode !== 'forward' && MessageHtml::isEmpty(MessageHtml::clean($this->body))) {
+            $this->addError('body', 'Write a message first.');
+
+            return;
+        }
 
         // Commas inside a quoted name ("Doe, Jane" <j@x.test>) do not separate addresses.
         $list = fn (string $v) => array_values(array_filter(array_map('trim', preg_split('/[,;\n]+(?=(?:[^"]*"[^"]*")*[^"]*$)/', $v))));
@@ -192,10 +196,11 @@ class Show extends Component
 
     /**
      * Bodies can be megabytes each, so only the open messages are read in full.
+     * Not named messages(): Livewire reads validation messages from a method of that name.
      *
      * @return array{0: Collection<string, InboundEmail>, 1: Collection<string, Email>}
      */
-    private function messages(MailThread $thread, Collection $timeline): array
+    private function loadMessages(MailThread $thread, Collection $timeline): array
     {
         $open = array_values(array_filter($this->open, Str::isUuid(...)));
         $ids = $timeline->where('sent', false)->pluck('id');
@@ -214,7 +219,7 @@ class Show extends Component
     {
         $thread = $this->thread();
         $timeline = $this->timeline($thread);
-        [$received, $sent] = $this->messages($thread, $timeline);
+        [$received, $sent] = $this->loadMessages($thread, $timeline);
 
         return view('livewire.inbox.show', [
             'thread' => $thread,

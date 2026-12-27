@@ -1,14 +1,14 @@
 @props(['variant' => 'primary', 'size' => 'md', 'href' => null, 'type' => 'button'])
 
 @php
-    $sizes = ['sm' => ' btn-sm', 'md' => '', 'lg' => ' btn-lg'];
+    $sizes = ['sm' => ' ui-btn--sm', 'md' => '', 'lg' => ' ui-btn--lg'];
     $variants = [
-        'primary' => 'btn-primary',
-        'secondary' => 'btn-outline-secondary',
-        'ghost' => 'rz-btn-ghost',
-        'danger' => 'btn-outline-danger',
+        'primary' => 'ui-btn--primary',
+        'secondary' => 'ui-btn--secondary',
+        'ghost' => 'ui-btn--ghost',
+        'danger' => 'ui-btn--danger',
     ];
-    $classes = 'btn '.$variants[$variant].$sizes[$size].' whitespace-nowrap';
+    $classes = 'ui-btn '.$variants[$variant].$sizes[$size];
 @endphp
 
 @if ($href)

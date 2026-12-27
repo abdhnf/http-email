@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="{{ config('mailroute.palette') }}">
+<html lang="en">
 <head>
     @include('layouts.head')
 </head>
-<body class="rz-has-mobile-dock min-h-screen" x-data="{ nav: false }" x-on:keydown.escape.window="nav = false">
-    <a href="#content" class="btn btn-primary fixed left-3 top-3 z-[1100] -translate-y-20 focus:translate-y-0">Skip to content</a>
+<body class="min-h-screen" x-data="{ nav: false }" x-on:keydown.escape.window="nav = false">
+    <a href="#content" class="ui-btn ui-btn--primary fixed left-3 top-3 z-[1100] -translate-y-20 focus:translate-y-0">Skip to content</a>
 
     @php
         $user = auth()->user();
@@ -46,78 +46,76 @@
         $dock = $sections->whereIn('label', ['Overview', 'Emails', 'Inbox', 'Send'])->values();
     @endphp
 
-    <div class="rz-app">
-        {{-- Desktop: icon rail, with the pages of a section in a flyout --}}
-        <div class="rz-rail-col rz-rail-col--labels">
-            <nav class="rz-rail" aria-label="Main">
-                <a class="rz-rail-brand" href="{{ route('home') }}" wire:navigate aria-label="mailroute"><x-ui.logo class="size-10 rounded-full" /></a>
-                <div class="rz-rail-top">
-                    @foreach ($sections as $section)
-                        <div class="rz-rail-group" x-data x-on:keydown.escape="document.activeElement.blur()">
-                            <a @class(['rz-rail-item', 'is-active' => $section['active']]) href="{{ $section['pages'][0]['url'] }}" wire:navigate
-                               @if ($section['active']) aria-current="{{ $section['pages']->count() > 1 ? 'true' : 'page' }}" @endif>
-                                <x-ui.icon :name="$section['icon']" />
-                                <span class="rz-rail-label">{{ $section['label'] }}</span>
-                            </a>
-                            @if ($section['pages']->count() > 1)
-                                <div class="rz-rail-flyout">
-                                    <div class="rz-rail-flyout-title">{{ $section['label'] }}</div>
-                                    @foreach ($section['pages'] as $page)
-                                        <a href="{{ $page['url'] }}" wire:navigate @class(['is-active' => $page['active']]) @if ($page['active']) aria-current="page" @endif>
-                                            <x-ui.icon :name="$page['icon']" class="size-4" /> {{ $page['label'] }}
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
+    <div class="ui-shell">
+        {{-- Desktop: icon rail, with the pages of a section in a menu beside it --}}
+        <div class="ui-rail-col">
+            <nav class="ui-rail" aria-label="Main">
+                <a class="ui-rail-item" href="{{ route('home') }}" wire:navigate aria-label="mailroute"><x-ui.logo class="size-9! rounded-full" /></a>
+                @foreach ($sections as $section)
+                    <div class="ui-rail-group" x-data x-on:keydown.escape="document.activeElement.blur()">
+                        <a @class(['ui-rail-item', 'is-active' => $section['active']]) href="{{ $section['pages'][0]['url'] }}" wire:navigate
+                           @if ($section['active']) aria-current="{{ $section['pages']->count() > 1 ? 'true' : 'page' }}" @endif>
+                            <x-ui.icon :name="$section['icon']" />
+                            <span>{{ $section['label'] }}</span>
+                        </a>
+                        @if ($section['pages']->count() > 1)
+                            <div class="ui-rail-menu ui-menu">
+                                <p class="ui-menu-label">{{ $section['label'] }}</p>
+                                @foreach ($section['pages'] as $page)
+                                    <a href="{{ $page['url'] }}" wire:navigate @class(['is-active' => $page['active']]) @if ($page['active']) aria-current="page" @endif>
+                                        <x-ui.icon :name="$page['icon']" /> {{ $page['label'] }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
             </nav>
 
-            <div class="rz-rail rz-rail--account mt-auto">
-                <div class="rz-rail-group" x-data="{ open: false }" :class="open && 'is-flyout-open'" x-on:click.outside="open = false" x-on:keydown.escape="open = false; document.activeElement.blur()">
-                    <button type="button" class="rz-rail-item" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $user->initials() }}, account of {{ $user->name }}">
-                        <span class="rz-avatar rz-avatar--sm" aria-hidden="true">{{ $user->initials() }}</span>
+            <div class="ui-rail ui-rail--account mt-auto">
+                <div class="ui-rail-group" x-data="{ open: false }" :class="open && 'is-open'" x-on:click.outside="open = false" x-on:keydown.escape="open = false; document.activeElement.blur()">
+                    <button type="button" class="ui-rail-item" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $user->initials() }}, account of {{ $user->name }}">
+                        <span class="ui-avatar size-10" aria-hidden="true">{{ $user->initials() }}</span>
                     </button>
-                    <div class="rz-rail-flyout rz-rail-flyout--up">
-                        <div class="px-3 pb-2 pt-1.5">
-                            <p class="truncate text-[13.5px] font-semibold text-ink">{{ $user->name }}</p>
-                            <p class="truncate text-[12px] text-muted">{{ $user->role?->name ?? 'No role' }}</p>
+                    <div class="ui-rail-menu ui-rail-menu--up ui-menu">
+                        <div class="max-w-60 px-2 py-1.5">
+                            <p class="truncate">{{ $user->name }}</p>
+                            <p class="truncate text-xs text-muted-foreground">{{ $user->role?->name ?? 'No role' }}</p>
                         </div>
                         <button type="button" x-data x-on:click="window.mailroute.theme.set(!window.mailroute.theme.isDark())">
-                            <x-ui.icon name="moon" class="size-4 dark:hidden" /><x-ui.icon name="sun" class="hidden size-4 dark:block" />
+                            <x-ui.icon name="moon" class="dark:hidden" /><x-ui.icon name="sun" class="hidden dark:block" />
                             <span class="dark:hidden">Dark mode</span><span class="hidden dark:inline">Light mode</span>
                         </button>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button type="submit"><x-ui.icon name="logout" class="size-4" /> Sign out</button>
+                            <button type="submit"><x-ui.icon name="logout" /> Sign out</button>
                         </form>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- Phones: brand bar on top, dock at the bottom, everything else in a drawer --}}
+        {{-- Phones and tablets: brand bar on top, dock at the bottom, everything else in a drawer --}}
         <div class="flex items-center gap-3 lg:hidden">
-            <button type="button" x-on:click="nav = true" :aria-expanded="nav" class="rz-icon-btn max-md:hidden" aria-label="Menu"><x-ui.icon name="menu" /></button>
-            <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2 text-[17px] font-bold tracking-tight"><x-ui.logo class="size-7" /> mailroute</a>
+            <button type="button" x-on:click="nav = true" :aria-expanded="nav" class="ui-icon-btn max-md:hidden" aria-label="Menu"><x-ui.icon name="menu" /></button>
+            <a href="{{ route('home') }}" wire:navigate class="flex min-h-11 items-center gap-2 text-base"><x-ui.logo class="size-7" /> mailroute</a>
             <x-ui.theme-toggle class="ml-auto" />
         </div>
 
-        <main id="content" tabindex="-1" class="rz-main block pb-10 max-lg:pb-24">
+        <main id="content" tabindex="-1" class="ui-enter block min-w-0 pb-10 max-lg:pb-24">
             @if ($current && $current['pages']->count() > 1)
-                <nav class="rz-subnav mb-5 w-fit" aria-label="{{ $current['label'] }}">
+                <x-ui.segmented tag="nav" ground class="mb-6" aria-label="{{ $current['label'] }}">
                     @foreach ($current['pages'] as $page)
-                        <a href="{{ $page['url'] }}" wire:navigate @class(['is-active' => $page['active']]) @if ($page['active']) aria-current="page" x-init="$el.scrollIntoView({ block: 'nearest', inline: 'center' })" x-data @endif>{{ $page['label'] }}</a>
+                        <a href="{{ $page['url'] }}" wire:navigate @class(['is-active' => $page['active']]) @if ($page['active']) aria-current="page" @endif>{{ $page['label'] }}</a>
                     @endforeach
-                </nav>
+                </x-ui.segmented>
             @endif
 
             {{ $slot }}
         </main>
     </div>
 
-    <nav class="rz-mobile-dock" aria-label="Shortcuts" style="grid-template-columns: repeat({{ $dock->count() + 1 }}, minmax(0, 1fr))">
+    <nav class="ui-dock" aria-label="Shortcuts" style="grid-template-columns: repeat({{ $dock->count() + 1 }}, minmax(0, 1fr))">
         @foreach ($dock as $section)
             <a href="{{ $section['pages'][0]['url'] }}" wire:navigate @class(['is-active' => $section['active']]) @if ($section['active']) aria-current="true" @endif>
                 <x-ui.icon :name="$section['icon']" /> {{ $section['label'] }}
@@ -127,30 +125,28 @@
     </nav>
 
     <div x-show="nav" x-cloak class="fixed inset-0 z-[1080] lg:hidden" x-trap.inert.noscroll="nav">
-        <div x-show="nav" x-transition.opacity class="rz-sheet-backdrop" x-on:click="nav = false"></div>
-        <aside x-show="nav" x-transition:enter="transition-transform duration-200" x-transition:enter-start="-translate-x-full" x-transition:leave="transition-transform duration-200" x-transition:leave-end="-translate-x-full"
-               class="rz-sidebar absolute inset-y-0 left-0 w-[280px]" role="dialog" aria-modal="true" aria-label="Menu">
+        <div x-show="nav" x-transition.opacity.duration.200ms class="ui-backdrop" x-on:click="nav = false"></div>
+        <aside x-show="nav" x-transition:enter="duration-[240ms]" x-transition:enter-start="-translate-x-full motion-reduce:translate-x-0 motion-reduce:opacity-0" x-transition:leave="duration-200" x-transition:leave-end="-translate-x-full motion-reduce:translate-x-0 motion-reduce:opacity-0"
+               class="ui-drawer left-0 w-[280px] max-w-[85vw] overflow-y-auto p-3" role="dialog" aria-modal="true" aria-label="Menu">
             <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2 px-2 text-[17px] font-bold tracking-tight text-ink"><x-ui.logo class="size-7" /> mailroute</span>
-                <button type="button" x-on:click="nav = false" class="rz-theme-dialog-close size-11" aria-label="Close menu"><x-ui.icon name="x" /></button>
+                <span class="flex items-center gap-2 px-2 text-base"><x-ui.logo class="size-7" /> mailroute</span>
+                <button type="button" x-on:click="nav = false" class="ui-icon-btn" aria-label="Close menu"><x-ui.icon name="x" /></button>
             </div>
-            <nav class="rz-nav" aria-label="All pages">
+            <nav class="mt-2 flex flex-1 flex-col gap-0.5" aria-label="All pages">
                 @foreach ($sections as $section)
-                    @if ($section['pages']->count() > 1)<p class="rz-nav-label">{{ $section['label'] }}</p>@endif
+                    @if ($section['pages']->count() > 1)<p class="px-2.5 pb-1 pt-3 text-xs text-muted-foreground">{{ $section['label'] }}</p>@endif
                     @foreach ($section['pages'] as $page)
-                        <a href="{{ $page['url'] }}" wire:navigate @class(['nav-link min-h-11', 'active' => $page['active']]) @if ($page['active']) aria-current="page" @endif><x-ui.icon :name="$page['icon']" /> {{ $page['label'] }}</a>
+                        <a href="{{ $page['url'] }}" wire:navigate @class(['ui-nav-link', 'is-active' => $page['active']]) @if ($page['active']) aria-current="page" @endif><x-ui.icon :name="$page['icon']" /> {{ $page['label'] }}</a>
                     @endforeach
                 @endforeach
             </nav>
-            <div class="rz-sidebar-footer">
-                <div class="rz-user-card">
-                    <span class="rz-avatar" aria-hidden="true">{{ $user->initials() }}</span>
-                    <span class="rz-user-card-meta flex-1"><strong>{{ $user->name }}</strong><small>{{ $user->role?->name ?? 'No role' }}</small></span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="rz-theme-dialog-close size-11" aria-label="Sign out"><x-ui.icon name="logout" /></button>
-                    </form>
-                </div>
+            <div class="mt-4 flex items-center gap-2.5 px-2">
+                <span class="ui-avatar" aria-hidden="true">{{ $user->initials() }}</span>
+                <span class="min-w-0 flex-1"><span class="block truncate">{{ $user->name }}</span><span class="block truncate text-xs text-muted-foreground">{{ $user->role?->name ?? 'No role' }}</span></span>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="ui-icon-btn" aria-label="Sign out"><x-ui.icon name="logout" /></button>
+                </form>
             </div>
         </aside>
     </div>

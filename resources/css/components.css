@@ -1,0 +1,883 @@
+/*
+ * Component styles, ported from the React source of shadcn-vega-faiz. Classes start with ui-.
+ * Shared rules: transitions name their properties, exits are faster than entrances, and with
+ * reduced motion travel, scale and blur become a plain fade.
+ */
+
+/* ---- Button ---- */
+.ui-btn {
+    @apply relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium select-none;
+    transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), scale 150ms var(--ease-out), opacity 150ms var(--ease-out);
+
+    &:active:not(:disabled) {
+        scale: 0.97;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+    }
+}
+
+.ui-btn--sm {
+    @apply h-8 gap-1;
+}
+
+.ui-btn--lg {
+    @apply h-10 px-3.5;
+}
+
+.ui-btn--primary {
+    @apply bg-primary text-primary-foreground;
+    box-shadow: var(--elevation-primary);
+
+    &:hover:not(:disabled) {
+        background: color-mix(in oklab, var(--primary) 93%, var(--primary-foreground));
+    }
+}
+
+.ui-btn--secondary,
+.ui-btn--danger {
+    @apply bg-secondary text-foreground;
+    box-shadow: var(--elevation-button);
+
+    &:hover:not(:disabled),
+    &[aria-expanded='true'] {
+        background: color-mix(in oklab, var(--secondary) 96%, var(--foreground));
+    }
+}
+
+.ui-btn--danger {
+    color: var(--bad);
+}
+
+.ui-btn--ghost {
+    @apply text-foreground;
+
+    &:hover:not(:disabled),
+    &[aria-expanded='true'] {
+        background: var(--accent);
+    }
+}
+
+.ui-icon-btn {
+    @apply relative inline-grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground;
+    transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), scale 150ms var(--ease-out);
+
+    &:hover:not(:disabled) {
+        background: var(--accent);
+        color: var(--foreground);
+    }
+
+    &:active:not(:disabled) {
+        scale: 0.95;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+    }
+}
+
+/* ---- Fields ---- */
+.ui-label {
+    @apply mb-1.5 block text-sm font-medium;
+}
+
+.ui-field {
+    @apply block h-8 w-full min-w-0 appearance-none rounded-md border-0 bg-card px-2.5 py-1 text-sm text-foreground;
+    box-shadow: var(--elevation-field);
+    transition: box-shadow 140ms ease, background-color 140ms ease;
+
+    &::placeholder {
+        color: var(--muted-foreground);
+        opacity: 1;
+    }
+
+    &:hover {
+        box-shadow: var(--elevation-field-hover);
+    }
+
+    &:focus {
+        box-shadow: var(--elevation-field-focus);
+    }
+
+    &[aria-invalid='true'] {
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--bad) 55%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    }
+
+    &[aria-invalid='true']:focus {
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--bad) 80%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    }
+
+    &:disabled {
+        background: color-mix(in oklab, var(--foreground) 3%, var(--card));
+        color: var(--muted-foreground);
+    }
+
+    &::-webkit-search-cancel-button {
+        appearance: none;
+    }
+}
+
+textarea.ui-field {
+    @apply h-auto py-2;
+}
+
+select.ui-field {
+    @apply truncate pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23838383' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 9-6 6-6-6'/%3E%3C/svg%3E");
+    background-position: right 0.625rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+}
+
+.dark :is(input, select).ui-field {
+    color-scheme: dark;
+}
+
+.ui-check {
+    @apply relative inline-block size-4 shrink-0 appearance-none rounded-sm bg-card;
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--foreground) 45%, transparent);
+    transition: background-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), scale 150ms var(--ease-out);
+
+    &:active:not(:disabled) {
+        scale: 0.92;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+    }
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 1px;
+        background: var(--primary-foreground);
+        opacity: 0;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 14 3.5 3.5L19 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    /* Checkboxes only: a radio without a name counts as indeterminate until it is chosen. */
+    &:checked,
+    &[type='checkbox']:indeterminate {
+        background: var(--primary);
+        box-shadow: var(--elevation-primary);
+    }
+
+    &:checked::before {
+        opacity: 1;
+    }
+
+    &[type='checkbox']:indeterminate::before {
+        opacity: 1;
+        inset: 7px 4px;
+        mask: none;
+    }
+
+    &[type='radio'] {
+        border-radius: 999px;
+    }
+
+    &[type='radio']:checked {
+        background: var(--card);
+        box-shadow: inset 0 0 0 1.5px var(--primary);
+    }
+
+    &[type='radio']::before {
+        inset: 4px;
+        border-radius: 999px;
+        background: var(--primary);
+        mask: none;
+    }
+}
+
+/* A checkbox that turns something on or off at once. */
+.ui-switch {
+    @apply relative inline-block shrink-0 appearance-none rounded-full;
+    width: 32px;
+    height: 18px;
+    background: color-mix(in oklab, var(--foreground) 45%, transparent);
+    transition: background-color 150ms var(--ease-out);
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 1px;
+        left: 1px;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--card);
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.2);
+        transition: translate 450ms var(--spring-knob);
+    }
+
+    &:checked {
+        background: var(--primary);
+    }
+
+    &:checked::before {
+        translate: 14px 0;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+    }
+}
+
+.dark .ui-switch:not(:checked)::before {
+    background: var(--foreground);
+}
+
+/* A radio or checkbox with an explanation, drawn as a box that is one large target. */
+.ui-choice {
+    @apply flex rounded-md bg-secondary text-sm;
+    box-shadow: var(--elevation-button);
+    transition: background-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+
+    &:hover {
+        background: color-mix(in oklab, var(--secondary) 97%, var(--foreground));
+    }
+
+    &:has(> input:checked, > * > input:checked) {
+        box-shadow: 0 0 0 1.5px var(--primary);
+    }
+
+    &:has(> input.sr-only:focus-visible) {
+        outline: 2px solid var(--ring);
+        outline-offset: 3px;
+    }
+}
+
+/* ---- Surfaces ---- */
+.ui-card {
+    @apply rounded-lg bg-card text-sm;
+    box-shadow: var(--elevation-card);
+}
+
+/* A quiet well inside a card. */
+.ui-well {
+    @apply rounded-md bg-muted p-4;
+}
+
+.ui-alert {
+    @apply rounded-lg px-4 py-3 text-sm;
+    box-shadow: 0 0 0 0.5px color-mix(in srgb, currentColor 30%, transparent);
+    overflow-wrap: anywhere;
+
+    /* Only next to an icon: a flex row would tear running text with <code> in it apart. */
+    &:has(> svg) {
+        @apply flex items-start gap-2.5;
+    }
+}
+
+.ui-badge {
+    @apply inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-medium tabular-nums;
+    box-shadow: var(--elevation-badge);
+
+    > svg {
+        @apply size-3;
+    }
+}
+
+.ui-badge--neutral {
+    @apply bg-secondary text-foreground;
+    box-shadow: var(--elevation-button);
+}
+
+/* A small clickable token, such as a template variable. */
+.ui-chip {
+    @apply inline-flex h-6 items-center rounded-md bg-secondary px-2 font-mono text-xs text-foreground;
+    box-shadow: var(--elevation-button);
+    transition: background-color 150ms var(--ease-out), scale 150ms var(--ease-out);
+}
+
+button.ui-chip:hover {
+    background: color-mix(in oklab, var(--secondary) 94%, var(--foreground));
+}
+
+button.ui-chip:active {
+    scale: 0.94;
+}
+
+.ui-avatar {
+    @apply grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs text-foreground;
+}
+
+.ui-dot {
+    @apply inline-block size-1.5 rounded-full bg-current;
+}
+
+/* ---- Table ---- */
+.ui-table {
+    @apply w-full caption-bottom text-sm tabular-nums;
+
+    th {
+        @apply h-[38px] whitespace-nowrap px-3 text-left align-middle font-medium;
+    }
+
+    td {
+        @apply h-[38px] px-3 py-2 align-middle;
+    }
+
+    :is(th, td):first-child {
+        @apply pl-5;
+    }
+
+    :is(th, td):last-child {
+        @apply pr-5;
+    }
+
+    tr {
+        border-bottom: 0.5px solid var(--border);
+    }
+
+    tbody tr {
+        transition: background-color 150ms var(--ease-out);
+    }
+
+    tbody tr:hover {
+        background: var(--accent);
+    }
+
+    tbody tr:last-child {
+        border-bottom: 0;
+    }
+}
+
+/* ---- Segmented control: tabs, filters and sub-navigation. One pill slides to the chosen item. ---- */
+.ui-segmented {
+    @apply relative isolate flex h-9 w-fit max-w-full items-center overflow-x-auto rounded-lg bg-muted p-[3px];
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    > :is(a, button) {
+        @apply inline-flex h-full flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium text-muted-foreground;
+        transition: color 150ms var(--ease-out), scale 150ms var(--ease-out);
+
+        &:hover {
+            color: var(--foreground);
+        }
+
+        &:active {
+            scale: 0.97;
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+
+        &:is([aria-pressed='true'], [aria-current], [aria-selected='true']) {
+            color: var(--foreground);
+        }
+    }
+}
+
+/* On the page ground, muted is too close to the background to read as a track. */
+.ui-segmented--ground {
+    background: color-mix(in oklab, var(--foreground) 7%, var(--background));
+}
+
+.ui-segmented--sm {
+    @apply h-8;
+
+    > :is(a, button) {
+        @apply px-2;
+    }
+}
+
+.ui-segmented-pill {
+    @apply pointer-events-none absolute left-0 top-0 rounded-md;
+    z-index: -1;
+    background: var(--pill);
+    opacity: 0;
+    box-shadow: var(--elevation-button);
+
+    &.is-placed {
+        opacity: 1;
+    }
+
+    &.is-moving {
+        transition: translate 400ms var(--spring-pill), width 400ms var(--spring-pill), height 400ms var(--spring-pill);
+    }
+}
+
+/* ---- Pagination ---- */
+.ui-page {
+    @apply grid h-8 min-w-8 place-items-center rounded-md px-2 text-sm tabular-nums text-foreground;
+    transition: background-color 150ms var(--ease-out), scale 150ms var(--ease-out);
+
+    &:is(button):hover:not(:disabled) {
+        background: var(--accent);
+    }
+
+    &:is(button):active:not(:disabled) {
+        scale: 0.95;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+    }
+
+    &[aria-current='page'] {
+        background: var(--secondary);
+        box-shadow: var(--elevation-button);
+    }
+}
+
+/* ---- Menu ---- */
+.ui-menu {
+    @apply flex min-w-48 flex-col gap-0.5 rounded-lg bg-popover p-1 text-sm text-foreground;
+    box-shadow: var(--elevation-menu);
+
+    > :is(a, button),
+    > form > button {
+        @apply flex min-h-9 w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 py-2 text-left;
+        transition: background-color 150ms var(--ease-out);
+
+        &:hover,
+        &:focus-visible {
+            background: var(--accent);
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+
+        &.is-active {
+            background: color-mix(in oklab, var(--foreground) 10%, transparent);
+        }
+    }
+
+    svg {
+        @apply size-4 text-muted-foreground;
+    }
+
+    .is-active svg {
+        color: currentColor;
+    }
+}
+
+.ui-menu-label {
+    @apply px-2 py-1.5 text-xs text-muted-foreground;
+}
+
+/* ---- Dialog and side panel. The .is-leaving copy is made by resources/js/app.js. ---- */
+.ui-overlay {
+    @apply fixed inset-0 grid place-items-center p-4;
+    z-index: 1080;
+}
+
+.ui-backdrop {
+    @apply absolute inset-0;
+    background: var(--backdrop);
+    backdrop-filter: blur(2px);
+    transition: opacity 200ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+.ui-dialog {
+    @apply relative flex w-full max-w-lg flex-col overflow-hidden rounded-lg bg-popover text-sm;
+    max-height: min(92dvh, 56rem);
+    box-shadow: var(--elevation-modal);
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out), filter 240ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(16px);
+        filter: blur(4px);
+    }
+}
+
+.ui-dialog--wide {
+    @apply max-w-2xl;
+}
+
+.ui-drawer {
+    @apply absolute inset-y-0 flex flex-col bg-popover text-sm;
+    box-shadow: var(--elevation-modal);
+    transition: translate 240ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+
+.ui-drawer--right {
+    right: 0;
+
+    @starting-style {
+        translate: 100% 0;
+    }
+}
+
+.is-leaving {
+    pointer-events: none;
+
+    .ui-backdrop {
+        opacity: 0;
+    }
+
+    .ui-dialog {
+        opacity: 0;
+        transform: translateY(16px);
+        filter: blur(4px);
+        transition-duration: 200ms;
+    }
+
+    .ui-drawer--right {
+        translate: 100% 0;
+        transition-duration: 200ms;
+    }
+}
+
+/* ---- Toast ---- */
+.ui-toast {
+    @apply pointer-events-auto flex w-full max-w-sm items-start gap-2 rounded-lg bg-popover px-3.5 py-3 text-sm;
+    box-shadow: var(--elevation-menu);
+    transition: opacity 200ms var(--ease-out), translate 300ms var(--ease-out);
+
+    @starting-style {
+        opacity: 0;
+        translate: 0 24px;
+    }
+
+    &.is-leaving {
+        opacity: 0;
+        translate: 0 24px;
+    }
+}
+
+/* ---- App shell ---- */
+.ui-shell {
+    @apply mx-auto flex min-h-screen max-w-[1460px] flex-col gap-5 p-4;
+}
+
+.ui-rail-col {
+    display: none;
+}
+
+@media (min-width: 62rem) {
+    .ui-shell {
+        @apply grid items-start gap-6 px-6 pb-8 pt-5;
+        grid-template-columns: 72px minmax(0, 1fr);
+    }
+
+    .ui-rail-col {
+        @apply sticky top-5 z-[1030] flex flex-col;
+        height: calc(100dvh - 2.5rem);
+    }
+}
+
+/*
+ * Every circle here shares its centre with the curve around it: the rail's ends have a radius of
+ * half its width, and an item's radius is that minus the padding (36 - 6 = 30).
+ */
+.ui-rail {
+    --rail-pad: 6px;
+    --rail-item: 60px;
+    @apply flex w-[72px] flex-col gap-0.5 rounded-full bg-card;
+    padding: var(--rail-pad);
+    box-shadow: var(--elevation-card);
+}
+
+.ui-rail-group {
+    @apply relative;
+
+    /* Bridges the gap to the menu, so the pointer can cross it. */
+    &:hover::after,
+    &:focus-within::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 100%;
+        width: 16px;
+    }
+
+    &:is(:hover, :focus-within, .is-open) {
+        z-index: 30;
+    }
+}
+
+.ui-rail-item {
+    @apply flex w-full flex-col items-center justify-center gap-1 rounded-full text-muted-foreground;
+    height: var(--rail-item);
+    transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), scale 150ms var(--ease-out);
+
+    svg {
+        @apply size-[18px];
+    }
+
+    > span {
+        font-size: 0.625rem;
+        line-height: 0.75rem;
+    }
+
+    &:hover {
+        background: var(--accent);
+        color: var(--foreground);
+    }
+
+    &:active {
+        scale: 0.97;
+    }
+
+    &.is-active {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        box-shadow: var(--elevation-primary);
+    }
+}
+
+/* Short windows: lower items, still fully round at the ends. */
+@media (max-height: 41rem) {
+    .ui-rail:not(.ui-rail--account) {
+        --rail-item: 46px;
+
+        .ui-rail-item {
+            gap: 0.125rem;
+        }
+    }
+}
+
+.ui-rail-menu {
+    @apply absolute left-[calc(100%+14px)] top-0;
+    z-index: 1050;
+    transform-origin: left top;
+    opacity: 0;
+    scale: 0.97;
+    visibility: hidden;
+    transition: opacity 120ms var(--ease-out), scale 120ms var(--ease-out), visibility 0s linear 120ms;
+
+    .ui-rail-group:is(:hover, :focus-within, .is-open) > & {
+        opacity: 1;
+        scale: 1;
+        visibility: visible;
+        transition: opacity 150ms var(--ease-out), scale 150ms var(--ease-out), visibility 0s;
+    }
+}
+
+.ui-rail-menu--up {
+    top: auto;
+    bottom: 0;
+    transform-origin: left bottom;
+}
+
+.ui-dock {
+    display: none;
+}
+
+@media (max-width: 47.99rem) {
+    .ui-dock {
+        @apply fixed inset-x-3 z-[1030] grid rounded-full bg-card p-1.5;
+        bottom: max(0.65rem, env(safe-area-inset-bottom));
+        box-shadow: var(--elevation-menu);
+
+        > :is(a, button) {
+            @apply flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-muted-foreground;
+            font-size: 0.625rem;
+            line-height: 0.75rem;
+            transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), scale 150ms var(--ease-out);
+
+            &:active {
+                scale: 0.97;
+            }
+
+            &.is-active {
+                background: var(--primary);
+                color: var(--primary-foreground);
+            }
+        }
+    }
+}
+
+.ui-nav-link {
+    @apply flex min-h-10 items-center gap-2.5 rounded-md px-2.5 text-sm text-foreground;
+    transition: background-color 150ms var(--ease-out);
+
+    svg {
+        @apply text-muted-foreground;
+    }
+
+    &:hover {
+        background: var(--accent);
+    }
+
+    &.is-active {
+        background: color-mix(in oklab, var(--foreground) 10%, transparent);
+
+        svg {
+            color: currentColor;
+        }
+    }
+}
+
+/* ---- Steps of a flow ---- */
+.ui-step {
+    @apply inline-flex items-center gap-2 text-sm text-muted-foreground;
+
+    &.is-active {
+        color: var(--foreground);
+    }
+}
+
+.ui-step-num {
+    @apply grid size-5 place-items-center rounded-full bg-muted text-xs tabular-nums;
+
+    .is-active > &,
+    .is-done > & {
+        background: var(--primary);
+        color: var(--primary-foreground);
+    }
+}
+
+.ui-dropzone {
+    @apply rounded-lg border border-dashed bg-card p-6 text-center;
+    border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
+    transition: background-color 150ms var(--ease-out);
+
+    &:hover {
+        background: color-mix(in oklab, var(--foreground) 3%, var(--card));
+    }
+}
+
+/* ---- Request feedback, driven by resources/js/app.js ---- */
+.loading-cue {
+    @apply pointer-events-none fixed inset-x-0 top-0 flex justify-center;
+    z-index: 1095;
+}
+
+.loading-cue.is-on::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: var(--primary);
+    transform-origin: left;
+    animation: loading-bar 8s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+.loading-cue.is-on .loading-cue-text {
+    @apply mt-3 rounded-full bg-popover px-3 py-1 text-sm;
+    box-shadow: var(--elevation-menu);
+}
+
+@keyframes loading-bar {
+    from { transform: scaleX(0.05); }
+    to { transform: scaleX(0.95); }
+}
+
+/* ---- Page entrance: sections rise once, 60ms apart, when a page opens ---- */
+@keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+}
+
+.ui-enter > [wire\:id] > :not(.ui-overlay) {
+    animation: rise 300ms var(--ease-out) backwards;
+}
+
+.ui-enter > [wire\:id] > :nth-child(2) { animation-delay: 60ms; }
+.ui-enter > [wire\:id] > :nth-child(3) { animation-delay: 120ms; }
+.ui-enter > [wire\:id] > :nth-child(4) { animation-delay: 180ms; }
+.ui-enter > [wire\:id] > :nth-child(n + 5) { animation-delay: 240ms; }
+
+/* ---- Touch: 44px targets, and 16px text in fields so iOS does not zoom ---- */
+@media (pointer: coarse) {
+    .ui-btn,
+    .ui-page,
+    .ui-icon-btn,
+    .ui-field {
+        min-height: 2.75rem;
+    }
+
+    .ui-page,
+    .ui-icon-btn {
+        min-width: 2.75rem;
+    }
+
+    .ui-field {
+        font-size: 1rem;
+    }
+
+    .ui-segmented {
+        height: calc(2.75rem + 6px);
+    }
+
+    .ui-chip,
+    .ui-menu > :is(a, button),
+    .ui-nav-link {
+        min-height: 2.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-btn:active,
+    .ui-icon-btn:active,
+    .ui-chip:active,
+    .ui-check:active,
+    .ui-rail-item:active,
+    .ui-page:active,
+    .ui-dock > :active,
+    .ui-segmented > :active {
+        scale: 1 !important;
+    }
+
+    .ui-segmented-pill.is-moving {
+        transition-duration: 150ms;
+        transition-timing-function: var(--ease-out);
+    }
+
+    .ui-switch,
+    .ui-switch::before {
+        transition: none;
+    }
+
+    .ui-rail-menu {
+        scale: 1;
+    }
+
+    .ui-dialog,
+    .is-leaving .ui-dialog {
+        transform: none;
+        filter: none;
+
+        @starting-style {
+            transform: none;
+            filter: none;
+        }
+    }
+
+    .ui-drawer--right,
+    .is-leaving .ui-drawer--right {
+        translate: none;
+        opacity: 1;
+
+        @starting-style {
+            translate: none;
+            opacity: 0;
+        }
+    }
+
+    .is-leaving .ui-drawer--right {
+        opacity: 0;
+    }
+
+    .ui-toast,
+    .ui-toast.is-leaving {
+        translate: none;
+
+        @starting-style {
+            translate: none;
+        }
+    }
+
+    .loading-cue.is-on::before {
+        animation: none;
+    }
+
+    @keyframes rise {
+        from { opacity: 0; }
+    }
+}
