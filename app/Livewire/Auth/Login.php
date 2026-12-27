@@ -23,7 +23,7 @@ class Login extends Component
 
     public string $password = '';
 
-    public bool $remember = true;
+    public bool $remember = false;
 
     /** Response token from the reCAPTCHA widget (v2) or grecaptcha.execute (v3). */
     public string $captchaToken = '';
@@ -128,7 +128,7 @@ class Login extends Component
             'role_id' => Role::owner()?->id,
             'last_login_at' => now(),
         ]);
-        Auth::login($user, true);
+        Auth::login($user);
         session()->regenerate();
 
         return $this->redirect(route('home'), navigate: true);

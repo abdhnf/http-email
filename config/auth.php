@@ -39,8 +39,11 @@ return [
 
     'guards' => [
         'web' => [
-            'driver' => 'session',
+            // App\Auth\DashboardGuard: Laravel's session guard, plus an end to every sign-in.
+            'driver' => 'dashboard',
             'provider' => 'users',
+            // How long "Keep me signed in" lasts, in minutes.
+            'remember' => 14 * 24 * 60,
         ],
     ],
 

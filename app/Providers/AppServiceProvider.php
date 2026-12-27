@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Auth\DashboardGuard;
 use App\Auth\Permission;
 use App\Livewire\Compose;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,6 +24,17 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Built like Laravel's own session guard (AuthManager::createSessionDriver).
+        Auth::extend('dashboard', function (Application $app, string $name, array $config) {
+            $guard = new DashboardGuard($name, Auth::createUserProvider($config['provider']), $app['session.store'], hashKey: $app['config']['app.key']);
+            $guard->setCookieJar($app['cookie']);
+            $guard->setDispatcher($app['events']);
+            $guard->setRequest($app->refresh('request', $guard, 'setRequest'));
+            $guard->setRememberDuration($config['remember']);
+
+            return $guard;
+        });
+
         // Every ability in the permission registry is granted by the user's role.
         Gate::before(function (User $user, string $ability) {
             return array_key_exists($ability, Permission::ALL) ? $user->hasPermission($ability) : null;

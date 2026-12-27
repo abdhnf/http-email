@@ -17,6 +17,10 @@
                 <p class="mt-1 text-muted-foreground">{{ $setup ? 'No users exist yet. This account manages providers, routes and API keys.' : 'Manage providers, routes and API keys.' }}</p>
             </div>
 
+            @if (session('status'))
+                <p role="status" class="ui-well mb-5 text-sm">{{ session('status') }}</p>
+            @endif
+
             @if ($setupLocked)
                 <div class="ui-well mb-5 text-sm text-muted-foreground">
                     No admin account exists yet. Open the setup link that contains your <code class="font-mono text-foreground">MAILROUTE_SETUP_TOKEN</code>,
@@ -59,7 +63,7 @@
 
                 @unless ($setup)
                     <label class="flex items-center gap-2 text-sm text-muted-foreground">
-                        <input wire:model="remember" type="checkbox" class="ui-check"> Keep me signed in
+                        <input wire:model="remember" type="checkbox" class="ui-check"> Keep me signed in for 14 days
                     </label>
                 @endunless
 

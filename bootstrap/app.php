@@ -2,7 +2,8 @@
 
 use App\Http\ApiError;
 use App\Http\Middleware\AuthenticateApiKey;
-use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\EnsureSessionIsValid;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,7 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['api.key' => AuthenticateApiKey::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/dashboard/start');
-        $middleware->web(append: [EnsureUserIsActive::class]);
+        $middleware->append(SecurityHeaders::class);
+        // A changed password ends every other session of that user.
+        $middleware->authenticateSessions();
+        $middleware->web(append: [EnsureSessionIsValid::class]);
         // RFC 8058 one-click unsubscribe posts from a mail client without a session.
         $middleware->validateCsrfTokens(except: ['u/*']);
     })

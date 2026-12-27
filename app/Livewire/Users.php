@@ -98,6 +98,9 @@ class Users extends Component
         }
 
         $user ? $user->update($data) : User::create($data);
+        if ($user?->is(auth()->user())) {
+            auth()->guard()->keepThisDevice();
+        }
 
         $this->form['password'] = '';
         $this->showForm = false;

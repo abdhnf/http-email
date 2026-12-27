@@ -101,6 +101,7 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
         'Content-Disposition' => 'attachment; filename="mailroute-openapi.json"',
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))->name('docs.openapi');
 
+    Route::get('/account', Livewire\Account::class)->name('account');
     Route::get('/users', Livewire\Users::class)->name('users')->middleware('can:manage_users');
     Route::get('/roles', Livewire\Roles::class)->name('roles')->middleware('can:manage_roles');
     Route::get('/settings', Livewire\Settings::class)->name('settings')->middleware('can:manage_settings');

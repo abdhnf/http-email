@@ -84,6 +84,7 @@
                             <p class="truncate">{{ $user->name }}</p>
                             <p class="truncate text-xs text-muted-foreground">{{ $user->role?->name ?? 'No role' }}</p>
                         </div>
+                        <a href="{{ route('account') }}" wire:navigate @class(['is-active' => request()->routeIs('account')]) @if (request()->routeIs('account')) aria-current="page" @endif><x-ui.icon name="shield" /> Your account</a>
                         <button type="button" x-data x-on:click="window.mailroute.theme.set(!window.mailroute.theme.isDark())">
                             <x-ui.icon name="moon" class="dark:hidden" /><x-ui.icon name="sun" class="hidden dark:block" />
                             <span class="dark:hidden">Dark mode</span><span class="hidden dark:inline">Light mode</span>
@@ -144,8 +145,10 @@
                 @endforeach
             </nav>
             <div class="mt-4 flex items-center gap-2.5 px-2">
-                <span class="ui-avatar" aria-hidden="true">{{ $user->initials() }}</span>
-                <span class="min-w-0 flex-1"><span class="block truncate">{{ $user->name }}</span><span class="block truncate text-xs text-muted-foreground">{{ $user->role?->name ?? 'No role' }}</span></span>
+                <a href="{{ route('account') }}" wire:navigate class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5" @if (request()->routeIs('account')) aria-current="page" @endif>
+                    <span class="ui-avatar" aria-hidden="true">{{ $user->initials() }}</span>
+                    <span class="min-w-0"><span class="block truncate">{{ $user->name }}</span><span class="block truncate text-xs text-muted-foreground">Your account</span></span>
+                </a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="ui-icon-btn" aria-label="Sign out"><x-ui.icon name="logout" /></button>
