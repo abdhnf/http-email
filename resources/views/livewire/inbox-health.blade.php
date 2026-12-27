@@ -84,10 +84,28 @@
         @endif
     </x-ui.card>
 
+    @php
+        $reply = $firstReply[0] ?? ['median' => null, 'answered' => 0, 'unanswered' => 0];
+        $wait = $waiting[0] ?? ['overdue' => 0, 'earlier' => 0];
+        $hours = \App\Inbound\ReplyStats::OVERDUE_HOURS;
+    @endphp
+    <x-ui.card class="mt-4">
+        <h2 class="text-base">Answering <span class="text-muted-foreground">{{ $period }}</span></h2>
+        <dl class="ui-figures ui-figures--grid mt-4">
+            <div><dt>First reply, median <span>{{ $reply['answered'] === 1 ? 'over 1 conversation' : 'over '.number_format($reply['answered']).' conversations' }}</span></dt><dd>{{ $duration($reply['median']) }}</dd></div>
+            <div><dt>Without a reply <span>started in this period, not in the median</span></dt><dd>{{ number_format($reply['unanswered']) }}</dd></div>
+            <div>
+                <dt>Waiting over {{ $hours }} hours <span>went past {{ $hours }} hours in this period{{ $wait['earlier'] > 0 ? ', plus '.number_format($wait['earlier']).' from before' : '' }}</span></dt>
+                <dd @class(['text-warn' => $wait['overdue'] > 0])>{{ number_format($wait['overdue']) }}</dd>
+            </div>
+        </dl>
+        <p class="mt-4 text-sm text-muted-foreground">Forwards are not replies. Newsletters, automatic mail and bounces are left out. Archived and trashed conversations do not wait.</p>
+    </x-ui.card>
+
     <x-ui.card :padding="false" class="mt-4 overflow-hidden">
         <div class="px-6 pb-3 pt-5">
             <h2 class="text-base">Mailboxes</h2>
-            <p class="text-sm text-muted-foreground">Busiest first, {{ $period }}. Unread is counted right now.</p>
+            <p class="text-sm text-muted-foreground">Busiest first, {{ $period }}. Unread is counted right now, first reply is a median.</p>
         </div>
         @if ($mailboxes->isEmpty())
             <x-ui.empty title="No mailboxes yet" description="Add an address to start receiving mail.">
@@ -96,7 +114,7 @@
         @else
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Mailboxes">
                 <table class="ui-table">
-                    <thead><tr><th>Mailbox</th><th class="text-right">Received</th><th class="text-right">Unread</th><th class="text-right">Unreadable</th><th class="text-right">Failed DMARC</th></tr></thead>
+                    <thead><tr><th>Mailbox</th><th class="text-right">Received</th><th class="text-right">Unread</th><th class="text-right">Unreadable</th><th class="text-right">Failed DMARC</th><th class="text-right">First reply</th><th class="text-right">Without a reply</th><th class="text-right">Waiting over {{ $hours }} h</th></tr></thead>
                     <tbody>
                         @foreach ($mailboxes as $m)
                             <tr wire:key="mb-{{ $m->id }}">
@@ -105,6 +123,9 @@
                                 <td class="text-right tabular-nums">{{ number_format($m->unread) }}</td>
                                 <td class="text-right tabular-nums">{{ number_format($m->unreadable) }}</td>
                                 <td class="text-right tabular-nums">{{ number_format($m->dmarc) }}</td>
+                                <td class="whitespace-nowrap text-right tabular-nums">{{ $duration($firstReply[$m->id]['median'] ?? null) }}</td>
+                                <td class="text-right tabular-nums">{{ number_format($firstReply[$m->id]['unanswered'] ?? 0) }}</td>
+                                <td class="text-right tabular-nums">{{ number_format($waiting[$m->id]['overdue'] ?? 0) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

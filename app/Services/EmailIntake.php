@@ -206,7 +206,7 @@ class EmailIntake
      * Store a normalised payload and queue it. Returns the existing email when
      * the idempotency key was seen before for this API key.
      *
-     * @param  array{mailbox_id?: int, thread_id?: ?int, sent_by_user_id?: int}  $mailbox  set for mail sent from the inbox
+     * @param  array{mailbox_id?: int, thread_id?: ?int, sent_by_user_id?: int, inbox_mode?: string}  $mailbox  set for mail sent from the inbox
      * @param  list<UploadedFile>  $uploads  attached in the dashboard; stored as files, never held in memory
      */
     public function create(array $data, ?ApiKey $key = null, ?string $idempotencyKey = null, ?string $forcedRoute = null, array $mailbox = [], array $uploads = []): Email
@@ -261,6 +261,7 @@ class EmailIntake
                 'mailbox_id' => $mailbox['mailbox_id'] ?? null,
                 'thread_id' => $mailbox['thread_id'] ?? null,
                 'sent_by_user_id' => $mailbox['sent_by_user_id'] ?? null,
+                'inbox_mode' => $mailbox['inbox_mode'] ?? null,
             ]);
 
             $name = fn (int $i, string $filename) => "{$i}-".Str::slug(Str::limit(pathinfo($filename, PATHINFO_FILENAME), 100, '')).'.'.(preg_replace('/[^A-Za-z0-9]+/', '', pathinfo($filename, PATHINFO_EXTENSION)) ?: 'bin');

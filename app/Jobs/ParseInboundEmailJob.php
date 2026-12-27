@@ -56,6 +56,7 @@ class ParseInboundEmailJob implements ShouldQueue
                 'html' => $parsed->html,
                 'snippet' => $parsed->snippet,
                 'auth_results' => $parsed->authResults,
+                'is_automated' => $parsed->isAutomated,
                 'status' => 'parsed',
                 'parse_error' => null,
             ])->save();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Inbound\InboundAlerts;
+use App\Inbound\MimeParser;
 use App\Jobs\DispatchBroadcastJob;
 use App\Jobs\ParseInboundEmailJob;
 use App\Models\Broadcast;
@@ -114,6 +115,19 @@ Artisan::command('inbound:recover', function () {
     $this->info("Queued {$ids->count()} received email(s) for parsing again.");
 })->purpose('Parse received mail that is stuck');
 
+Artisan::command('inbound:classify', function (MimeParser $parser) {
+    $done = 0;
+    InboundEmail::whereNull('is_automated')->where('status', '!=', 'received')->select(['id', 'raw_path'])
+        ->chunkById(200, function ($emails) use ($parser, &$done) {
+            foreach ($emails as $email) {
+                $email->forceFill(['is_automated' => rescue(fn () => $parser->isAutomated($email->raw_path), false)])->saveQuietly();
+                $done++;
+            }
+        });
+
+    $this->info("Looked at {$done} received email(s).");
+})->purpose('Mark newsletters and automatic mail received before this was recorded');
+
 Artisan::command('inbound:watch', function (InboundAlerts $alerts) {
     $this->info("Sent {$alerts->check()} message(s).");
 })->purpose('Tell the alert chat when the Worker is silent or mail is held back');
@@ -152,6 +166,8 @@ Artisan::command('broadcasts:tick', function () {
 
 Schedule::command('inbound:prune')->dailyAt('02:50');
 Schedule::command('inbound:recover')->everyThirtyMinutes()->withoutOverlapping();
+// Has work to do once after the update, and for mail that could not be parsed.
+Schedule::command('inbound:classify')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('inbound:watch')->everyMinute()->withoutOverlapping();
 Schedule::command('emails:prune')->dailyAt('03:00');
 Schedule::command('broadcasts:tick')->everyMinute()->withoutOverlapping();

@@ -25,6 +25,8 @@ final class ParsedEmail
         public readonly ?string $html,
         public readonly ?string $snippet,
         public readonly ?string $authResults,
+        /** Newsletter, notification or auto-reply, going by its headers. */
+        public readonly bool $isAutomated,
         public readonly array $attachments,
     ) {}
 }

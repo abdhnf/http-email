@@ -25,6 +25,9 @@ class MimeParser
 
     private const MAX_REFERENCES = 50;
 
+    /** Enough for the headers of any real email. */
+    private const MAX_HEADER_BYTES = 256 * 1024;
+
     /** @param  string  $attachmentDirectory  on the local disk; must be empty */
     public function parse(string $rawPath, string $attachmentDirectory): ParsedEmail
     {
@@ -55,12 +58,41 @@ class MimeParser
                 snippet: self::snippet($text, $html),
                 // The receiving server puts its own result on top; lower ones may be the sender's.
                 authResults: $this->rawHeader($message, 'Authentication-Results'),
+                isAutomated: self::automated($message),
                 attachments: $this->attachments($message, $attachmentDirectory),
             );
         } finally {
             unset($message);
             fclose($handle);
         }
+    }
+
+    /** The same answer as parse() gives, from the headers of a stored .eml alone. False when the file is gone. */
+    public function isAutomated(string $rawPath): bool
+    {
+        $handle = Storage::disk('local')->readStream($rawPath);
+        if (! is_resource($handle)) {
+            return false;
+        }
+
+        try {
+            $head = (string) stream_get_contents($handle, self::MAX_HEADER_BYTES);
+        } finally {
+            fclose($handle);
+        }
+
+        return self::automated((new MailMimeParser)->parse(preg_split('/\r?\n\r?\n/', $head, 2)[0]."\r\n\r\n", false));
+    }
+
+    /** Newsletters and mailing lists, notifications, and auto-replies: nobody waits for an answer. */
+    private static function automated(IMessage $message): bool
+    {
+        $value = fn (string $name) => trim((string) $message->getHeader($name)?->getRawValue());
+
+        return $value('List-Id') !== ''
+            || $value('List-Unsubscribe') !== ''
+            || preg_match('/\A(bulk|list|junk)\b/i', $value('Precedence')) === 1
+            || preg_match('/\A(?!no\b)\w/i', $value('Auto-Submitted')) === 1;
     }
 
     /** Valid UTF-8 without NUL bytes, which PostgreSQL refuses in text and jsonb. */

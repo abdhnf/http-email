@@ -36,6 +36,7 @@ class InboundEmail extends Model
             'reply_to' => 'array',
             'is_read' => 'boolean',
             'is_starred' => 'boolean',
+            'is_automated' => 'boolean',
             'archived_at' => 'datetime',
             'trashed_at' => 'datetime',
             'received_at' => 'datetime',

@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Inbound\InboxStats;
+use App\Inbound\ReplyStats;
 use App\Inbound\WorkerStatus;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -27,6 +28,7 @@ class InboxHealth extends Component
             $this->range = 7;
         }
         $stats = new InboxStats($this->range);
+        $replies = new ReplyStats($stats->since);
 
         return view('livewire.inbox-health', [
             'ranges' => Overview::RANGES,
@@ -38,6 +40,8 @@ class InboxHealth extends Component
             'unread' => InboxStats::unread(),
             'stuck' => InboxStats::stuck(),
             'storage' => InboxStats::storageBytes(),
+            'firstReply' => $replies->firstReply(),
+            'waiting' => $replies->waiting(),
             'mailboxes' => $stats->mailboxes(),
         ]);
     }

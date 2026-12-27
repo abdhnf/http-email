@@ -89,6 +89,7 @@ class ReplyComposer
             'mailbox_id' => $mailbox->id,
             'thread_id' => $email->thread_id,
             'sent_by_user_id' => $user->id,
+            'inbox_mode' => $mode,
         ], uploads: $input['files'] ?? []);
         $email->thread?->touchLastMessage($sent->created_at);
 
