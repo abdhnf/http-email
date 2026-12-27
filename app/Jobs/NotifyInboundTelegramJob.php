@@ -37,7 +37,7 @@ class NotifyInboundTelegramJob implements ShouldQueue
 
     public function handle(Telegram $telegram): void
     {
-        $email = InboundEmail::with('mailbox')->find($this->inboundEmailId);
+        $email = InboundEmail::with(['mailbox', 'thread'])->find($this->inboundEmailId);
         if (! $email || ! $email->mailbox?->telegram_chat_id || ! $telegram->configured()) {
             return;
         }
@@ -47,7 +47,7 @@ class NotifyInboundTelegramJob implements ShouldQueue
             '<b>'.e($email->mailbox->address).'</b>',
             'From: '.e(mb_substr($sender, 0, 300)),
             'Subject: '.e(mb_substr($email->subject ?? '(no subject)', 0, 300)),
-            '<a href="'.e(route('inbox.show', $email->thread_id)).'">Open in mailroute</a>',
+            '<a href="'.e(route('inbox.show', $email->thread)).'">Open in mailroute</a>',
         ]));
 
         if (! $sent && $this->job && $this->job->getConnectionName() !== 'sync' && $this->attempts() < $this->tries) {

@@ -167,7 +167,7 @@ class InboundEmailTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn ($r) => $r['chat_id'] === '42'
             && str_contains($r['text'], 'A &lt;b&gt;&amp; B')
-            && str_contains($r['text'], "/dashboard/inbox/{$email->thread_id}")
+            && str_contains($r['text'], "/dashboard/inbox/{$email->thread->uuid}")
             && ! str_contains($r['text'], 'jadwal ujian'));
         $this->assertStringNotContainsString('123:abc', json_encode(Setting::find('telegram_bot_token')->value));
     }

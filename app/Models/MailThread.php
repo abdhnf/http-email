@@ -3,15 +3,29 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MailThread extends Model
 {
+    use HasUuids;
+
     public const FOLDERS = ['inbox' => 'Inbox', 'starred' => 'Starred', 'archive' => 'Archive', 'trash' => 'Trash'];
 
     protected $fillable = ['mailbox_id', 'subject', 'last_message_at'];
+
+    /** The id stays an internal number; addresses use the uuid, which says nothing about how much mail there is. */
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 
     protected function casts(): array
     {
@@ -37,6 +51,11 @@ class MailThread extends Model
     public function scopeAccessibleBy(Builder $query, User $user): void
     {
         $query->whereHas('mailbox', fn ($q) => $q->accessibleBy($user));
+    }
+
+    public function scopeUnread(Builder $query): void
+    {
+        $query->whereHas('inboundEmails', fn ($q) => $q->where('is_read', false));
     }
 
     /** A new answer brings an archived or trashed conversation back to the inbox. */

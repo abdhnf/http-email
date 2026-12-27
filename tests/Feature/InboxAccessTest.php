@@ -40,7 +40,7 @@ class InboxAccessTest extends TestCase
         $id = $this->email->id;
 
         return [
-            "/dashboard/inbox/{$this->email->thread_id}",
+            "/dashboard/inbox/{$this->email->thread->uuid}",
             "/dashboard/inbox/{$id}/eml",
             "/dashboard/inbox/{$id}/attachments/{$this->email->attachments[1]->id}",
         ];
@@ -81,7 +81,7 @@ class InboxAccessTest extends TestCase
     public function test_losing_membership_stops_an_open_page(): void
     {
         $this->actingAs($this->member);
-        $page = Livewire::test(Show::class, ['thread' => $this->email->thread_id])->assertOk();
+        $page = Livewire::test(Show::class, ['thread' => $this->email->thread->uuid])->assertOk();
         $this->box->members()->detach($this->member);
 
         $page->call('archive')->assertNotFound();
@@ -111,7 +111,7 @@ class InboxAccessTest extends TestCase
     public function test_folders_follow_the_conversation(): void
     {
         $this->actingAs($this->member);
-        $show = fn () => Livewire::test(Show::class, ['thread' => $this->email->thread_id]);
+        $show = fn () => Livewire::test(Show::class, ['thread' => $this->email->thread->uuid]);
         $sees = fn (string $folder) => str_contains(Livewire::withQueryParams(['folder' => $folder])->test(Index::class)->html(), 'Résumé dan foto');
         $where = fn () => array_values(array_filter(['inbox', 'starred', 'archive', 'trash'], $sees));
 
@@ -146,7 +146,7 @@ class InboxAccessTest extends TestCase
     public function test_received_html_is_shown_without_remote_content(): void
     {
         $this->actingAs($this->member);
-        $page = Livewire::test(Show::class, ['thread' => $this->email->thread_id]);
+        $page = Livewire::test(Show::class, ['thread' => $this->email->thread->uuid]);
 
         $page->assertSee('img-src data:&quot;', false)->assertSee('data:image/png;base64,', false)->assertSee('Show images')
             ->assertSee('Be careful with this email')
@@ -157,7 +157,7 @@ class InboxAccessTest extends TestCase
     public function test_only_open_messages_have_their_body_loaded(): void
     {
         $this->actingAs($this->member);
-        $page = Livewire::test(Show::class, ['thread' => $this->email->thread_id])->assertSee('jadwal.pdf');
+        $page = Livewire::test(Show::class, ['thread' => $this->email->thread->uuid])->assertSee('jadwal.pdf');
 
         $page->call('toggle', $this->email->id)->assertDontSee('jadwal.pdf')->assertSee('Café terlampir.');
         $closed = $page->viewData('messages')->first()['email'];
@@ -172,7 +172,7 @@ class InboxAccessTest extends TestCase
         $this->provider('A');
         $this->actingAs($this->member);
 
-        $page = Livewire::test(Show::class, ['thread' => $this->email->thread_id])
+        $page = Livewire::test(Show::class, ['thread' => $this->email->thread->uuid])
             ->call('compose', $this->email->id, 'reply')
             ->assertSet('subject', 'Re: Résumé dan foto')
             ->call('send')->assertHasErrors('body')
@@ -187,7 +187,7 @@ class InboxAccessTest extends TestCase
         $this->assertSame($this->member->id, $sent->sent_by_user_id);
 
         $this->box->members()->updateExistingPivot($this->member->id, ['can_reply' => false]);
-        Livewire::test(Show::class, ['thread' => $this->email->thread_id])
+        Livewire::test(Show::class, ['thread' => $this->email->thread->uuid])
             ->assertDontSee('Send reply')->call('compose', $this->email->id, 'reply')->assertForbidden();
     }
 

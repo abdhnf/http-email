@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\Permission;
+use App\Livewire\Compose;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -24,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(function (User $user, string $ability) {
             return array_key_exists($ability, Permission::ALL) ? $user->hasPermission($ability) : null;
         });
+
+        // Livewire stops at 12 MB. Attachments may be larger; other uploads check their own, lower limit.
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.intdiv(Compose::maxAttachmentBytes(), 1024)]]);
+
+        // A stuck WebSocket server must not hold up the worker that stores new mail.
+        config(['broadcasting.connections.reverb.client_options' => ['connect_timeout' => 2, 'timeout' => 5]]);
 
         // @invalid('form.name') on a field marks it invalid and links it to its <x-ui.error>.
         Blade::directive('invalid', fn (string $args) => '<?php echo \\App\\Support\\FieldError::attributes($errors->has('.explode(',', $args)[0]."), {$args}); ?>");

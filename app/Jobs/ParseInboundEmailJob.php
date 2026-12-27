@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Events\InboxMailReceived;
 use App\Inbound\MimeParser;
 use App\Inbound\ThreadResolver;
 use App\Models\InboundEmail;
@@ -61,6 +62,7 @@ class ParseInboundEmailJob implements ShouldQueue
             $thread->touchLastMessage($email->received_at);
         });
 
+        InboxMailReceived::announce($email);
         NotifyInboundTelegramJob::dispatchFor($email);
     }
 
@@ -79,5 +81,7 @@ class ParseInboundEmailJob implements ShouldQueue
                 'parse_error' => mb_substr(MimeParser::clean($e?->getMessage() ?? 'Parsing failed'), 0, 2000),
             ])->save();
         });
+
+        InboxMailReceived::announce($email);
     }
 }

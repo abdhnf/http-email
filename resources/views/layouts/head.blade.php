@@ -1,6 +1,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+@if (\App\Events\InboxMailReceived::enabled() && auth()->user()?->can('view_inbox'))
+    <meta name="realtime" content="{{ json_encode(['key' => config('broadcasting.connections.reverb.key'), 'user' => auth()->id(), 'url' => config('mailroute.websocket_url')]) }}">
+@endif
 <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name') }}</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23202020'/><path d='M8 11.5 16 17l8-5.5M8 10h16v12H8z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/></svg>">
 <script>

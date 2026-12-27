@@ -1,4 +1,5 @@
 import './overlays.js';
+import { attachments } from './attachments.js';
 import { dateTime, number, select, suggest } from './pickers.js';
 
 // The rich text editor behind <x-ui.editor>. Tiptap itself is loaded only on pages that have one.
@@ -206,6 +207,7 @@ const slidingPill = (list, _, { cleanup }) => {
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('mailEditor', mailEditor);
+    window.Alpine.data('attachments', attachments);
     window.Alpine.data('uiSelect', select);
     window.Alpine.data('uiSuggest', suggest);
     window.Alpine.data('uiDateTime', dateTime);
@@ -304,6 +306,12 @@ document.addEventListener('livewire:init', () => {
             showCue(active.size > 0);
         });
     });
+});
+
+// Signing in and out loads a full page, so this runs once per session.
+document.addEventListener('livewire:initialized', () => {
+    const realtime = document.querySelector('meta[name="realtime"]');
+    if (realtime) import('./realtime.js').then(({ listen }) => listen(JSON.parse(realtime.content)));
 });
 
 // Sections rise only when a page opens, not when Livewire adds one later.

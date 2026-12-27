@@ -15,6 +15,7 @@ use App\Support\SafeFetcher;
 use App\Support\SafeFetchException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -206,8 +207,9 @@ class EmailIntake
      * the idempotency key was seen before for this API key.
      *
      * @param  array{mailbox_id?: int, thread_id?: ?int, sent_by_user_id?: int}  $mailbox  set for mail sent from the inbox
+     * @param  list<UploadedFile>  $uploads  attached in the dashboard; stored as files, never held in memory
      */
-    public function create(array $data, ?ApiKey $key = null, ?string $idempotencyKey = null, ?string $forcedRoute = null, array $mailbox = []): Email
+    public function create(array $data, ?ApiKey $key = null, ?string $idempotencyKey = null, ?string $forcedRoute = null, array $mailbox = [], array $uploads = []): Email
     {
         if ($idempotencyKey !== null) {
             $existing = $this->findIdempotent($key, $idempotencyKey);
@@ -217,7 +219,7 @@ class EmailIntake
         }
 
         try {
-            return $this->store($data, $key, $idempotencyKey, $forcedRoute, $mailbox);
+            return $this->store($data, $key, $idempotencyKey, $forcedRoute, $mailbox, $uploads);
         } catch (UniqueConstraintViolationException $e) {
             // Two concurrent requests with the same Idempotency-Key: the other one won.
             return $this->findIdempotent($key, $idempotencyKey) ?? throw $e;
@@ -229,13 +231,16 @@ class EmailIntake
         return Email::where('api_key_id', $key?->id)->where('idempotency_key', $idempotencyKey)->first();
     }
 
-    private function store(array $data, ?ApiKey $key, ?string $idempotencyKey, ?string $forcedRoute, array $mailbox): Email
+    private function store(array $data, ?ApiKey $key, ?string $idempotencyKey, ?string $forcedRoute, array $mailbox, array $uploads): Email
     {
-
         $attachments = $this->resolveAttachments($data['attachments'] ?? []);
+        $size = array_sum(array_map(fn ($a) => strlen($a['content']), $attachments)) + array_sum(array_map(fn (UploadedFile $f) => (int) $f->getSize(), $uploads));
+        if ($size > self::MAX_ATTACHMENT_BYTES) {
+            throw ValidationException::withMessages(['attachments' => 'Attachments exceed the 40MB limit.']);
+        }
         $scheduled = $data['scheduled_at'] && $data['scheduled_at']->isFuture() ? $data['scheduled_at'] : null;
 
-        $email = DB::transaction(function () use ($data, $key, $idempotencyKey, $forcedRoute, $mailbox, $attachments, $scheduled) {
+        $email = DB::transaction(function () use ($data, $key, $idempotencyKey, $forcedRoute, $mailbox, $attachments, $uploads, $scheduled) {
             $email = Email::create([
                 'api_key_id' => $key?->id,
                 'from' => $data['from'],
@@ -258,8 +263,10 @@ class EmailIntake
                 'sent_by_user_id' => $mailbox['sent_by_user_id'] ?? null,
             ]);
 
+            $name = fn (int $i, string $filename) => "{$i}-".Str::slug(Str::limit(pathinfo($filename, PATHINFO_FILENAME), 100, '')).'.'.(preg_replace('/[^A-Za-z0-9]+/', '', pathinfo($filename, PATHINFO_EXTENSION)) ?: 'bin');
+
             foreach ($attachments as $i => $a) {
-                $path = "attachments/{$email->id}/{$i}-".Str::slug(pathinfo($a['filename'], PATHINFO_FILENAME)).'.'.(pathinfo($a['filename'], PATHINFO_EXTENSION) ?: 'bin');
+                $path = "attachments/{$email->id}/".$name($i, $a['filename']);
                 Storage::disk('local')->put($path, $a['content']);
                 $email->attachments()->create([
                     'filename' => $a['filename'],
@@ -267,6 +274,16 @@ class EmailIntake
                     'content_id' => $a['content_id'],
                     'path' => $path,
                     'size' => strlen($a['content']),
+                ]);
+            }
+
+            foreach (array_values($uploads) as $i => $file) {
+                $filename = mb_substr($file->getClientOriginalName(), -255);
+                $email->attachments()->create([
+                    'filename' => $filename,
+                    'content_type' => $file->getMimeType(),
+                    'path' => $file->storeAs("attachments/{$email->id}", $name(count($attachments) + $i, $filename), 'local'),
+                    'size' => (int) $file->getSize(),
                 ]);
             }
 

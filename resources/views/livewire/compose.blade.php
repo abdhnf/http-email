@@ -65,6 +65,7 @@
             @endif
             <textarea id="c-text" wire:model="text" @invalid('text') rows="{{ $format === 'html' ? 4 : 16 }}" class="ui-field"></textarea>
             <x-ui.error for="text" />
+            <x-ui.attachments class="mt-4" :files="$files" :max-file="$this::maxAttachmentFileBytes()" :max-total="$this::maxAttachmentBytes()" />
         </x-ui.card>
 
         <div class="flex min-w-0 flex-col gap-4">

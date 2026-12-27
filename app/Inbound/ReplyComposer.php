@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\EmailIntake;
 use App\Support\Address;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -56,7 +57,7 @@ class ReplyComposer
     }
 
     /**
-     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, quote?: bool}  $input  body is HTML
+     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, quote?: bool, files?: list<UploadedFile>}  $input  body is HTML
      *
      * @throws AuthorizationException when the user may not reply from this mailbox
      * @throws ValidationException
@@ -88,7 +89,7 @@ class ReplyComposer
             'mailbox_id' => $mailbox->id,
             'thread_id' => $email->thread_id,
             'sent_by_user_id' => $user->id,
-        ]);
+        ], uploads: $input['files'] ?? []);
         $email->thread?->touchLastMessage($sent->created_at);
 
         return $sent;

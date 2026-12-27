@@ -962,6 +962,41 @@ button.ui-chip:active {
     }
 }
 
+/* Unread count on the Inbox item of the rail and the dock. */
+.ui-rail-item,
+.ui-dock > a {
+    position: relative;
+}
+
+.ui-rail-item > .ui-nav-badge,
+.ui-dock > a > .ui-nav-badge {
+    @apply absolute grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 tabular-nums text-primary-foreground;
+    top: 12%;
+    left: calc(50% + 4px);
+    font-size: 0.625rem;
+    line-height: 1;
+    box-shadow: 0 0 0 2px var(--card);
+
+    &[hidden] {
+        display: none;
+    }
+
+    .is-active > & {
+        @apply bg-primary-foreground text-primary;
+        box-shadow: 0 0 0 2px var(--primary);
+    }
+}
+
+.ui-attach {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-dashed border-transparent;
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+
+    &.is-over {
+        @apply bg-accent;
+        border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
+    }
+}
+
 .ui-rail-menu {
     @apply absolute left-[calc(100%+14px)] top-0;
     z-index: 1050;

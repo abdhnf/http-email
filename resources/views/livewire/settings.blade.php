@@ -1,92 +1,94 @@
-<div>
-    <x-ui.page-header title="Router settings" />
+<div class="mx-auto max-w-3xl">
+    <x-ui.page-header title="Router settings" description="Each card is saved with its own button." />
 
-    <form wire:submit="save" class="max-w-2xl space-y-4">
-        <x-ui.card>
-            <h2 class="text-base">Sending</h2>
-            <div class="mt-4">
-                <label for="s-from" class="ui-label">Default from address</label>
-                <input id="s-from" wire:model="default_from" @invalid('default_from') class="ui-field" placeholder="Acme <noreply@acme.com>">
-                <p class="mt-1.5 text-sm text-muted-foreground">Used when an API request leaves out <code class="font-mono">from</code>, and prefilled for test emails.</p>
-                <x-ui.error for="default_from" />
-            </div>
-        </x-ui.card>
-
-        <x-ui.card>
-            <h2 class="text-base">Failover</h2>
-            <p class="mt-1 text-sm text-muted-foreground">After this many failures in a row, a provider is skipped for the cooldown period. The next email after the cooldown checks whether it recovered.</p>
-            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="s-threshold" class="ui-label">Failures before skipping</label>
-                    <x-ui.number id="s-threshold" min="1" wire:model="breaker_threshold" />
-                    <x-ui.error for="breaker_threshold" />
+    <form wire:submit="save">
+        <x-ui.card class="space-y-6">
+            <section>
+                <h2 class="text-base">Sending</h2>
+                <div class="mt-4">
+                    <label for="s-from" class="ui-label">Default from address</label>
+                    <input id="s-from" wire:model="default_from" @invalid('default_from') class="ui-field" placeholder="Acme <noreply@acme.com>">
+                    <p class="mt-1.5 text-sm text-muted-foreground">Used when an API request leaves out <code class="font-mono">from</code>, and prefilled for test emails.</p>
+                    <x-ui.error for="default_from" />
                 </div>
-                <div>
-                    <label for="s-cooldown" class="ui-label">Cooldown (seconds)</label>
-                    <x-ui.number id="s-cooldown" min="10" wire:model="breaker_cooldown_seconds" />
-                    <x-ui.error for="breaker_cooldown_seconds" />
+            </section>
+
+            <section class="border-t border-border pt-6">
+                <h2 class="text-base">Failover</h2>
+                <p class="mt-1 text-sm text-muted-foreground">After this many failures in a row, a provider is skipped for the cooldown period. The next email after the cooldown checks whether it recovered.</p>
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="s-threshold" class="ui-label">Failures before skipping</label>
+                        <x-ui.number id="s-threshold" min="1" wire:model="breaker_threshold" />
+                        <x-ui.error for="breaker_threshold" />
+                    </div>
+                    <div>
+                        <label for="s-cooldown" class="ui-label">Cooldown (seconds)</label>
+                        <x-ui.number id="s-cooldown" min="10" wire:model="breaker_cooldown_seconds" />
+                        <x-ui.error for="breaker_cooldown_seconds" />
+                    </div>
                 </div>
-            </div>
-        </x-ui.card>
+            </section>
 
-        <x-ui.card>
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h2 class="text-base">Queue workers</h2>
-                    <p class="mt-1 text-sm text-muted-foreground">Emails are sent by background workers. More workers send in parallel, so a large batch clears faster.</p>
+            <section class="border-t border-border pt-6">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-base">Queue workers</h2>
+                        <p class="mt-1 text-sm text-muted-foreground">Emails are sent by background workers. More workers send in parallel, so a large batch clears faster.</p>
+                    </div>
+                    <x-ui.badge tone="neutral"><span class="ui-dot" aria-hidden="true"></span>{{ $workers['running'] }} {{ str('worker')->plural($workers['running']) }} now</x-ui.badge>
                 </div>
-                <x-ui.badge tone="neutral"><span class="ui-dot" aria-hidden="true"></span>{{ $workers['running'] }} {{ str('worker')->plural($workers['running']) }} now</x-ui.badge>
-            </div>
 
-            <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <label class="ui-choice flex-col gap-1 p-3">
-                    <span class="flex items-center gap-2">
-                        <input type="radio" wire:model.live="queue_mode" value="auto" class="ui-check"> Auto
-                    </span>
-                    <span class="text-sm text-muted-foreground">One worker per CPU core, at most {{ $workers['max'] }}. This server has {{ $workers['cores'] }} {{ str('core')->plural($workers['cores']) }}, so auto runs {{ $workers['auto'] }}.</span>
-                </label>
-                <label class="ui-choice flex-col gap-1 p-3">
-                    <span class="flex items-center gap-2">
-                        <input type="radio" wire:model.live="queue_mode" value="manual" class="ui-check"> Manual
-                    </span>
-                    <span class="text-sm text-muted-foreground">Always run the number of workers you choose.</span>
-                </label>
-            </div>
+                <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <label class="ui-choice flex-col gap-1 p-3">
+                        <span class="flex items-center gap-2">
+                            <input type="radio" wire:model.live="queue_mode" value="auto" class="ui-check"> Auto
+                        </span>
+                        <span class="text-sm text-muted-foreground">One worker per CPU core, at most {{ $workers['max'] }}. This server has {{ $workers['cores'] }} {{ str('core')->plural($workers['cores']) }}, so auto runs {{ $workers['auto'] }}.</span>
+                    </label>
+                    <label class="ui-choice flex-col gap-1 p-3">
+                        <span class="flex items-center gap-2">
+                            <input type="radio" wire:model.live="queue_mode" value="manual" class="ui-check"> Manual
+                        </span>
+                        <span class="text-sm text-muted-foreground">Always run the number of workers you choose.</span>
+                    </label>
+                </div>
 
-            @if ($queue_mode === 'manual')
+                @if ($queue_mode === 'manual')
+                    <div class="mt-4 sm:w-1/2">
+                        <label for="s-workers" class="ui-label">Number of workers</label>
+                        <x-ui.number id="s-workers" min="1" max="{{ $workers['limit'] }}" wire:model="queue_workers_manual" />
+                        <x-ui.error for="queue_workers_manual" />
+                    </div>
+                @endif
+
+                <p class="mt-3 text-sm text-muted-foreground">Each worker uses roughly 80 MB of memory. Changes apply within a minute.</p>
+                @unless ($workers['viaScheduler'])
+                    <p class="mt-3 ui-alert bg-warn-soft text-warn">
+                        Workers are started by your own process manager here (systemd or Supervisor), so this setting is not used.
+                        On shared hosting set <code class="font-mono">MAILROUTE_QUEUE_VIA_SCHEDULER=true</code> in <code class="font-mono">.env</code>.
+                    </p>
+                @endunless
+            </section>
+
+            <section class="border-t border-border pt-6">
+                <h2 class="text-base">Data retention</h2>
                 <div class="mt-4 sm:w-1/2">
-                    <label for="s-workers" class="ui-label">Number of workers</label>
-                    <x-ui.number id="s-workers" min="1" max="{{ $workers['limit'] }}" wire:model="queue_workers_manual" />
-                    <x-ui.error for="queue_workers_manual" />
+                    <label for="s-retention" class="ui-label">Keep emails for (days)</label>
+                    <x-ui.number id="s-retention" min="1" wire:model="retention_days" />
+                    <p class="mt-1.5 text-sm text-muted-foreground">Older emails, attempts and attachments are deleted daily by <code class="font-mono">emails:prune</code>.</p>
+                    <x-ui.error for="retention_days" />
                 </div>
-            @endif
+            </section>
 
-            <p class="mt-3 text-sm text-muted-foreground">Each worker uses roughly 80 MB of memory. Changes apply within a minute.</p>
-            @unless ($workers['viaScheduler'])
-                <p class="mt-3 ui-alert bg-warn-soft text-warn">
-                    Workers are started by your own process manager here (systemd or Supervisor), so this setting is not used.
-                    On shared hosting set <code class="font-mono">MAILROUTE_QUEUE_VIA_SCHEDULER=true</code> in <code class="font-mono">.env</code>.
-                </p>
-            @endunless
-        </x-ui.card>
-
-        <x-ui.card>
-            <h2 class="text-base">Data retention</h2>
-            <div class="mt-4 sm:w-1/2">
-                <label for="s-retention" class="ui-label">Keep emails for (days)</label>
-                <x-ui.number id="s-retention" min="1" wire:model="retention_days" />
-                <p class="mt-1.5 text-sm text-muted-foreground">Older emails, attempts and attachments are deleted daily by <code class="font-mono">emails:prune</code>.</p>
-                <x-ui.error for="retention_days" />
+            <div class="flex justify-end border-t border-border pt-4">
+                <x-ui.button type="submit">Save settings</x-ui.button>
             </div>
         </x-ui.card>
-
-        <div class="flex justify-end">
-            <x-ui.button type="submit">Save settings</x-ui.button>
-        </div>
     </form>
 
     {{-- Broadcasts --}}
-    <form wire:submit="saveBroadcast" class="mt-8 max-w-2xl space-y-4">
+    <form wire:submit="saveBroadcast" class="mt-4">
         <x-ui.card>
             <h2 class="text-base">Broadcasts</h2>
             <p class="mt-1 text-sm text-muted-foreground">Broadcasts share the queue and provider quotas with every other email. These settings only control how fast recipients are queued.</p>
@@ -119,15 +121,15 @@
                 <p class="mt-1.5 text-sm text-muted-foreground">Added with the unsubscribe link when the body does not include one.</p>
                 <x-ui.error for="broadcast_footer" />
             </div>
-        </x-ui.card>
 
-        <div class="flex justify-end">
-            <x-ui.button type="submit">Save broadcast settings</x-ui.button>
-        </div>
+            <div class="mt-5 flex justify-end border-t border-border pt-4">
+                <x-ui.button type="submit">Save broadcast settings</x-ui.button>
+            </div>
+        </x-ui.card>
     </form>
 
     {{-- Inbox --}}
-    <form wire:submit="saveInbox" class="mt-8 max-w-2xl space-y-4">
+    <form wire:submit="saveInbox" class="mt-4">
         <x-ui.card>
             <h2 class="text-base">Inbox</h2>
             <div class="mt-4 sm:w-1/2">
@@ -143,18 +145,18 @@
                 <p class="mt-1.5 text-sm text-muted-foreground">Sends new-mail notifications to the chat ID set on each mailbox.</p>
                 <x-ui.error for="telegram_bot_token" />
             </div>
-        </x-ui.card>
 
-        <div class="flex flex-wrap justify-end gap-2">
-            @if ($hasTelegramToken)
-                <x-ui.button variant="ghost" wire:click="forgetTelegramToken" wire:confirm="Remove the bot token and stop all notifications?" class="mr-auto text-bad">Remove bot token</x-ui.button>
-            @endif
-            <x-ui.button type="submit">Save inbox settings</x-ui.button>
-        </div>
+            <div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                @if ($hasTelegramToken)
+                    <x-ui.button variant="ghost" wire:click="forgetTelegramToken" wire:confirm="Remove the bot token and stop all notifications?" class="mr-auto text-bad">Remove bot token</x-ui.button>
+                @endif
+                <x-ui.button type="submit">Save inbox settings</x-ui.button>
+            </div>
+        </x-ui.card>
     </form>
 
     {{-- Sign-in captcha --}}
-    <form wire:submit="saveCaptcha" class="mt-8 max-w-2xl">
+    <form wire:submit="saveCaptcha" class="mt-4">
         <x-ui.card>
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>

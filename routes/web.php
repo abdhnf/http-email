@@ -6,6 +6,7 @@ use App\Http\Controllers\EmailDownloadController;
 use App\Http\Controllers\InboundDownloadController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Livewire;
+use App\Models\MailThread;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -56,7 +57,9 @@ Route::middleware('auth')->prefix('dashboard')->group(function () {
     // Permission opens the menu; membership of the mailbox is checked per query.
     Route::middleware('can:view_inbox')->group(function () {
         Route::get('/inbox', Livewire\Inbox\Index::class)->name('inbox');
-        Route::get('/inbox/{thread}', Livewire\Inbox\Show::class)->name('inbox.show')->whereNumber('thread');
+        Route::get('/inbox/{thread}', Livewire\Inbox\Show::class)->name('inbox.show')->whereUuid('thread');
+        // Links from before conversations had a uuid, for example in Telegram messages.
+        Route::get('/inbox/{id}', fn (Request $request, int $id) => redirect()->route('inbox.show', MailThread::accessibleBy($request->user())->findOrFail($id)))->where('id', '[0-9]{1,18}');
         Route::get('/inbox/{email}/eml', [InboundDownloadController::class, 'eml'])->name('inbox.eml')->whereUuid('email');
         Route::get('/inbox/{email}/attachments/{attachment}', [InboundDownloadController::class, 'attachment'])->name('inbox.attachment')->whereUuid('email')->whereNumber('attachment');
     });

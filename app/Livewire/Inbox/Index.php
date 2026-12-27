@@ -6,6 +6,7 @@ use App\Models\InboundEmail;
 use App\Models\Mailbox;
 use App\Models\MailThread;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -47,6 +48,12 @@ class Index extends Component
             : $thread->inboundEmails()->latest('received_at')->first()?->update(['is_starred' => true]);
     }
 
+    #[On('inbox-mail')]
+    public function mailArrived(): void
+    {
+        // Rendering again is all it takes.
+    }
+
     private function threads(string $folder): Builder
     {
         return MailThread::accessibleBy(auth()->user())
@@ -82,7 +89,7 @@ class Index extends Component
         return view('livewire.inbox.index', [
             'threads' => $threads,
             'mailboxes' => $mailboxes,
-            'unread' => $this->threads('inbox')->whereHas('inboundEmails', fn ($q) => $q->where('is_read', false))->count(),
+            'unread' => $this->threads('inbox')->unread()->count(),
             'processing' => InboundEmail::accessibleBy(auth()->user())->where('status', 'received')->whereNull('thread_id')->count(),
             'current' => $folder,
         ]);

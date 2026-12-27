@@ -1,5 +1,13 @@
 <div wire:poll.30s.visible>
     <x-ui.page-header title="Inbox" description="Mail received for the mailboxes you belong to.">
+        @if (\App\Events\InboxMailReceived::enabled())
+            <x-slot:actions>
+                {{-- Browsers only ask after a click, and only while nothing was decided yet. --}}
+                <div x-data="{ ask: window.Notification?.permission === 'default' }" x-show="ask" x-cloak>
+                    <x-ui.button variant="secondary" x-on:click="Notification.requestPermission().then((answer) => { ask = answer === 'default'; if (answer === 'granted') $dispatch('toast', { message: 'New mail is announced while this tab is in the background' }) })">Turn on desktop notifications</x-ui.button>
+                </div>
+            </x-slot:actions>
+        @endif
     </x-ui.page-header>
 
     @if ($mailboxes->isEmpty())

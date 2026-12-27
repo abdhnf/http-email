@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\WithAttachments;
 use App\Models\Email;
 use App\Models\RoutingRule;
 use App\Models\Setting;
@@ -14,6 +15,8 @@ use Livewire\Component;
 #[Title('Send email')]
 class Compose extends Component
 {
+    use WithAttachments;
+
     #[Url(as: 'from_email', except: '')]
     public string $copyOf = '';
 
@@ -105,7 +108,8 @@ class Compose extends Component
             return null;
         }
 
-        $email = $intake->create($data, null, null, $this->route !== '' ? $this->route : null);
+        $email = $intake->create($data, null, null, $this->route !== '' ? $this->route : null, uploads: $this->attachments());
+        $this->forgetAttachments();
 
         session()->flash('toast', $email->status === 'scheduled' ? 'Email scheduled' : 'Email queued for delivery');
 

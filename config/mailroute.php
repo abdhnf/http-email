@@ -29,6 +29,10 @@ return [
     // Cloudflare Email Routing accepts 25 MiB; one extra MiB of headroom.
     'inbound_max_bytes' => 26 * 1024 * 1024,
 
+    // Where browsers reach Reverb, e.g. http://localhost:8080 in development. Empty = the address of the
+    // dashboard itself, with /app/ passed on to Reverb by the web server.
+    'websocket_url' => env('MAILROUTE_WEBSOCKET_URL'),
+
     // attachments[].path may only fetch public hosts on ports 80/443; set true to allow private/internal URLs.
     'allow_private_attachment_urls' => (bool) env('MAILROUTE_ALLOW_PRIVATE_ATTACHMENT_URLS', false),
 ];

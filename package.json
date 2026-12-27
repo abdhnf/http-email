@@ -18,7 +18,9 @@
         "@tiptap/pm": "^3.35.3",
         "@tiptap/starter-kit": "^3.35.3",
         "concurrently": "^10.0.3",
+        "laravel-echo": "^2.6.5",
         "laravel-vite-plugin": "^3.1",
+        "pusher-js": "^8.6.0",
         "tailwindcss": "^4.0.0",
         "vite": "^8.0.0"
     },

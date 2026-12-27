@@ -4,6 +4,7 @@ namespace App\Livewire\Inbox;
 
 use App\Inbound\MessageHtml;
 use App\Inbound\ReplyComposer;
+use App\Livewire\Concerns\WithAttachments;
 use App\Models\Email;
 use App\Models\InboundEmail;
 use App\Models\MailThread;
@@ -11,10 +12,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class Show extends Component
 {
+    use WithAttachments;
+
     #[Locked]
     public int $threadId;
 
@@ -47,9 +51,9 @@ class Show extends Component
         $this->authorize('view_inbox');
     }
 
-    public function mount(int $thread): void
+    public function mount(string $thread): void
     {
-        $this->threadId = $thread;
+        $this->threadId = MailThread::accessibleBy(auth()->user())->where('uuid', $thread)->firstOrFail()->id;
         $found = $this->thread();
 
         $unread = $found->inboundEmails()->where('is_read', false)->pluck('id')->all();
@@ -65,9 +69,26 @@ class Show extends Component
 
     public function toggle(string $id): void
     {
-        $this->open = in_array($id, $this->open, true)
-            ? array_values(array_diff($this->open, [$id]))
-            : [...$this->open, $id];
+        if (in_array($id, $this->open, true)) {
+            $this->open = array_values(array_diff($this->open, [$id]));
+
+            return;
+        }
+
+        $this->open[] = $id;
+        // Mail that arrived while this page was open is read once it is opened.
+        if (Str::isUuid($id) && $this->thread()->inboundEmails()->whereKey($id)->where('is_read', false)->update(['is_read' => true])) {
+            $this->dispatch('inbox-read');
+        }
+    }
+
+    /** New mail somewhere: only this conversation has something to show. */
+    #[On('inbox-mail')]
+    public function mailArrived(string $thread = ''): void
+    {
+        if ($thread !== '' && $this->thread()->uuid !== $thread) {
+            $this->skipRender();
+        }
     }
 
     public function showImages(string $id): void
@@ -136,6 +157,7 @@ class Show extends Component
 
     public function discard(): void
     {
+        $this->forgetAttachments();
         $this->reset('composeFor', 'composeMode', 'to', 'cc', 'subject', 'body', 'quote');
         $this->resetErrorBag();
     }
@@ -167,11 +189,16 @@ class Show extends Component
                 'subject' => $this->subject,
                 'body' => $this->body,
                 'quote' => $this->quote,
+                'files' => $this->attachments(),
             ]);
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {
                 $field = strtok($field, '.');
-                $this->addError(in_array($field, ['to', 'cc', 'subject'], true) ? $field : 'body', $messages[0]);
+                $this->addError(match ($field) {
+                    'to', 'cc', 'subject' => $field,
+                    'attachments' => 'files',
+                    default => 'body',
+                }, $messages[0]);
             }
 
             return;
@@ -206,7 +233,7 @@ class Show extends Component
         $ids = $timeline->where('sent', false)->pluck('id');
 
         $received = InboundEmail::whereIn('id', $ids)->whereNotIn('id', $open)
-            ->select(['id', 'thread_id', 'from_name', 'from_email', 'envelope_from', 'snippet', 'is_starred', 'archived_at', 'trashed_at', 'received_at'])->get()
+            ->select(['id', 'thread_id', 'from_name', 'from_email', 'envelope_from', 'snippet', 'is_read', 'is_starred', 'archived_at', 'trashed_at', 'received_at'])->get()
             ->concat(InboundEmail::whereIn('id', $ids)->whereIn('id', $open)->with('attachments')->get());
         $sent = $thread->sentEmails()->whereNotIn('id', $open)->with('sentBy')
             ->select(['id', 'thread_id', 'from', 'status', 'sent_by_user_id', 'created_at'])->selectRaw('left("text", 300) as "text"')->get()

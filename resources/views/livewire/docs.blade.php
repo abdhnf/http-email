@@ -30,21 +30,19 @@
                 read() { const name = location.hash.slice(1); if (this.groups.includes(name)) this.group = name },
                 show(name) { this.group = name; history.replaceState(history.state, '', '#' + name) },
             }" x-init="read()" x-on:hashchange.window="read()">
-                <div class="px-6 pb-4 pt-5">
-                    <h2 class="text-base">Endpoints</h2>
-                    <div class="-mx-6 mt-3 overflow-x-auto px-6">
-                        <x-ui.segmented small role="tablist" aria-label="Endpoint group" class="w-max">
-                            @foreach ($groups as $name => $group)
-                                <button type="button" role="tab" id="tab-{{ $name }}" aria-controls="group-{{ $name }}" x-on:click="show('{{ $name }}')"
-                                        aria-selected="{{ $loop->first ? 'true' : 'false' }}" :aria-selected="group === '{{ $name }}'">{{ $group['title'] }}</button>
-                            @endforeach
-                        </x-ui.segmented>
-                    </div>
+                <h2 class="sr-only">Endpoints</h2>
+                <div class="border-b border-border px-4 py-2.5">
+                    <x-ui.segmented small role="tablist" aria-label="Endpoint group">
+                        @foreach ($groups as $name => $group)
+                            <button type="button" role="tab" id="tab-{{ $name }}" aria-controls="group-{{ $name }}" x-on:click="show('{{ $name }}')"
+                                    aria-selected="{{ $loop->first ? 'true' : 'false' }}" :aria-selected="group === '{{ $name }}'">{{ $group['title'] }}</button>
+                        @endforeach
+                    </x-ui.segmented>
                 </div>
 
                 @foreach ($groups as $name => $group)
                     <div role="tabpanel" id="group-{{ $name }}" aria-labelledby="tab-{{ $name }}" x-show="group === '{{ $name }}'" @unless ($loop->first) x-cloak @endunless>
-                        <p class="max-w-2xl px-6 pb-4 text-sm text-muted-foreground">{{ $group['description'] }}</p>
+                        <p class="max-w-2xl px-6 py-4 text-sm text-muted-foreground">{{ $group['description'] }}</p>
                         @foreach ($group['endpoints'] as $endpoint)
                             <x-docs.endpoint :$endpoint :$base />
                         @endforeach

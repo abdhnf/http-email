@@ -38,6 +38,7 @@
                         <button type="button" wire:click="toggle('{{ $email->id }}')" aria-expanded="{{ $isOpen ? 'true' : 'false' }}" aria-controls="body-{{ $email->id }}"
                                 class="min-w-0 flex-1 cursor-pointer rounded-md px-2 py-2 text-left transition-colors hover:bg-accent">
                             <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                @if (! $sent && ! $email->is_read)<span class="size-2 shrink-0 self-center rounded-full bg-primary"></span><span class="sr-only">Unread</span>@endif
                                 <span class="text-sm">{{ $name }}</span>
                                 @if ($sent)
                                     <span class="text-sm text-muted-foreground">sent from {{ \App\Support\Address::emailOnly($email->from) }}</span>
@@ -173,6 +174,7 @@
                         <x-ui.editor id="r-body" model="body" label="Message" hide-label :source="false" placeholder="Write your message" height="14rem" :autofocus="$composeMode !== 'forward'" />
                         <x-ui.error for="body" />
                     </div>
+                    <x-ui.attachments :files="$files" :max-file="$this::maxAttachmentFileBytes()" :max-total="$this::maxAttachmentBytes()" />
                     @if ($composeMode === 'forward')
                         <p class="text-sm text-muted-foreground">The original message and its attachments are added below your text.</p>
                     @else

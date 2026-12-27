@@ -57,6 +57,7 @@
                            @if ($section['active']) aria-current="{{ $section['pages']->count() > 1 ? 'true' : 'page' }}" @endif>
                             <x-ui.icon :name="$section['icon']" />
                             <span>{{ $section['label'] }}</span>
+                            @if ($section['label'] === 'Inbox' && $user->can('view_inbox'))<livewire:inbox.unread key="unread-rail" />@endif
                         </a>
                         @if ($section['pages']->count() > 1)
                             <div class="ui-rail-menu ui-menu">
@@ -119,6 +120,7 @@
         @foreach ($dock as $section)
             <a href="{{ $section['pages'][0]['url'] }}" wire:navigate @class(['is-active' => $section['active']]) @if ($section['active']) aria-current="true" @endif>
                 <x-ui.icon :name="$section['icon']" /> {{ $section['label'] }}
+                @if ($section['label'] === 'Inbox' && $user->can('view_inbox'))<livewire:inbox.unread key="unread-dock" />@endif
             </a>
         @endforeach
         <button type="button" x-on:click="nav = true" :aria-expanded="nav" @class(['is-active' => $current && ! $dock->contains('label', $current['label'])])><x-ui.icon name="menu" /> Menu</button>
