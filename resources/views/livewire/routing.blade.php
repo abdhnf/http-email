@@ -81,10 +81,7 @@
                 @if ($apiKeys->isNotEmpty())
                     <div>
                         <label for="sim-key" class="ui-label">API key <span class="text-muted-foreground">(optional)</span></label>
-                        <select id="sim-key" wire:model="sim.api_key_id" class="ui-field">
-                            <option value="">Any</option>
-                            @foreach ($apiKeys as $k)<option value="{{ $k->id }}">{{ $k->name }}</option>@endforeach
-                        </select>
+                        <x-ui.select id="sim-key" wire:model="sim.api_key_id" :options="['' => 'Any'] + $apiKeys->pluck('name', 'id')->all()" />
                     </div>
                 @endif
                 <x-ui.button type="submit" variant="secondary" class="w-full">Simulate</x-ui.button>
@@ -119,9 +116,7 @@
                     </div>
                     <div>
                         <label for="r-strategy" class="ui-label">Strategy</label>
-                        <select id="r-strategy" wire:model.live="form.strategy" class="ui-field">
-                            @foreach (\App\Models\RoutingRule::STRATEGIES as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
-                        </select>
+                        <x-ui.select id="r-strategy" wire:model.live="form.strategy" :options="\App\Models\RoutingRule::STRATEGIES" />
                     </div>
                 </div>
 
@@ -148,10 +143,7 @@
                             </div>
                             <div>
                                 <label for="c-key" class="mb-1 block text-sm text-muted-foreground">API key</label>
-                                <select id="c-key" wire:model="form.conditions.api_key_id" class="ui-field">
-                                    <option value="">Any key</option>
-                                    @foreach ($apiKeys as $k)<option value="{{ $k->id }}">{{ $k->name }}</option>@endforeach
-                                </select>
+                                <x-ui.select id="c-key" wire:model="form.conditions.api_key_id" :options="['' => 'Any key'] + $apiKeys->pluck('name', 'id')->all()" />
                             </div>
                         </div>
                         <x-ui.error for="form.conditions" />
@@ -166,18 +158,18 @@
                             : 'Tried in priority order (lowest first); the next one takes over when one fails or hits its limit.' }}
                     </p>
                     <div class="overflow-hidden rounded-lg border border-border">
-                        <div class="grid grid-cols-[minmax(0,1fr)_80px_80px] gap-3 bg-muted px-3 py-2 text-xs text-muted-foreground">
+                        <div class="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] gap-3 bg-muted px-3 py-2 text-xs text-muted-foreground">
                             <span>Provider</span><span>Priority</span><span>Weight</span>
                         </div>
                         @forelse ($providers as $id => $p)
-                            <div wire:key="m-{{ $id }}" class="grid grid-cols-[minmax(0,1fr)_80px_80px] items-center gap-3 border-t border-border px-3 py-2">
+                            <div wire:key="m-{{ $id }}" class="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] items-center gap-3 border-t border-border px-3 py-2">
                                 <label class="flex min-w-0 items-center gap-2 text-sm">
                                     <input type="checkbox" wire:model.live="members.{{ $id }}.enabled" class="ui-check">
                                     <x-ui.provider-icon :type="$p->type" class="size-5 text-xs" />
                                     <span class="truncate">{{ $p->name }}</span>
                                 </label>
-                                <input type="number" min="0" wire:model="members.{{ $id }}.priority" class="ui-field px-2 py-1.5" aria-label="Priority for {{ $p->name }}" @disabled(empty($members[$id]['enabled']))>
-                                <input type="number" min="0" wire:model="members.{{ $id }}.weight" class="ui-field px-2 py-1.5" aria-label="Weight for {{ $p->name }}" @disabled(empty($members[$id]['enabled']))>
+                                <x-ui.number min="0" wire:model="members.{{ $id }}.priority" aria-label="Priority for {{ $p->name }}" :disabled="empty($members[$id]['enabled'])" />
+                                <x-ui.number min="0" wire:model="members.{{ $id }}.weight" aria-label="Weight for {{ $p->name }}" :disabled="empty($members[$id]['enabled'])" />
                             </div>
                         @empty
                             <p class="border-t border-border px-3 py-4 text-sm text-muted-foreground">Add a provider first.</p>

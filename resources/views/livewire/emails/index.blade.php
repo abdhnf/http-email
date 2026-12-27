@@ -2,12 +2,12 @@
     <x-ui.page-header title="Send log" description="Every email accepted by the API or the dashboard. Click a row to read it.">
         <x-slot:actions>
             @can('manage_emails')
-                <x-ui.button variant="secondary" wire:click="retryFailed" wire:confirm="Queue every failed email matching these filters again?">
+                <x-ui.button variant="secondary" wire:click="retryFailed" data-confirm="Retry all" data-confirm-plain wire:confirm="Queue every failed email matching these filters again?">
                     <x-ui.icon name="refresh" /> Retry failed
                 </x-ui.button>
             @endcan
             @can('export_emails')
-                <x-ui.button variant="secondary" :href="$exportUrl" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" /> Export CSV</x-ui.button>
+                <x-ui.button variant="secondary" :href="$exportUrl" download><x-ui.icon name="download" /> Export CSV</x-ui.button>
             @endcan
             @can('send_emails')
                 <x-ui.button :href="route('compose')"><x-ui.icon name="send" /> Send email</x-ui.button>
@@ -31,17 +31,8 @@
             <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search subject, address or ID" aria-label="Search emails">
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex">
-            <select wire:model.live="provider" class="ui-field sm:w-44" aria-label="Provider">
-                <option value="">All providers</option>
-                @foreach ($providers as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach
-            </select>
-            <select wire:model.live="range" class="ui-field sm:w-40" aria-label="Time range">
-                <option value="">Any time</option>
-                <option value="1h">Last hour</option>
-                <option value="24h">Last 24 hours</option>
-                <option value="7d">Last 7 days</option>
-                <option value="30d">Last 30 days</option>
-            </select>
+            <x-ui.select id="em-provider" wire:model.live="provider" label="Provider" class="sm:w-44" :options="['' => 'All providers'] + $providers->pluck('name', 'id')->all()" />
+            <x-ui.select id="em-range" wire:model.live="range" label="Time range" class="sm:w-40" :options="['' => 'Any time', '1h' => 'Last hour', '24h' => 'Last 24 hours', '7d' => 'Last 7 days', '30d' => 'Last 30 days']" />
         </div>
         @if ($search || $status || $provider || $range)
             <x-ui.button variant="ghost" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
@@ -109,7 +100,7 @@
                                     <span class="inline-flex items-center gap-1.5"><x-ui.provider-icon :type="$e->provider->type" class="size-5 text-xs" /><span class="max-w-40 truncate">{{ $e->provider->name }}</span></span>
                                 @else None yet @endif
                             </td>
-                            <td class="whitespace-nowrap text-right text-muted-foreground" title="{{ $e->created_at }}">{{ $e->created_at->diffForHumans() }}</td>
+                            <td class="whitespace-nowrap text-right text-muted-foreground" data-tip="{{ $e->created_at }}">{{ $e->created_at->diffForHumans() }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -195,7 +186,7 @@
             <div class="flex flex-wrap gap-2 border-t border-border px-6 py-3">
                 <x-ui.button size="sm" :href="route('emails.show', $preview)"><x-ui.icon name="external" /> Open full view</x-ui.button>
                 @if ($canRead)
-                    <x-ui.button size="sm" variant="secondary" :href="route('emails.eml', $preview)" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" /> .eml</x-ui.button>
+                    <x-ui.button size="sm" variant="secondary" :href="route('emails.eml', $preview)" download><x-ui.icon name="download" /> .eml</x-ui.button>
                 @endif
                 @can('send_emails')
                     <x-ui.button size="sm" variant="secondary" :href="route('compose', ['from_email' => $preview->id])"><x-ui.icon name="copy" /> Duplicate</x-ui.button>

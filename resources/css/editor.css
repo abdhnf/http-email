@@ -58,21 +58,6 @@
     }
 }
 
-.ui-editor-select {
-    @apply h-7 rounded-sm bg-transparent px-1 text-xs text-muted-foreground;
-    transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
-
-    &:hover {
-        background: var(--accent);
-        color: var(--foreground);
-    }
-
-    option {
-        background: var(--popover);
-        color: var(--foreground);
-    }
-}
-
 @media (pointer: coarse) {
     /* One row to swipe through; wrapped, 44px tools would push the message off a phone screen. */
     .ui-editor-bar {
@@ -84,11 +69,6 @@
     .ui-editor-bar > :not(.contents),
     .ui-editor-bar > .contents > * {
         flex: none;
-    }
-
-    .ui-editor-select {
-        height: 2.75rem;
-        font-size: 1rem;
     }
 
     .ui-editor-tool {

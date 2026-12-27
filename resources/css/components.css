@@ -122,15 +122,7 @@ textarea.ui-field {
     @apply h-auto py-2;
 }
 
-select.ui-field {
-    @apply truncate pr-8;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23838383' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 9-6 6-6-6'/%3E%3C/svg%3E");
-    background-position: right 0.625rem center;
-    background-repeat: no-repeat;
-    background-size: 1rem;
-}
-
-.dark :is(input, select).ui-field {
+.dark input.ui-field {
     color-scheme: dark;
 }
 
@@ -245,6 +237,334 @@ select.ui-field {
     &:has(> input.sr-only:focus-visible) {
         outline: 2px solid var(--ring);
         outline-offset: 3px;
+    }
+}
+
+/* ---- Panels under a field: select, suggestions, calendar, times. See resources/js/pickers.js. ---- */
+.ui-pop {
+    @apply rounded-lg bg-popover p-1 text-sm text-foreground;
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    overflow: hidden;
+    box-shadow: var(--elevation-menu);
+    transform-origin: left top;
+    opacity: 0;
+    scale: 0.97;
+    transition: opacity 120ms var(--ease-out), scale 120ms var(--ease-out), overlay 120ms, display 120ms;
+    transition-behavior: allow-discrete;
+
+    &:popover-open {
+        display: flex;
+        flex-direction: column;
+        opacity: 1;
+        scale: 1;
+        transition-duration: 150ms;
+
+        @starting-style {
+            opacity: 0;
+            scale: 0.97;
+        }
+    }
+
+    &.is-up {
+        transform-origin: left bottom;
+    }
+}
+
+.ui-pop-search {
+    @apply mb-1 flex h-9 flex-none items-center gap-2 px-2;
+    border-bottom: 0.5px solid var(--border);
+
+    input {
+        @apply h-full w-full min-w-0 bg-transparent text-sm;
+        outline: none;
+
+        &::placeholder {
+            color: var(--muted-foreground);
+            opacity: 1;
+        }
+    }
+}
+
+.ui-options {
+    @apply flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain;
+    scrollbar-width: thin;
+
+    > [role='option'] {
+        @apply min-h-8 flex-none cursor-pointer truncate rounded-sm px-2 py-1.5;
+
+        &[data-active] {
+            background: var(--accent);
+        }
+
+        &[aria-selected='true'] {
+            background: color-mix(in oklab, var(--foreground) 10%, transparent);
+        }
+
+        &[aria-selected='true'][data-active] {
+            background: color-mix(in oklab, var(--foreground) 15%, transparent);
+        }
+    }
+}
+
+.ui-select {
+    @apply min-w-0;
+}
+
+.ui-select-trigger {
+    @apply flex items-center justify-between gap-2 pr-2 text-left;
+}
+
+.ui-field[aria-expanded='true']:not([aria-invalid='true']) {
+    box-shadow: var(--elevation-field-focus);
+}
+
+.ui-select--plain .ui-select-trigger {
+    @apply h-7 w-full rounded-sm pl-2 pr-1 text-xs text-muted-foreground;
+    transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+
+    > svg {
+        @apply size-3.5;
+    }
+
+    &:hover:not(:disabled),
+    &[aria-expanded='true'] {
+        background: var(--accent);
+        color: var(--foreground);
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+.ui-date-time {
+    @apply grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2;
+}
+
+.ui-date-trigger {
+    @apply flex items-center gap-2 pr-2;
+}
+
+.ui-chevron {
+    transition: rotate 240ms var(--ease-out);
+
+    [aria-expanded='true'] > & {
+        rotate: 180deg;
+    }
+}
+
+.ui-calendar {
+    --day: 2.125rem;
+    padding: 0.5rem;
+    overflow-y: auto;
+}
+
+.ui-calendar-week {
+    display: grid;
+    grid-template-columns: repeat(7, var(--day));
+
+    > [role='columnheader'] {
+        @apply text-center text-xs leading-6 text-muted-foreground;
+    }
+}
+
+.ui-calendar-days {
+    animation: month-in 260ms var(--ease-out) both;
+
+    &.is-back {
+        --from: -12px;
+    }
+}
+
+.ui-day {
+    @apply relative block rounded-md text-sm tabular-nums;
+    width: calc(var(--day) - 4px);
+    height: calc(var(--day) - 4px);
+    margin: 2px;
+    transition: background-color 120ms ease, color 120ms ease, scale 160ms var(--ease-out);
+
+    &:hover:not(.is-chosen, [aria-disabled='true']) {
+        background: var(--accent);
+    }
+
+    &:active:not([aria-disabled='true']) {
+        scale: 0.94;
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+
+    &.is-outside {
+        color: var(--muted-foreground);
+    }
+
+    &[aria-disabled='true'] {
+        color: color-mix(in oklab, var(--foreground) 40%, transparent);
+    }
+
+    &[aria-current='date'] {
+        color: var(--info);
+    }
+
+    &[aria-current='date']::after {
+        @apply absolute bottom-[3px] left-1/2 -ml-0.5 size-1 rounded-full bg-current;
+        content: '';
+    }
+
+    &.is-chosen {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        animation: day-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+}
+
+@keyframes month-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--from, 12px));
+    }
+}
+
+@keyframes day-in {
+    0% { transform: scale(0.82); }
+    60% { transform: scale(1.06); }
+}
+
+.ui-number {
+    @apply relative w-full;
+    container-type: inline-size;
+
+    > input {
+        @apply pr-16 tabular-nums;
+        appearance: textfield;
+
+        &::-webkit-inner-spin-button {
+            appearance: none;
+        }
+    }
+}
+
+.ui-number-steps {
+    @apply absolute inset-y-1 right-1 flex gap-0.5;
+
+    > button {
+        @apply grid h-full w-6 place-items-center rounded-sm text-muted-foreground;
+        transition: color 120ms ease, background-color 120ms ease, scale 150ms var(--ease-out);
+
+        &:hover:not(:disabled) {
+            background: var(--accent);
+            color: var(--foreground);
+        }
+
+        &:active:not(:disabled) {
+            scale: 0.92;
+        }
+
+        &:disabled {
+            opacity: 0.45;
+        }
+
+        > svg {
+            @apply size-3.5;
+        }
+    }
+}
+
+/* In a narrow column the number matters more than its buttons. */
+@container (max-width: 6rem) {
+    .ui-number-steps {
+        display: none;
+    }
+
+    .ui-number > input {
+        padding-inline: 0.5rem;
+    }
+}
+
+/* ---- Confirm dialog and tooltip. See resources/js/overlays.js. ---- */
+.ui-confirm {
+    @apply fixed inset-0 m-auto h-fit w-[calc(100%-2rem)] p-5 text-foreground;
+    border: 0;
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(4px);
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), filter 200ms var(--ease-out), overlay 200ms, display 200ms;
+    transition-behavior: allow-discrete;
+
+    &:not([open]) {
+        display: none;
+    }
+
+    &[open] {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        transition-duration: 240ms;
+
+        @starting-style {
+            opacity: 0;
+            transform: translateY(16px);
+            filter: blur(4px);
+        }
+    }
+
+    &::backdrop {
+        background: var(--backdrop);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        transition: opacity 200ms var(--ease-out), overlay 200ms, display 200ms;
+        transition-behavior: allow-discrete;
+    }
+
+    &[open]::backdrop {
+        opacity: 1;
+
+        @starting-style {
+            opacity: 0;
+        }
+    }
+}
+
+.ui-btn--destructive {
+    @apply bg-red-600 text-white;
+    box-shadow: var(--elevation-primary);
+
+    &:hover:not(:disabled) {
+        @apply bg-red-700;
+    }
+}
+
+.ui-tip {
+    @apply pointer-events-none w-fit max-w-xs rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground;
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    box-shadow: var(--elevation-primary);
+    transform-origin: center bottom;
+    opacity: 0;
+    scale: 0.97;
+    transition: opacity 120ms var(--ease-out), scale 120ms var(--ease-out), overlay 120ms, display 120ms;
+    transition-behavior: allow-discrete;
+
+    &.is-below {
+        transform-origin: center top;
+    }
+
+    &:popover-open {
+        opacity: 1;
+        scale: 1;
+        transition-duration: 150ms;
+
+        @starting-style {
+            opacity: 0;
+            scale: 0.97;
+        }
     }
 }
 
@@ -734,12 +1054,26 @@ button.ui-chip:active {
 }
 
 .ui-dropzone {
-    @apply rounded-lg border border-dashed bg-card p-6 text-center;
+    @apply relative flex flex-col items-center gap-1 rounded-lg border border-dashed bg-card p-6 text-center;
     border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
     transition: background-color 150ms var(--ease-out);
 
     &:hover {
         background: color-mix(in oklab, var(--foreground) 3%, var(--card));
+    }
+
+    /* The file input itself, stretched over the box, so dropping a file works without a script. */
+    > input[type='file'] {
+        @apply absolute inset-0 size-full opacity-0;
+    }
+
+    &:has(> input:focus-visible) {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    &:has(> input[aria-invalid='true']) {
+        border-color: var(--bad);
     }
 }
 
@@ -797,8 +1131,46 @@ button.ui-chip:active {
         min-width: 2.75rem;
     }
 
-    .ui-field {
+    .ui-field,
+    .ui-pop-search input {
         font-size: 1rem;
+    }
+
+    .ui-pop-search,
+    .ui-options > [role='option'],
+    .ui-select--plain .ui-select-trigger {
+        min-height: 2.75rem;
+    }
+
+    .ui-options > [role='option'] {
+        padding-block: 0.75rem;
+    }
+
+    .ui-calendar {
+        --day: min(2.75rem, calc((100vw - 2rem) / 7));
+
+        .ui-icon-btn {
+            width: 2.75rem !important;
+            height: 2.75rem !important;
+        }
+    }
+
+    .ui-number > input {
+        padding-right: 5.75rem;
+    }
+
+    .ui-number-steps {
+        inset-block: 0;
+        right: 0;
+        gap: 0;
+    }
+
+    .ui-number-steps > button {
+        width: 2.75rem;
+    }
+
+    .ui-date-time {
+        grid-template-columns: minmax(0, 1fr) 7rem;
     }
 
     .ui-segmented {
@@ -822,6 +1194,27 @@ button.ui-chip:active {
     .ui-dock > :active,
     .ui-segmented > :active {
         scale: 1 !important;
+    }
+
+    .ui-pop,
+    .ui-tip,
+    .ui-day:active,
+    .ui-number-steps > :active {
+        scale: 1 !important;
+    }
+
+    .ui-confirm {
+        transform: none !important;
+        filter: none !important;
+    }
+
+    .ui-chevron {
+        transition: none;
+    }
+
+    .ui-calendar-days,
+    .ui-day.is-chosen {
+        animation: none;
     }
 
     .ui-segmented-pill.is-moving {

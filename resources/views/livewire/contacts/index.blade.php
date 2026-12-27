@@ -11,7 +11,7 @@
                     <x-ui.icon name="upload" /> Import
                 </x-ui.button>
             @endcan
-            <x-ui.button variant="secondary" :href="$exportUrl" x-on:click.prevent="window.location = $el.href">
+            <x-ui.button variant="secondary" :href="$exportUrl" download>
                 <x-ui.icon name="download" /> Export CSV
             </x-ui.button>
             @can('manage_contacts')
@@ -44,10 +44,10 @@
                     </ul>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <x-ui.button variant="secondary" :href="route('contacts.template')" x-on:click.prevent="window.location = $el.href">
+                    <x-ui.button variant="secondary" :href="route('contacts.template')" download>
                         <x-ui.icon name="download" /> Download .xlsx
                     </x-ui.button>
-                    <x-ui.button variant="ghost" :href="route('contacts.template.csv')" x-on:click.prevent="window.location = $el.href">
+                    <x-ui.button variant="ghost" :href="route('contacts.template.csv')" download>
                         CSV
                     </x-ui.button>
                 </div>
@@ -71,19 +71,9 @@
             <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search address, name or custom field" aria-label="Search contacts">
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex">
-            <select wire:model.live="list" class="ui-field sm:w-44" aria-label="List">
-                <option value="">All lists</option>
-                @foreach ($lists as $l)
-                    <option value="{{ $l->id }}">{{ $l->name }} ({{ $l->contacts_count }})</option>
-                @endforeach
-            </select>
-            <select wire:model.live="range" class="ui-field sm:w-40" aria-label="Time range">
-                <option value="">Any time</option>
-                <option value="1h">Last hour</option>
-                <option value="24h">Last 24 hours</option>
-                <option value="7d">Last 7 days</option>
-                <option value="30d">Last 30 days</option>
-            </select>
+            <x-ui.select id="ct-filter-list" wire:model.live="list" label="List" class="sm:w-44"
+                         :options="['' => 'All lists'] + $lists->mapWithKeys(fn ($l) => [$l->id => $l->name.' ('.$l->contacts_count.')'])->all()" />
+            <x-ui.select id="ct-filter-range" wire:model.live="range" label="Time range" class="sm:w-40" :options="['' => 'Any time', '1h' => 'Last hour', '24h' => 'Last 24 hours', '7d' => 'Last 7 days', '30d' => 'Last 30 days']" />
         </div>
         @if ($search || $status || $list || $range)
             <x-ui.button variant="ghost" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
@@ -95,10 +85,7 @@
         @if (count($selected) > 0)
             <div class="mb-3 flex flex-wrap items-center gap-2 ui-card px-4 py-2.5">
                 <p class="text-sm text-foreground">{{ count($selected) }} selected</p>
-                <select wire:model="bulkListId" @invalid('bulkListId') class="ui-field h-8 pointer-coarse:h-11 w-44 py-0 text-sm" aria-label="Choose a list">
-                    <option value="">Choose a list…</option>
-                    @foreach ($lists as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
-                </select>
+                <x-ui.select id="ct-bulk-list" wire:model="bulkListId" label="Choose a list" class="w-44" :options="['' => 'Choose a list…'] + $lists->pluck('name', 'id')->all()" />
                 <x-ui.button variant="secondary" size="sm" wire:click="bulkAddToList">Add to list</x-ui.button>
                 <x-ui.button variant="secondary" size="sm" wire:click="bulkUnsubscribe" wire:confirm="Unsubscribe {{ count($selected) }} selected {{ Str::plural('contact', count($selected)) }}?">Unsubscribe</x-ui.button>
                 <x-ui.button variant="danger" size="sm" wire:click="bulkDelete" wire:confirm="Delete {{ count($selected) }} selected {{ Str::plural('contact', count($selected)) }}? This cannot be undone.">Delete</x-ui.button>
@@ -140,7 +127,7 @@
                                 <div class="flex shrink-0 items-center gap-0.5">
                                     <button type="button" wire:click="toggleStatus({{ $c->id }})"
                                             class="ui-icon-btn"
-                                            title="{{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe again' }}"
+                                            data-tip="{{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe again' }}"
                                             aria-label="{{ $c->isSubscribed() ? 'Unsubscribe' : 'Subscribe again' }} {{ $c->email }}">
                                         <x-ui.icon name="power" />
                                     </button>
@@ -197,12 +184,12 @@
                             </td>
                             <td class="max-w-64 text-sm text-muted-foreground">
                                 @if (! empty($c->custom))
-                                    <span class="line-clamp-1" title="{{ collect($c->custom)->map(fn ($v, $k) => $k.': '.$v)->implode(' · ') }}">
+                                    <span class="line-clamp-1" data-tip="{{ collect($c->custom)->map(fn ($v, $k) => $k.': '.$v)->implode(' · ') }}">
                                         {{ collect($c->custom)->take(2)->map(fn ($v, $k) => $k.': '.$v)->implode(' · ') }}
                                     </span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap text-right text-muted-foreground" title="{{ $c->created_at }}">{{ $c->created_at->diffForHumans() }}</td>
+                            <td class="whitespace-nowrap text-right text-muted-foreground" data-tip="{{ $c->created_at }}">{{ $c->created_at->diffForHumans() }}</td>
                             @can('manage_contacts')
                                 <td class="whitespace-nowrap text-right">
                                     <div class="flex items-center justify-end gap-1">
@@ -284,10 +271,7 @@
                 </div>
                 <div>
                     <label for="ct-list" class="ui-label">List</label>
-                    <select id="ct-list" wire:model="form.list_id" @invalid('form.list_id') class="ui-field">
-                        <option value="">No list</option>
-                        @foreach ($lists as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
-                    </select>
+                    <x-ui.select id="ct-list" wire:model="form.list_id" :options="['' => 'No list'] + $lists->pluck('name', 'id')->all()" />
                     <x-ui.error for="form.list_id" />
                 </div>
 
@@ -304,9 +288,8 @@
                         @foreach ($customRows as $i => $row)
                             <div wire:key="custom-{{ $i }}">
                                 <div class="grid grid-cols-[6.5rem_minmax(0,1fr)_2.25rem] items-start gap-2">
-                                    <input wire:model="customRows.{{ $i }}.key" @invalid('customRows.'.$i.'.key') list="custom-keys"
-                                           class="ui-field h-9 min-w-0 px-2 font-mono text-xs"
-                                           placeholder="city" aria-label="Name of custom field {{ $i + 1 }}">
+                                    <x-ui.suggest :id="'custom-key-'.$i" wire:model="customRows.{{ $i }}.key" :options="$customKeys" class="h-9 px-2 font-mono text-xs"
+                                           placeholder="city" aria-label="Name of custom field {{ $i + 1 }}" />
                                     <input wire:model="customRows.{{ $i }}.value"
                                            class="ui-field h-9 min-w-0 px-2 text-sm"
                                            placeholder="Bandung" aria-label="Value of custom field {{ $i + 1 }}">
@@ -324,9 +307,6 @@
                     <x-ui.error for="customRows" class="mt-2 text-sm" />
 
                     @if ($customKeys !== [])
-                        <datalist id="custom-keys">
-                            @foreach ($customKeys as $key)<option value="{{ $key }}"></option>@endforeach
-                        </datalist>
                         <p class="mt-2 text-xs text-muted-foreground">Names already in use: {{ implode(', ', array_slice($customKeys, 0, 6)) }}{{ count($customKeys) > 6 ? ', …' : '' }}</p>
                     @endif
                 </div>

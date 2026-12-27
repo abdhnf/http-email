@@ -18,12 +18,12 @@
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="s-threshold" class="ui-label">Failures before skipping</label>
-                    <input id="s-threshold" type="number" min="1" wire:model="breaker_threshold" @invalid('breaker_threshold') class="ui-field">
+                    <x-ui.number id="s-threshold" min="1" wire:model="breaker_threshold" />
                     <x-ui.error for="breaker_threshold" />
                 </div>
                 <div>
                     <label for="s-cooldown" class="ui-label">Cooldown (seconds)</label>
-                    <input id="s-cooldown" type="number" min="10" wire:model="breaker_cooldown_seconds" @invalid('breaker_cooldown_seconds') class="ui-field">
+                    <x-ui.number id="s-cooldown" min="10" wire:model="breaker_cooldown_seconds" />
                     <x-ui.error for="breaker_cooldown_seconds" />
                 </div>
             </div>
@@ -56,7 +56,7 @@
             @if ($queue_mode === 'manual')
                 <div class="mt-4 sm:w-1/2">
                     <label for="s-workers" class="ui-label">Number of workers</label>
-                    <input id="s-workers" type="number" min="1" max="{{ $workers['limit'] }}" wire:model="queue_workers_manual" @invalid('queue_workers_manual') class="ui-field">
+                    <x-ui.number id="s-workers" min="1" max="{{ $workers['limit'] }}" wire:model="queue_workers_manual" />
                     <x-ui.error for="queue_workers_manual" />
                 </div>
             @endif
@@ -74,7 +74,7 @@
             <h2 class="text-base">Data retention</h2>
             <div class="mt-4 sm:w-1/2">
                 <label for="s-retention" class="ui-label">Keep emails for (days)</label>
-                <input id="s-retention" type="number" min="1" wire:model="retention_days" @invalid('retention_days') class="ui-field">
+                <x-ui.number id="s-retention" min="1" wire:model="retention_days" />
                 <p class="mt-1.5 text-sm text-muted-foreground">Older emails, attempts and attachments are deleted daily by <code class="font-mono">emails:prune</code>.</p>
                 <x-ui.error for="retention_days" />
             </div>
@@ -94,13 +94,13 @@
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="s-bc-window" class="ui-label">Queue window per broadcast</label>
-                    <input id="s-bc-window" type="number" min="1" max="5000" wire:model="broadcast_window" @invalid('broadcast_window') class="ui-field">
+                    <x-ui.number id="s-bc-window" min="1" max="5000" wire:model="broadcast_window" />
                     <p class="mt-1.5 text-sm text-muted-foreground">How many emails one broadcast may keep waiting in the queue.</p>
                     <x-ui.error for="broadcast_window" />
                 </div>
                 <div>
                     <label for="s-bc-rate" class="ui-label">Limit per minute <span class="text-muted-foreground">(optional)</span></label>
-                    <input id="s-bc-rate" type="number" min="1" wire:model="broadcast_per_minute" @invalid('broadcast_per_minute') class="ui-field" placeholder="empty = as fast as the providers allow">
+                    <x-ui.number id="s-bc-rate" min="1" wire:model="broadcast_per_minute" placeholder="empty = as fast as the providers allow" />
                     <p class="mt-1.5 text-sm text-muted-foreground">Applies to every broadcast that has no limit of its own.</p>
                     <x-ui.error for="broadcast_per_minute" />
                 </div>
@@ -108,7 +108,7 @@
 
             <div class="mt-4 sm:w-1/2">
                 <label for="s-bc-contacts" class="ui-label">Delete unsubscribed contacts after (days)</label>
-                <input id="s-bc-contacts" type="number" min="1" max="3650" wire:model="contact_retention_days" @invalid('contact_retention_days') class="ui-field" placeholder="empty = keep forever">
+                <x-ui.number id="s-bc-contacts" min="1" max="3650" wire:model="contact_retention_days" placeholder="empty = keep forever" />
                 <p class="mt-1.5 text-sm text-muted-foreground">Runs daily with <code class="font-mono">emails:prune</code>. Subscribed contacts are never deleted.</p>
                 <x-ui.error for="contact_retention_days" />
             </div>
@@ -132,7 +132,7 @@
             <h2 class="text-base">Inbox</h2>
             <div class="mt-4 sm:w-1/2">
                 <label for="s-inbound-days" class="ui-label">Keep received mail for (days)</label>
-                <input id="s-inbound-days" type="number" min="1" max="3650" wire:model="inbound_retention_days" @invalid('inbound_retention_days') class="ui-field" placeholder="Empty = forever">
+                <x-ui.number id="s-inbound-days" min="1" max="3650" wire:model="inbound_retention_days" placeholder="Empty = forever" />
                 <p class="mt-1.5 text-sm text-muted-foreground">Applies to all received mail, starred too. The trash is emptied after {{ \App\Models\InboundEmail::TRASH_DAYS }} days either way.</p>
                 <x-ui.error for="inbound_retention_days" />
             </div>
@@ -210,7 +210,7 @@
                     @if ($captcha_mode === 'v3')
                         <div class="sm:w-1/2">
                             <label for="cap-score" class="ui-label">Minimum score</label>
-                            <input id="cap-score" wire:model="captcha_min_score" @invalid('captcha_min_score') type="number" step="0.1" min="0.1" max="0.9" class="ui-field">
+                            <x-ui.number id="cap-score" wire:model="captcha_min_score" step="0.1" min="0.1" max="0.9" />
                             <p class="mt-1.5 text-sm text-muted-foreground">0.1 lets almost everyone in, 0.9 is strict. 0.5 is Google's suggested start.</p>
                             <x-ui.error for="captcha_min_score" />
                         </div>

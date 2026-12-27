@@ -75,11 +75,7 @@
                                     <span class="block truncate text-sm">{{ $u->name }}</span>
                                     <span class="block truncate text-sm text-muted-foreground">{{ $u->email }}@unless ($u->can('view_inbox')) · role cannot open the inbox @endunless</span>
                                 </label>
-                                <select id="access-{{ $u->id }}" wire:model="access.{{ $u->id }}" class="ui-field w-36 shrink-0">
-                                    <option value="none">No access</option>
-                                    <option value="read">Read only</option>
-                                    <option value="reply">Read and reply</option>
-                                </select>
+                                <x-ui.select :id="'access-'.$u->id" wire:model="access.{{ $u->id }}" class="w-36 shrink-0" :options="['none' => 'No access', 'read' => 'Read only', 'reply' => 'Read and reply']" />
                             </li>
                         @endforeach
                     </ul>

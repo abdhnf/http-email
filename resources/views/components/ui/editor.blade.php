@@ -30,27 +30,22 @@
         <div class="ui-editor-bar" role="group" aria-label="Formatting" x-on:mousedown="$event.target.closest('button') && $event.preventDefault()">
             <span id="{{ $id }}-label" x-on:click="focus()" @class(['px-1.5', 'sr-only' => $hideLabel])>{{ $label }}</span>
             <div class="contents" x-show="!source">
-                <select class="ui-editor-select" aria-label="Text style" :value="state.block" x-on:change="run($el.value)" :disabled="!ready">
-                    <option value="p">Paragraph</option>
-                    <option value="h1">Heading 1</option>
-                    <option value="h2">Heading 2</option>
-                    <option value="h3">Heading 3</option>
-                </select>
+                <x-ui.select plain :id="$id.'-style'" label="Text style" x-model="block" class="w-26" :options="['p' => 'Paragraph', 'h1' => 'Heading 1', 'h2' => 'Heading 2', 'h3' => 'Heading 3']" />
                 @foreach ($tools as $group)
                     <span class="ui-editor-sep" aria-hidden="true"></span>
                     @foreach ($group as [$command, $name, $icon])
-                        <button type="button" class="ui-editor-tool" title="{{ $name }}" aria-label="{{ $name }}" :disabled="!ready" x-on:click="run('{{ $command }}')"
+                        <button type="button" class="ui-editor-tool" data-tip="{{ $name }}" aria-label="{{ $name }}" :disabled="!ready" x-on:click="run('{{ $command }}')"
                                 :aria-pressed="{{ $command === 'left' ? '!state.center && !state.right' : 'state.'.$command }} ? 'true' : 'false'"><x-ui.icon :name="$icon" /></button>
                     @endforeach
                 @endforeach
                 <span class="ui-editor-sep" aria-hidden="true"></span>
-                <button type="button" class="ui-editor-tool" title="Link" aria-label="Link" :disabled="!ready" x-on:click="ask('link')" :aria-pressed="state.link ? 'true' : 'false'" :aria-expanded="panel === 'link'"><x-ui.icon name="link" /></button>
-                <button type="button" class="ui-editor-tool" title="Image" aria-label="Image" :disabled="!ready" x-on:click="ask('image')" :aria-expanded="panel === 'image'"><x-ui.icon name="image" /></button>
-                <button type="button" class="ui-editor-tool" title="Divider" aria-label="Divider" :disabled="!ready" x-on:click="run('rule')"><x-ui.icon name="minus" /></button>
-                <button type="button" class="ui-editor-tool" title="Clear formatting" aria-label="Clear formatting" :disabled="!ready" x-on:click="run('clear')"><x-ui.icon name="clear-format" /></button>
+                <button type="button" class="ui-editor-tool" data-tip="Link" aria-label="Link" :disabled="!ready" x-on:click="ask('link')" :aria-pressed="state.link ? 'true' : 'false'" :aria-expanded="panel === 'link'"><x-ui.icon name="link" /></button>
+                <button type="button" class="ui-editor-tool" data-tip="Image" aria-label="Image" :disabled="!ready" x-on:click="ask('image')" :aria-expanded="panel === 'image'"><x-ui.icon name="image" /></button>
+                <button type="button" class="ui-editor-tool" data-tip="Divider" aria-label="Divider" :disabled="!ready" x-on:click="run('rule')"><x-ui.icon name="minus" /></button>
+                <button type="button" class="ui-editor-tool" data-tip="Clear formatting" aria-label="Clear formatting" :disabled="!ready" x-on:click="run('clear')"><x-ui.icon name="clear-format" /></button>
                 <span class="ui-editor-sep" aria-hidden="true"></span>
-                <button type="button" class="ui-editor-tool" title="Undo" aria-label="Undo" :disabled="!state.canUndo" x-on:click="run('undo')"><x-ui.icon name="undo" /></button>
-                <button type="button" class="ui-editor-tool" title="Redo" aria-label="Redo" :disabled="!state.canRedo" x-on:click="run('redo')"><x-ui.icon name="redo" /></button>
+                <button type="button" class="ui-editor-tool" data-tip="Undo" aria-label="Undo" :disabled="!state.canUndo" x-on:click="run('undo')"><x-ui.icon name="undo" /></button>
+                <button type="button" class="ui-editor-tool" data-tip="Redo" aria-label="Redo" :disabled="!state.canRedo" x-on:click="run('redo')"><x-ui.icon name="redo" /></button>
             </div>
             @if ($source)
                 <button type="button" class="ui-editor-tool ml-auto flex! items-center gap-1.5" :disabled="!ready" x-show="!source" x-on:click="showSource()"><x-ui.icon name="code" /> HTML</button>

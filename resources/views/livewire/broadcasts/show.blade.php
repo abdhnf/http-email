@@ -10,7 +10,7 @@
                     <x-ui.button variant="secondary" wire:click="resume"><x-ui.icon name="play" /> Resume</x-ui.button>
                 @endif
                 @if (! in_array($broadcast->status, ['completed', 'canceled'], true))
-                    <x-ui.button variant="danger" wire:click="cancel" wire:confirm="Cancel this broadcast? Emails that have not been sent yet will not go out.">
+                    <x-ui.button variant="danger" wire:click="cancel" data-confirm="Cancel broadcast" data-confirm-cancel="Keep it" wire:confirm="Cancel this broadcast? Emails that have not been sent yet will not go out.">
                         Cancel
                     </x-ui.button>
                 @endif
@@ -114,7 +114,7 @@
                                 </td>
                                 <td><x-ui.status :status="$r->status" /></td>
                                 <td class="max-w-72 text-sm text-muted-foreground">
-                                    <span class="line-clamp-1" title="{{ $r->error }}">{{ $r->error }}</span>
+                                    <span class="line-clamp-1" data-tip="{{ $r->error }}">{{ $r->error }}</span>
                                 </td>
                                 <td class="whitespace-nowrap text-right">
                                     @if ($r->email_id)

@@ -21,8 +21,12 @@
                 <form wire:submit="prepare" class="space-y-5">
                     <div>
                         <label for="im-file" class="ui-label">Spreadsheet</label>
-                        <input id="im-file" type="file" wire:model="file" @invalid('file') accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-                               class="ui-dropzone block w-full px-4 py-6 text-sm text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:text-primary-foreground">
+                        <div class="ui-dropzone" x-data="{ name: '' }">
+                            <x-ui.icon name="upload" class="size-5 text-muted-foreground" />
+                            <p x-text="name || 'Drop a spreadsheet here, or choose a file'">Drop a spreadsheet here, or choose a file</p>
+                            <p class="text-xs text-muted-foreground" x-text="name ? 'Drop or choose another file to replace it' : '.xlsx or .csv, up to 10 MB'">.xlsx or .csv, up to 10 MB</p>
+                            <input id="im-file" type="file" wire:model="file" @invalid('file') x-on:change="name = $el.files[0]?.name ?? ''" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+                        </div>
                         <p class="mt-2 text-sm text-muted-foreground">
                             An <span class="font-mono">.xlsx</span> or <span class="font-mono">.csv</span> file, up to 10 MB and 50,000 rows.
                             Save old <span class="font-mono">.xls</span> files as .xlsx first.
@@ -47,7 +51,7 @@
                         standard columns from your custom variables.
                     </p>
                     <div class="mt-4 flex flex-col gap-2">
-                        <x-ui.button variant="secondary" :href="route('contacts.template')" x-on:click.prevent="window.location = $el.href">
+                        <x-ui.button variant="secondary" :href="route('contacts.template')" download>
                             <x-ui.icon name="download" /> Download .xlsx template
                         </x-ui.button>
                         <a href="{{ route('contacts.template.csv') }}" class="text-center pointer-coarse:py-3 text-sm text-muted-foreground link-underline">
@@ -70,8 +74,8 @@
     @endif
 
     @if ($stage === 'mapping' && $import)
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
-            <div class="space-y-4">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div class="min-w-0 space-y-4">
                 <x-ui.card :padding="false">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
                         <div class="min-w-0">
@@ -84,15 +88,12 @@
                         @if (count($sheets) > 1)
                             <div class="flex items-center gap-2">
                                 <label for="im-sheet" class="text-sm text-muted-foreground">Sheet</label>
-                                <select id="im-sheet" wire:model.live="sheet" class="ui-field h-8 pointer-coarse:h-11 w-40 py-0 text-sm">
-                                    <option value="">Automatic</option>
-                                    @foreach ($sheets as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
-                                </select>
+                                <x-ui.select id="im-sheet" wire:model.live="sheet" class="w-40" :options="['' => 'Automatic'] + array_combine($sheets, $sheets)" />
                             </div>
                         @endif
                     </div>
 
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="First rows of the file">
                         <table class="ui-table min-w-[640px]">
                             <thead>
                                 <tr>
@@ -134,22 +135,12 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="im-email-col" class="ui-label">Email column</label>
-                            <select id="im-email-col" wire:model="mapping.email" @invalid('mapping.email') class="ui-field" required>
-                                <option value="">Choose a column</option>
-                                @foreach ($headers as $index => $header)
-                                    <option value="{{ $index }}">{{ $header !== '' ? $header : 'column '.($index + 1) }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select id="im-email-col" wire:model="mapping.email" required :options="['' => 'Choose a column'] + collect($headers)->mapWithKeys(fn ($h, $i) => [$i => $h !== '' ? $h : 'column '.($i + 1)])->all()" />
                             <x-ui.error for="mapping.email" />
                         </div>
                         <div>
                             <label for="im-name-col" class="ui-label">Name column <span class="text-muted-foreground">(optional)</span></label>
-                            <select id="im-name-col" wire:model="mapping.name" class="ui-field">
-                                <option value="">None</option>
-                                @foreach ($headers as $index => $header)
-                                    <option value="{{ $index }}">{{ $header !== '' ? $header : 'column '.($index + 1) }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select id="im-name-col" wire:model="mapping.name" :options="['' => 'None'] + collect($headers)->mapWithKeys(fn ($h, $i) => [$i => $h !== '' ? $h : 'column '.($i + 1)])->all()" />
                         </div>
                     </div>
 
@@ -191,10 +182,7 @@
                             <p class="mt-1.5 text-xs text-muted-foreground">Leave empty to name it after today's date.</p>
                             <x-ui.error for="listName" />
                         @elseif ($listChoice === 'existing')
-                            <select wire:model="listId" @invalid('listId') class="ui-field" aria-label="Choose a list">
-                                <option value="">Choose a list</option>
-                                @foreach ($lists as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach
-                            </select>
+                            <x-ui.select id="im-list" wire:model="listId" label="Choose a list" :options="['' => 'Choose a list'] + $lists->pluck('name', 'id')->all()" />
                             <x-ui.error for="listId" />
                         @else
                             <p class="text-sm text-muted-foreground">Contacts are saved without a list. You can add them to one later.</p>
@@ -274,7 +262,7 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         @if ($errors !== [])
-                            <x-ui.button variant="secondary" :href="route('contacts.import.errors', $import)" x-on:click.prevent="window.location = $el.href">
+                            <x-ui.button variant="secondary" :href="route('contacts.import.errors', $import)" download>
                                 <x-ui.icon name="download" /> Error report
                             </x-ui.button>
                         @endif

@@ -27,52 +27,48 @@
         </div>
     @endunless
 
-    <form id="tpl-form" wire:submit="save" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div class="space-y-4">
-            <x-ui.card>
-                <div class="space-y-4">
-                    <div>
-                        <label for="tpl-name" class="ui-label">Template name</label>
-                        <input id="tpl-name" wire:model="name" @invalid('name') class="ui-field" placeholder="Newsletter November" required autocomplete="off">
-                        <x-ui.error for="name" />
-                    </div>
-                    <div>
-                        <label for="tpl-subject" class="ui-label">Subject</label>
-                        <input id="tpl-subject" wire:model.live.debounce.500ms="subject" @invalid('subject') class="ui-field"
-                               x-on:focus="$wire.setTarget('subject')" placeholder="Hi &#123;&#123; name &#125;&#125;, here is our news" autocomplete="off">
-                        <x-ui.error for="subject" />
-                    </div>
+    <form id="tpl-form" wire:submit="save" class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <x-ui.card>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="tpl-name" class="ui-label">Template name</label>
+                    <input id="tpl-name" wire:model="name" @invalid('name') class="ui-field" placeholder="Newsletter November" required autocomplete="off">
+                    <x-ui.error for="name" />
                 </div>
-            </x-ui.card>
+                <div>
+                    <label for="tpl-subject" class="ui-label">Subject</label>
+                    <input id="tpl-subject" wire:model.live.debounce.500ms="subject" @invalid('subject') class="ui-field"
+                           x-on:focus="$wire.setTarget('subject')" placeholder="Hi &#123;&#123; name &#125;&#125;, here is our news" autocomplete="off">
+                    <x-ui.error for="subject" />
+                </div>
+            </div>
 
-            <x-ui.card>
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-base">Message</h2>
-                    <button type="button" wire:click="$toggle('showText')" class="link-underline text-muted-foreground pointer-coarse:min-h-11">
-                        {{ $showText ? 'Hide text version' : 'Add text version' }}
-                    </button>
+            <div class="mb-1.5 mt-5 flex flex-wrap items-center justify-between gap-2">
+                <h2>Message</h2>
+                <button type="button" wire:click="$toggle('showText')" class="link-underline text-muted-foreground pointer-coarse:min-h-11">
+                    {{ $showText ? 'Hide text version' : 'Add text version' }}
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <x-ui.editor id="tpl-html" model="html" label="Message" hide-label live variables placeholder="Write the email" height="22rem" />
+                    <x-ui.error for="html" />
                 </div>
 
-                <div class="mt-4 space-y-4">
+                @if ($showText)
                     <div>
-                        <x-ui.editor id="tpl-html" model="html" label="Message" hide-label live variables placeholder="Write the email" height="22rem" />
-                        <x-ui.error for="html" />
+                        <label for="tpl-text" class="ui-label">Text version <span class="text-muted-foreground">(optional, helps deliverability)</span></label>
+                        <textarea id="tpl-text" wire:model.live.debounce.500ms="text" @invalid('text') rows="6"
+                                  x-on:focus="$wire.setTarget('text')"
+                                  class="ui-field text-sm" placeholder="Hi &#123;&#123; name &#125;&#125;, ..."></textarea>
+                        <x-ui.error for="text" />
                     </div>
+                @endif
+            </div>
+        </x-ui.card>
 
-                    @if ($showText)
-                        <div>
-                            <label for="tpl-text" class="ui-label">Text version <span class="text-muted-foreground">(optional, helps deliverability)</span></label>
-                            <textarea id="tpl-text" wire:model.live.debounce.500ms="text" @invalid('text') rows="6"
-                                      x-on:focus="$wire.setTarget('text')"
-                                      class="ui-field text-sm" placeholder="Hi &#123;&#123; name &#125;&#125;, ..."></textarea>
-                            <x-ui.error for="text" />
-                        </div>
-                    @endif
-                </div>
-            </x-ui.card>
-        </div>
-
-        <div class="flex flex-col gap-4">
+        <div class="flex min-w-0 flex-col gap-4">
             <x-ui.card :padding="false">
                 <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
                     <h2 class="text-base">Variables</h2>
@@ -88,7 +84,7 @@
                         <p class="mb-1.5 text-xs text-muted-foreground">Built in</p>
                         <div class="flex flex-wrap gap-1.5">
                             @foreach (['name' => 'Recipient name', 'email' => 'Email address', 'broadcast_name' => 'Broadcast name', 'unsubscribe_url' => 'Unsubscribe link'] as $key => $hint)
-                                <button type="button" x-on:click="$wire.target === 'html' ? $dispatch('insert-variable', '{{ $key }}') : $wire.insert('{{ $key }}')" title="{{ $hint }}"
+                                <button type="button" x-on:click="$wire.target === 'html' ? $dispatch('insert-variable', '{{ $key }}') : $wire.insert('{{ $key }}')" data-tip="{{ $hint }}"
                                         class="ui-chip">
                                     {{ $key }}
                                 </button>
@@ -125,7 +121,7 @@
                 </div>
             </x-ui.card>
 
-            <x-ui.card :padding="false" class="flex flex-col lg:flex-1">
+            <x-ui.card :padding="false" class="flex flex-col overflow-hidden xl:flex-1">
                 <div class="flex items-start justify-between gap-3 border-b border-border px-5 py-3">
                     <div>
                         <h2 class="text-base">Preview</h2>
@@ -135,12 +131,12 @@
                         <x-ui.icon name="expand" class="size-3.5" /> Enlarge
                     </x-ui.button>
                 </div>
-                <div class="px-4 pt-3">
+                <div class="px-5 pt-3">
                     <p class="text-xs text-muted-foreground">Subject</p>
-                    <p class="truncate text-sm" title="{{ $preview->subject }}">{{ $preview->subject }}</p>
+                    <p class="truncate text-sm" data-tip="{{ $preview->subject }}">{{ $preview->subject }}</p>
                 </div>
                 <div class="mt-2 flex min-h-0 flex-1 flex-col">
-                    <x-email-body :html="$preview->html" :text="$preview->text" height="h-[360px]" fill class="lg:min-h-0 lg:flex-1" />
+                    <x-email-body :html="$preview->html" :text="$preview->text" height="h-[360px]" fill class="xl:min-h-0 xl:flex-1" />
                 </div>
             </x-ui.card>
         </div>

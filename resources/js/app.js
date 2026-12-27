@@ -1,3 +1,6 @@
+import './overlays.js';
+import { dateTime, number, select, suggest } from './pickers.js';
+
 // The rich text editor behind <x-ui.editor>. Tiptap itself is loaded only on pages that have one.
 // The Livewire property stays the single source: typing writes to it, and a change from the server
 // (a chosen template, an inserted variable) is read back.
@@ -116,6 +119,10 @@ const mailEditor = ({ model, live, placeholder, labelledby, variables, target, a
 
         run(name) { lib.run(editor, name); },
 
+        /** The Text style menu reads and sets this like a field. */
+        get block() { return this.state.block ?? 'p'; },
+        set block(name) { if (editor && name !== this.block) this.run(name); },
+
         ask(panel) {
             if (this.panel === panel) { this.panel = null; return; }
             this.url = panel === 'link' ? (editor.getAttributes('link').href ?? '') : '';
@@ -199,6 +206,10 @@ const slidingPill = (list, _, { cleanup }) => {
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('mailEditor', mailEditor);
+    window.Alpine.data('uiSelect', select);
+    window.Alpine.data('uiSuggest', suggest);
+    window.Alpine.data('uiDateTime', dateTime);
+    window.Alpine.data('uiNumber', number);
     window.Alpine.directive('sliding-pill', slidingPill);
 });
 

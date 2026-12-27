@@ -36,7 +36,7 @@
                                 <p class="truncate text-base">{{ $t->name }}</p>
                                 <p class="mt-0.5 truncate text-sm text-muted-foreground">{{ $t->subject ?: '(no subject)' }}</p>
                             </a>
-                            <span class="shrink-0 text-xs text-muted-foreground" title="{{ $t->updated_at }}">{{ $t->updated_at->diffForHumans(short: true) }}</span>
+                            <span class="shrink-0 text-xs text-muted-foreground" data-tip="{{ $t->updated_at }}">{{ $t->updated_at->diffForHumans(short: true) }}</span>
                         </div>
 
                         @if (! empty($t->variables))

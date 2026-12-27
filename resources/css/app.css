@@ -240,6 +240,7 @@
 /* Fields show focus with a firmer edge; the "Skip to content" target is not a control. */
 main:focus-visible,
 .ui-field:focus-visible,
+.ui-pop-search input:focus-visible,
 .ui-editor :is(.ui-prose, textarea):focus-visible {
     outline: none;
 }

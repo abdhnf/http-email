@@ -54,12 +54,8 @@
                 </div>
                 <div>
                     <label for="wz-list" class="ui-label">List</label>
-                    <select id="wz-list" wire:model.live="form.list_id" @invalid('form.list_id') class="ui-field">
-                        <option value="">All subscribed contacts</option>
-                        @foreach ($lists as $l)
-                            <option value="{{ $l->id }}">{{ $l->name }} ({{ $l->contacts_count }})</option>
-                        @endforeach
-                    </select>
+                    <x-ui.select id="wz-list" wire:model.live="form.list_id"
+                                 :options="['' => 'All subscribed contacts'] + $lists->mapWithKeys(fn ($l) => [$l->id => $l->name.' ('.$l->contacts_count.')'])->all()" />
                     <x-ui.error for="form.list_id" />
                     <p class="mt-2 text-sm text-muted-foreground">
                         Current audience: <span class="text-foreground">{{ number_format($audience) }}</span> {{ Str::plural('recipient', $audience) }}.
@@ -70,7 +66,7 @@
     @endif
 
     @if ($step === 2)
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <x-ui.card class="flex flex-col">
                 <h2 class="text-base">Content</h2>
                 <p class="mt-1 text-sm text-muted-foreground">Pick a template to fill in everything at once, or write it here.</p>
@@ -78,10 +74,7 @@
                 <div class="mt-4 space-y-4">
                     <div>
                         <label for="wz-tpl" class="ui-label">Template <span class="text-muted-foreground">(optional)</span></label>
-                        <select id="wz-tpl" wire:model.live="form.template_id" @invalid('form.template_id') class="ui-field">
-                            <option value="">No template (write it here)</option>
-                            @foreach ($templates as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
-                        </select>
+                        <x-ui.select id="wz-tpl" wire:model.live="form.template_id" :options="['' => 'No template (write it here)'] + $templates->pluck('name', 'id')->all()" />
                         <x-ui.error for="form.template_id" />
                     </div>
 
@@ -136,7 +129,7 @@
                                 'broadcast_name' => 'Broadcast name',
                                 'unsubscribe_url' => 'Unsubscribe link',
                             ] as $key => $hint)
-                                <button type="button" x-on:click="$wire.target === 'html' ? $dispatch('insert-variable', '{{ $key }}') : $wire.insert('{{ $key }}')" title="{{ $hint }}"
+                                <button type="button" x-on:click="$wire.target === 'html' ? $dispatch('insert-variable', '{{ $key }}') : $wire.insert('{{ $key }}')" data-tip="{{ $hint }}"
                                         class="ui-chip">{{ $key }}</button>
                             @endforeach
                             @foreach ($customKeys as $key)
@@ -168,12 +161,12 @@
                     @endif
                 </div>
                 @if ($preview)
-                    <div class="px-4 pt-3">
+                    <div class="px-5 pt-3">
                         <p class="text-xs text-muted-foreground">Subject</p>
-                        <p class="truncate text-sm" title="{{ $preview->subject }}">{{ $preview->subject }}</p>
+                        <p class="truncate text-sm" data-tip="{{ $preview->subject }}">{{ $preview->subject }}</p>
                     </div>
                     <div class="mt-2 flex min-h-0 flex-1 flex-col">
-                        <x-email-body :html="$preview->html" :text="$preview->text" height="h-[380px]" fill class="lg:min-h-0 lg:flex-1" />
+                        <x-email-body :html="$preview->html" :text="$preview->text" height="h-[380px]" fill class="xl:min-h-0 xl:flex-1" />
                     </div>
                 @else
                     <x-ui.empty title="Nothing to preview" description="Write a subject or a body to see it here." />
@@ -191,15 +184,12 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label for="wz-route" class="ui-label">Route <span class="text-muted-foreground">(optional)</span></label>
-                        <select id="wz-route" wire:model="form.route" @invalid('form.route') class="ui-field">
-                            <option value="">Follow the routing rules</option>
-                            @foreach ($routes as $r)<option value="{{ $r->name }}">{{ $r->name }}</option>@endforeach
-                        </select>
+                        <x-ui.select id="wz-route" wire:model="form.route" :options="['' => 'Follow the routing rules'] + $routes->pluck('name', 'name')->all()" />
                         <x-ui.error for="form.route" />
                     </div>
                     <div>
                         <label for="wz-rate" class="ui-label">Limit per minute <span class="text-muted-foreground">(optional)</span></label>
-                        <input id="wz-rate" wire:model="form.per_minute" @invalid('form.per_minute') class="ui-field" inputmode="numeric" placeholder="e.g. 60">
+                        <x-ui.number id="wz-rate" min="1" wire:model="form.per_minute" placeholder="No limit" />
                         <x-ui.error for="form.per_minute" />
                     </div>
                 </div>
@@ -216,9 +206,9 @@
                     </div>
 
                     @if ($form['schedule_mode'] === 'later')
-                        <div class="mt-3 sm:w-64">
-                            <label for="wz-when" class="sr-only">Date and time</label>
-                            <input id="wz-when" type="datetime-local" wire:model="form.scheduled_at" @invalid('form.scheduled_at') class="ui-field">
+                        <div class="mt-3 sm:w-80">
+                            <label for="wz-when" class="sr-only">Date</label>
+                            <x-ui.date-time id="wz-when" wire:model="form.scheduled_at" />
                             <x-ui.error for="form.scheduled_at" />
                         </div>
                     @endif
@@ -239,9 +229,9 @@
                 </div>
                 <div class="self-start">
                     @if ($reviewSchedule['scheduled'])
-                        <x-ui.badge tone="info" title="{{ $reviewSchedule['hint'] }}"><x-ui.icon name="clock" class="size-3.5" /> Scheduled · {{ $reviewSchedule['label'] }}</x-ui.badge>
+                        <x-ui.badge tone="info" data-tip="{{ $reviewSchedule['hint'] }}"><x-ui.icon name="clock" class="size-3.5" /> Scheduled · {{ $reviewSchedule['label'] }}</x-ui.badge>
                     @else
-                        <x-ui.badge tone="ok" title="{{ $reviewSchedule['hint'] }}"><span class="ui-dot" aria-hidden="true"></span>Send now</x-ui.badge>
+                        <x-ui.badge tone="ok" data-tip="{{ $reviewSchedule['hint'] }}"><span class="ui-dot" aria-hidden="true"></span>Send now</x-ui.badge>
                     @endif
                 </div>
             </div>
@@ -257,7 +247,7 @@
                         <div class="flex min-w-[12rem] flex-1 items-center gap-1.5 text-muted-foreground">
                             <x-ui.icon name="mail" class="size-3.5 shrink-0 text-muted-foreground" />
                             <span class="shrink-0">Subject:</span>
-                            <span class="truncate text-foreground" title="{{ $form['subject'] }}">{{ $form['subject'] !== '' ? $form['subject'] : 'Not set' }}</span>
+                            <span class="truncate text-foreground" data-tip="{{ $form['subject'] }}">{{ $form['subject'] !== '' ? $form['subject'] : 'Not set' }}</span>
                         </div>
                         @if ($preview)
                             <x-ui.button variant="secondary" size="sm" wire:click="openPreview" class="shrink-0">

@@ -9,14 +9,14 @@
         <x-slot:actions>
             <x-ui.status :status="$email->status" class="text-sm" />
             @if ($canRead)
-                <x-ui.button variant="secondary" size="sm" :href="route('emails.eml', $email)" x-on:click.prevent="window.location = $el.href"><x-ui.icon name="download" /> Download .eml</x-ui.button>
+                <x-ui.button variant="secondary" size="sm" :href="route('emails.eml', $email)" download><x-ui.icon name="download" /> Download .eml</x-ui.button>
             @endif
             @can('send_emails')
                 <x-ui.button variant="secondary" size="sm" :href="route('compose', ['from_email' => $email->id])"><x-ui.icon name="copy" /> Duplicate</x-ui.button>
             @endcan
             @can('manage_emails')
                 @if ($email->status === 'scheduled')
-                    <x-ui.button variant="danger" size="sm" wire:click="cancel" wire:confirm="Cancel this scheduled email?">Cancel send</x-ui.button>
+                    <x-ui.button variant="danger" size="sm" wire:click="cancel" data-confirm="Cancel send" data-confirm-cancel="Keep it" wire:confirm="Cancel this scheduled email?">Cancel send</x-ui.button>
                 @endif
                 @if (in_array($email->status, ['failed', 'canceled']))
                     <x-ui.button size="sm" wire:click="retry"><x-ui.icon name="refresh" /> Retry now</x-ui.button>

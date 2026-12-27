@@ -26,7 +26,7 @@
                             @if ($p->from_address) · from {{ $p->from_address }} @endif
                         </p>
                         @if ($p->health !== 'healthy' && $p->last_error)
-                            <p class="mt-1 line-clamp-1 text-sm text-bad" title="{{ $p->last_error }}">{{ $p->last_error }}</p>
+                            <p class="mt-1 line-clamp-1 text-sm text-bad" data-tip="{{ $p->last_error }}">{{ $p->last_error }}</p>
                         @endif
                         @if ($p->isCoolingDown())
                             <p class="mt-0.5 text-sm text-warn">Skipped until {{ $p->cooldown_until->diffForHumans() }}</p>
@@ -36,12 +36,12 @@
 
                 @php $cells = count($usage[$p->id]) + 1; @endphp
                 <div class="grid w-full max-w-md grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] xl:w-[22rem] xl:shrink-0 xl:grid-cols-4" style="--cols: {{ max(2, $cells) }}">
-                    <div class="min-w-0 text-sm" title="Emails sent in the last 24 hours (rolling). Not the same as the per-day limit, which counts the current UTC day.">
+                    <div class="min-w-0 text-sm" data-tip="Emails sent in the last 24 hours (rolling). Not the same as the per-day limit, which counts the current UTC day.">
                         <p class="truncate text-muted-foreground">Sent 24h</p>
                         <p class="tabular-nums">{{ number_format($p->sent_24h) }}</p>
                     </div>
                     @forelse ($usage[$p->id] as $window => $u)
-                        <div @class(['min-w-0 text-sm', 'xl:col-start-2' => $window === 'minute', 'xl:col-start-3' => $window === 'hour', 'xl:col-start-4' => $window === 'day']) title="{{ $window === 'minute' ? 'Resets every minute' : ($window === 'hour' ? 'Resets on the hour (UTC)' : 'Resets at 00:00 UTC') }}">
+                        <div @class(['min-w-0 text-sm', 'xl:col-start-2' => $window === 'minute', 'xl:col-start-3' => $window === 'hour', 'xl:col-start-4' => $window === 'day']) data-tip="{{ $window === 'minute' ? 'Resets every minute' : ($window === 'hour' ? 'Resets on the hour (UTC)' : 'Resets at 00:00 UTC') }}">
                             <p class="truncate text-muted-foreground">Per {{ $window }}</p>
                             <p class="tabular-nums">{{ $u['used'] }}<span class="text-muted-foreground">/{{ $u['limit'] }}</span></p>
                             <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
@@ -121,11 +121,9 @@
                         <div wire:key="field-{{ $form['type'] }}-{{ $f['key'] }}" @class(['sm:col-span-2' => in_array($f['key'], ['api_key', 'host'])])>
                             <label for="cfg-{{ $f['key'] }}" class="ui-label">{{ $f['label'] }}</label>
                             @if ($f['type'] === 'select')
-                                <select id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" @invalid('config.'.$f['key']) class="ui-field">
-                                    @foreach ($f['options'] as $v => $l)
-                                        <option value="{{ $v }}">{{ $l }}</option>
-                                    @endforeach
-                                </select>
+                                <x-ui.select :id="'cfg-'.$f['key']" wire:model="config.{{ $f['key'] }}" :options="$f['options']" />
+                            @elseif ($f['type'] === 'number')
+                                <x-ui.number :id="'cfg-'.$f['key']" min="1" wire:model="config.{{ $f['key'] }}" :placeholder="$f['hint'] ?? ''" />
                             @else
                                 <input id="cfg-{{ $f['key'] }}" wire:model="config.{{ $f['key'] }}" @invalid('config.'.$f['key']) type="{{ $f['type'] }}" class="ui-field"
                                        placeholder="{{ ! empty($f['secret']) && $editingId ? 'Leave blank to keep current (re-enter it if you change the connection details)' : ($f['hint'] ?? '') }}"
@@ -142,11 +140,11 @@
                     <div class="mt-3 grid grid-cols-2 gap-3">
                         <div>
                             <label for="p-priority" class="ui-label">Priority</label>
-                            <input id="p-priority" type="number" min="0" wire:model="form.priority" class="ui-field">
+                            <x-ui.number id="p-priority" min="0" wire:model="form.priority" />
                         </div>
                         <div>
                             <label for="p-weight" class="ui-label">Weight</label>
-                            <input id="p-weight" type="number" min="0" wire:model="form.weight" class="ui-field">
+                            <x-ui.number id="p-weight" min="0" wire:model="form.weight" />
                         </div>
                     </div>
                     <p class="mt-4 text-sm">Rate limits</p>
@@ -155,7 +153,7 @@
                         @foreach (['minute', 'hour', 'day'] as $w)
                             <div>
                                 <label for="p-limit-{{ $w }}" class="ui-label">Per {{ $w }}</label>
-                                <input id="p-limit-{{ $w }}" type="number" min="1" wire:model="form.limit_per_{{ $w }}" @invalid('form.limit_per_'.$w) class="ui-field" placeholder="∞">
+                                <x-ui.number :id="'p-limit-'.$w" min="1" wire:model="form.limit_per_{{ $w }}" placeholder="∞" />
                                 <x-ui.error :for="'form.limit_per_'.$w" />
                             </div>
                         @endforeach

@@ -31,10 +31,8 @@
                 <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search sender, subject or text" aria-label="Search mail">
             </div>
             @if ($mailboxes->count() > 1)
-                <select wire:model.live="mailbox" class="ui-field sm:w-72" aria-label="Mailbox">
-                    <option value="">All my mailboxes</option>
-                    @foreach ($mailboxes as $m)<option value="{{ $m->id }}">{{ $m->address }}{{ $m->is_active ? '' : ' (inactive)' }}</option>@endforeach
-                </select>
+                <x-ui.select id="in-mailbox" wire:model.live="mailbox" label="Mailbox" class="sm:w-72"
+                             :options="['' => 'All my mailboxes'] + $mailboxes->mapWithKeys(fn ($m) => [$m->id => $m->address.($m->is_active ? '' : ' (inactive)')])->all()" />
             @endif
             <span class="text-sm text-muted-foreground sm:ml-auto">{{ number_format($threads->total()) }} {{ Str::plural('conversation', $threads->total()) }}</span>
         </div>
@@ -77,7 +75,7 @@
                                     <span class="block truncate text-sm text-muted-foreground">{{ $last->snippet }}</span>
                                     @if ($mailboxes->count() > 1 && $mailbox === '')<span class="block truncate text-xs text-muted-foreground">to {{ $thread->mailbox->address }}</span>@endif
                                 </span>
-                                <span class="hidden whitespace-nowrap text-sm text-muted-foreground md:block" title="{{ $thread->last_message_at }} UTC">{{ $thread->last_message_at->diffForHumans(short: true) }}</span>
+                                <span class="hidden whitespace-nowrap text-sm text-muted-foreground md:block" data-tip="{{ $thread->last_message_at }} UTC">{{ $thread->last_message_at->diffForHumans(short: true) }}</span>
                             </a>
                         </li>
                     @endforeach

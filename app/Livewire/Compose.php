@@ -41,6 +41,8 @@ class Compose extends Component
 
     public string $scheduleAt = '';
 
+    public bool $showPreview = false;
+
     public bool $showCopies = false;
 
     public function mount(): void
