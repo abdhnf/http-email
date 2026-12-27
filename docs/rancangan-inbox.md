@@ -490,3 +490,6 @@ masuk ke percakapan yang sama di Gmail, dua domain tidak saling tercampur, dan b
 | 5.3 | `inbound:recover` tiap 30 menit | Email yang tersimpan tapi gagal masuk antrean tetap diproses |
 | 5.3 | Isi teks dan HTML di database dibatasi 2 MB | Menjaga batas memori; `.eml` tetap utuh |
 | 6.4 | `cid:` diberi ID baru saat diteruskan | Symfony Mailer menolak Content-ID tanpa `@` |
+| 7 | Alamat percakapan memakai `mail_threads.uuid`; alamat lama bernomor dialihkan setelah cek keanggotaan | Nomor urut memperlihatkan jumlah percakapan |
+| 7 | Email baru juga diumumkan lewat Reverb (opsional), satu channel privat per user; `wire:poll.30s` tetap ada | Langsung terlihat, dan penerimaan email tidak bergantung pada Reverb |
+| 7 | Balasan dan terusan bisa membawa lampiran baru, total 25 MB | Batas umum server penerima |

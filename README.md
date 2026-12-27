@@ -222,6 +222,60 @@ and says why.
 
 Back up `storage/app/private/inbound` and `inbound-attachments` together with the database.
 
+### Live notifications (optional)
+
+New mail appears in an open inbox within 30 seconds on its own. With [Laravel Reverb](https://laravel.com/docs/reverb)
+running it is announced at once on every dashboard page, to the members of that mailbox only, and as a desktop
+notification for those who turn it on in the inbox. The message holds the sender and subject, not the content. If Reverb
+stops, mail is still received and the 30 second refresh takes over.
+
+```dotenv
+BROADCAST_CONNECTION=reverb
+# Any id, plus two long random strings, e.g. from `openssl rand -hex 24`
+REVERB_APP_ID=mailroute
+REVERB_APP_KEY=
+REVERB_APP_SECRET=
+REVERB_SERVER_HOST=127.0.0.1
+REVERB_SERVER_PORT=8080
+REVERB_HOST=127.0.0.1
+REVERB_PORT=8080
+REVERB_SCHEME=http
+```
+
+Browsers connect to the dashboard address, so Nginx passes `/app/` on to Reverb. Put this in the same `server` block:
+
+```nginx
+location /app/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_read_timeout 120s;
+}
+```
+
+```ini
+# /etc/systemd/system/mailroute-reverb.service
+[Service]
+User=www-data
+WorkingDirectory=/var/www/mailroute
+ExecStart=/usr/bin/php artisan reverb:start
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+After changing `.env`, run `php artisan config:cache` and `php artisan queue:restart`: the queue worker sends the
+announcement. After deploying new code, run `php artisan reverb:restart` as well.
+
+### Attachments in the dashboard
+
+*Send email* and inbox replies take up to 20 files, 25 MB together. PHP and Nginx have to allow that much per file:
+`upload_max_filesize=25M` and `post_max_size=26M` in php.ini, `client_max_body_size 26m;` in Nginx. With a lower PHP
+limit the form shows that limit instead.
+
 ## Configuration
 
 | Variable | Default | |
@@ -235,6 +289,8 @@ Back up `storage/app/private/inbound` and `inbound-attachments` together with th
 | `MAILROUTE_ALLOW_PRIVATE_ATTACHMENT_URLS` | `false` | Allow `attachments[].path` to fetch private/internal addresses and non-80/443 ports |
 | `MAILROUTE_INBOUND_SECRET` | | Shared with the inbound Worker. Empty turns receiving off |
 | `MAILROUTE_INBOUND_SECRET_PREVIOUS` | | Old secret, still accepted during a rotation |
+| `BROADCAST_CONNECTION` | `log` | `reverb` turns on live notifications; also needs the `REVERB_*` values above |
+| `MAILROUTE_WEBSOCKET_URL` | | Where browsers reach Reverb, when that is not the dashboard address, e.g. `http://localhost:8080` in development |
 | `MAILROUTE_LOGIN_MAX_ATTEMPTS` | `5` | Wrong passwords before an account is locked |
 | `MAILROUTE_LOGIN_LOCKOUT_MINUTES` | `30` | Lockout length |
 | `MAILROUTE_CAPTCHA_DISABLED` | `false` | Ignore the reCAPTCHA setting (recovery switch) |
