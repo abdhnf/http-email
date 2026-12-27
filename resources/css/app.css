@@ -203,8 +203,40 @@
         color: var(--rz-ink-fg);
     }
 
+    /* Fully round ends. The first and last items need more room there to stay inside the curve. */
+    .rz-rail-col--labels .rz-rail {
+        padding-block: 0.85rem;
+        border-radius: 999px;
+    }
+
+    .rz-rail-col--labels .rz-rail-brand,
+    .rz-rail-col--labels .rz-rail-item {
+        border-radius: 999px;
+    }
+
+    .rz-rail-col--labels .rz-rail--account {
+        width: 3.875rem;
+        height: 3.875rem;
+        justify-content: center;
+        padding: 0.4rem;
+    }
+
+    .rz-rail--account .rz-rail-item {
+        aspect-ratio: 1;
+    }
+
+    .rz-rail--account .rz-avatar {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    /* The colour is set here because buttons would inherit the rail's white text. */
     .rz-rail-flyout button {
-        @apply flex w-full cursor-pointer items-center gap-2.5 rounded-[0.7rem] px-3 py-2 text-[13px] font-medium hover:bg-surface-2;
+        @apply flex w-full cursor-pointer items-center gap-2.5 rounded-[0.7rem] px-3 py-2 text-[13px] font-medium text-ink hover:bg-surface-2;
+    }
+
+    .rz-rail-flyout button svg {
+        color: var(--c-muted);
     }
 
     /* The account menu sits at the bottom of the rail, so it opens upwards. */

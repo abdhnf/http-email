@@ -50,7 +50,7 @@
         {{-- Desktop: icon rail, with the pages of a section in a flyout --}}
         <div class="rz-rail-col rz-rail-col--labels">
             <nav class="rz-rail" aria-label="Main">
-                <a class="rz-rail-brand" href="{{ route('home') }}" wire:navigate aria-label="mailroute"><x-ui.logo class="size-10" /></a>
+                <a class="rz-rail-brand" href="{{ route('home') }}" wire:navigate aria-label="mailroute"><x-ui.logo class="size-10 rounded-full" /></a>
                 <div class="rz-rail-top">
                     @foreach ($sections as $section)
                         <div class="rz-rail-group" x-data x-on:keydown.escape="document.activeElement.blur()">
@@ -74,7 +74,7 @@
                 </div>
             </nav>
 
-            <div class="rz-rail mt-auto">
+            <div class="rz-rail rz-rail--account mt-auto">
                 <div class="rz-rail-group" x-data="{ open: false }" :class="open && 'is-flyout-open'" x-on:click.outside="open = false" x-on:keydown.escape="open = false; document.activeElement.blur()">
                     <button type="button" class="rz-rail-item" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $user->initials() }}, account of {{ $user->name }}">
                         <span class="rz-avatar rz-avatar--sm" aria-hidden="true">{{ $user->initials() }}</span>
