@@ -7,6 +7,8 @@ use App\Models\Broadcast;
 use App\Models\Contact;
 use App\Models\ContactList;
 use App\Models\Email;
+use App\Models\Provider;
+use App\Models\RoutingRule;
 use App\Models\Template;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -44,9 +46,10 @@ class ApiReferenceTest extends TestCase
         [, $token] = $this->apiKey();
 
         foreach (ApiReference::groups() as $group) {
-            foreach ($group['endpoints'] as $endpoint) {
+            $requests = collect($group['endpoints'])->flatMap(fn ($e) => [$e, ...array_map(fn ($example) => ['example' => $example] + $e, array_values($e['variants'] ?? []))]);
+            foreach ($requests as $endpoint) {
                 Queue::fake();
-                $name = "{$endpoint['method']} {$endpoint['path']}";
+                $name = "{$endpoint['method']} {$endpoint['path']} ".json_encode($endpoint['example'] ?? null);
                 [$path, $example] = $this->prepare($endpoint);
 
                 $response = $this->withToken($token)->json($endpoint['method'], $path, $example);
@@ -57,6 +60,8 @@ class ApiReferenceTest extends TestCase
                 Contact::query()->delete();
                 ContactList::query()->delete();
                 Template::query()->delete();
+                RoutingRule::query()->delete();
+                Provider::query()->delete();
             }
         }
     }
@@ -87,6 +92,8 @@ class ApiReferenceTest extends TestCase
     /** Creates the records the example talks about and puts their real ids in place. */
     private function prepare(array $endpoint): array
     {
+        $this->provider('Resend');
+        $this->rule('transactional', ['Resend' => [1, 100]]);
         $segment = ContactList::create(['name' => 'Newsletter']);
         $contact = Contact::create(['email' => 'raka@example.com', 'name' => 'Raka Pratama', 'custom' => ['city' => 'Solo']]);
         $contact->lists()->attach($segment);
@@ -99,7 +106,7 @@ class ApiReferenceTest extends TestCase
             'status' => str_ends_with($endpoint['path'], '/retry') ? 'failed' : 'scheduled', 'scheduled_at' => now()->addHour()]);
         $email->attemptLogs()->create(['status' => 'failed', 'error_code' => '503']);
 
-        $id = ['emails' => $email->id, 'templates' => $template->id, 'contacts' => 'raka@example.com', 'segments' => $segment->id, 'broadcasts' => $broadcast->id][explode('/', $endpoint['path'])[1]];
+        $id = ['emails' => $email->id, 'templates' => $template->id, 'contacts' => 'raka@example.com', 'segments' => $segment->id, 'broadcasts' => $broadcast->id][explode('/', $endpoint['path'])[1]] ?? '';
 
         $example = $endpoint['example'] ?? [];
         if (isset($example['segment_id'])) {

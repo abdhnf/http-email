@@ -174,11 +174,11 @@ const resend = new Resend(process.env.RESEND_API_KEY); // a mailroute key: re_..
 await resend.emails.send({ from: 'Acme <hello@acme.com>', to: ['user@example.com'], subject: 'Hello', html: '<p>It works</p>' });
 ```
 
-Errors use Resend's shape (`{"statusCode":422,"name":"validation_error","message":"…"}`). `GET /emails/{id}` adds `status`, `provider`, `provider_message_id`, `attempts`, `sent_at` and `failed_reason` to Resend's fields. Keys are either full access or sending only.
+Errors use Resend's shape (`{"statusCode":422,"name":"validation_error","message":"…"}`). `GET /emails/{id}` adds `status`, `provider`, `provider_message_id`, `attempts`, `sent_at` and `failed_reason` to Resend's fields. Keys have three levels: sending, email and full access.
 
 ## How routing works
 
-1. If the request has an `X-Route` header naming an active route, that route is used.
+1. If the request names a `provider` (or has an `X-Provider` header), only that provider is used: no other one is tried, so the email waits, retries or fails with it. If it names a `route`, or has an `X-Route` header naming an active route, that route is used. `GET /providers` and `GET /routes` list the choices.
 2. Otherwise the first active route, top to bottom, whose conditions all match wins; if none match, the default route is used; with no routes, every active provider is used by priority.
 3. Paused providers and providers cooling down after repeated failures are dropped. Failover orders the rest by priority; weighted draws the first by weight and keeps the others as fallbacks.
 4. Each candidate must reserve a slot in its minute, hour and day limits (one atomic Postgres upsert), otherwise it is skipped.

@@ -2,7 +2,10 @@
 
 {{-- One row of the API reference: the summary is always visible, fields and examples open below it. --}}
 @php
-    $curl = \App\Http\ApiReference::curl($base, $endpoint);
+    $requests = ['Request' => \App\Http\ApiReference::curl($base, $endpoint)];
+    foreach ($endpoint['variants'] ?? [] as $title => $example) {
+        $requests[$title] = \App\Http\ApiReference::curl($base, ['example' => $example] + $endpoint);
+    }
     $sections = array_filter(['Query' => $endpoint['query'] ?? [], 'Headers' => $endpoint['headers'] ?? [], 'Body' => $endpoint['body'] ?? []]);
 @endphp
 
@@ -40,13 +43,15 @@
             </div>
         @endforeach
 
-        <div>
-            <div class="flex items-center justify-between gap-2">
-                <h3 class="text-sm">Request</h3>
-                <x-ui.copy js="$root.closest('details').querySelector('[data-request]').innerText" />
+        @foreach ($requests as $title => $curl)
+            <div data-request>
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm">{{ $title }}</h3>
+                    <x-ui.copy js="$root.closest('[data-request]').querySelector('pre').innerText" />
+                </div>
+                <pre tabindex="0" class="mt-2 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs leading-5">{{ $curl }}</pre>
             </div>
-            <pre tabindex="0" data-request class="mt-2 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs leading-5">{{ $curl }}</pre>
-        </div>
+        @endforeach
 
         <div>
             <h3 class="text-sm">Response</h3>

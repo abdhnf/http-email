@@ -5,13 +5,14 @@ namespace App\Http;
 use App\Models\Broadcast;
 use App\Models\Contact;
 use App\Models\Email;
+use Illuminate\Support\Str;
 
 /**
  * The public API, described once. The docs page and the OpenAPI file are both built from this list, and
  * ApiReferenceTest compares it with routes/api.php and sends every example, so add new endpoints here too.
  *
  * Fields are [name, type, description, required]. Types: string, integer, boolean, object, array, string[],
- * and combinations such as "string | string[]".
+ * and combinations such as "string | string[]". `variants` are more request examples, by title.
  */
 final class ApiReference
 {
@@ -35,6 +36,11 @@ final class ApiReference
                 'title' => 'Emails',
                 'description' => 'Send, follow and correct single emails. The sending endpoints work with every key, the others need email access or full access.',
                 'endpoints' => self::emails(),
+            ],
+            'routing' => [
+                'title' => 'Routing',
+                'description' => 'What you can pass as provider or route when sending. Both are set up in the dashboard.',
+                'endpoints' => self::routing(),
             ],
             'templates' => [
                 'title' => 'Templates',
@@ -122,7 +128,7 @@ final class ApiReference
                     }
                     $operation['requestBody'] = [
                         'required' => $required !== [],
-                        'content' => ['application/json' => ['schema' => $schema] + (isset($endpoint['example']) ? ['example' => $endpoint['example']] : [])],
+                        'content' => ['application/json' => ['schema' => $schema] + self::openApiExamples($endpoint)],
                     ];
                 }
 
@@ -153,6 +159,17 @@ final class ApiReference
         ];
     }
 
+    private static function openApiExamples(array $endpoint): array
+    {
+        if (isset($endpoint['variants'])) {
+            $all = [$endpoint['summary'] => $endpoint['example']] + $endpoint['variants'];
+
+            return ['examples' => collect($all)->mapWithKeys(fn ($value, $title) => [Str::slug($title) => ['summary' => $title, 'value' => $value]])->all()];
+        }
+
+        return isset($endpoint['example']) ? ['example' => $endpoint['example']] : [];
+    }
+
     private static function schema(string $type): array
     {
         $types = array_map(fn (string $t) => match ($t) {
@@ -173,6 +190,8 @@ final class ApiReference
             ['html', 'string', 'HTML body. Send html, text or both, or a template.'],
             ['text', 'string', 'Plain-text body.'],
             ['template', 'object', '{id, variables}. Replaces html and text. Every variable the template uses must be given.'],
+            ['provider', 'string', 'Name or id. Only this provider is used: when it cannot send, the email waits, retries or fails, and never leaves through another one.'],
+            ['route', 'string', 'Name or id. Its providers are tried first, in the order of the route. The others follow only when all of them fail. Not together with provider.'],
             ['cc', 'string | string[]', 'Copies.'],
             ['bcc', 'string | string[]', 'Hidden copies.'],
             ['reply_to', 'string | string[]', 'Where answers go.'],
@@ -183,8 +202,10 @@ final class ApiReference
         ];
         $headers = [
             ['Idempotency-Key', 'string', 'Repeat-safe sends: the same key returns the same email instead of sending twice.'],
-            ['X-Route', 'string', 'Force a route by name or ID, skipping condition matching.'],
+            ['X-Provider', 'string', 'Same as the provider field, for SDKs that do not let you add fields.'],
+            ['X-Route', 'string', 'Like the route field, but an unknown route is ignored instead of refused.'],
         ];
+        $send = ['from' => 'Acme <hello@acme.com>', 'to' => ['user@example.com'], 'template' => ['id' => 'order-shipped', 'variables' => ['name' => 'Raka', 'order' => 'LMN-20418']]];
         $summary = [
             'object' => 'email', 'id' => self::EMAIL, 'to' => ['user@example.com'], 'from' => 'Acme <hello@acme.com>',
             'created_at' => self::TIME, 'subject' => 'Hello', 'bcc' => null, 'cc' => null, 'reply_to' => null,
@@ -196,7 +217,11 @@ final class ApiReference
 
         return [
             ['method' => 'POST', 'path' => '/emails', 'key' => 'send', 'summary' => 'Send one email', 'headers' => $headers, 'body' => $body,
-                'example' => ['from' => 'Acme <hello@acme.com>', 'to' => ['user@example.com'], 'template' => ['id' => 'order-shipped', 'variables' => ['name' => 'Raka', 'order' => 'LMN-20418']]],
+                'example' => $send,
+                'variants' => [
+                    'Template through one provider' => $send + ['provider' => 'Resend'],
+                    'Template through a route' => $send + ['route' => 'transactional'],
+                ],
                 'response' => ['id' => self::EMAIL]],
             ['method' => 'POST', 'path' => '/emails/batch', 'key' => 'send', 'summary' => 'Send up to 100 emails', 'headers' => $headers, 'body' => $body, 'list' => true,
                 'note' => 'The body is an array of emails. One invalid email rejects the whole batch.',
@@ -222,6 +247,21 @@ final class ApiReference
             ['method' => 'POST', 'path' => '/emails/{id}/cancel', 'key' => 'read', 'summary' => 'Cancel a scheduled email', 'ids' => $id, 'response' => $receipt],
             ['method' => 'POST', 'path' => '/emails/{id}/retry', 'key' => 'read', 'summary' => 'Send a failed email again', 'ids' => $id,
                 'note' => 'Keeps the same email id and goes through routing again.', 'response' => $receipt],
+        ];
+    }
+
+    private static function routing(): array
+    {
+        return [
+            ['method' => 'GET', 'path' => '/providers', 'key' => 'read', 'summary' => 'List providers',
+                'note' => 'available is false while a provider is paused or resting after errors. When from is set, mail through this provider leaves with that address and your own from becomes the reply address.',
+                'response' => ['object' => 'list', 'data' => [
+                    ['object' => 'provider', 'id' => '2', 'name' => 'Resend', 'type' => 'resend', 'from' => null, 'active' => true, 'available' => true],
+                ]]],
+            ['method' => 'GET', 'path' => '/routes', 'key' => 'read', 'summary' => 'List routes with their providers',
+                'response' => ['object' => 'list', 'data' => [
+                    ['object' => 'route', 'id' => '1', 'name' => 'transactional', 'strategy' => 'failover', 'default' => false, 'active' => true, 'providers' => ['Resend', 'Mailgun EU']],
+                ]]],
         ];
     }
 

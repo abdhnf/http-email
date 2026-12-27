@@ -11,7 +11,7 @@ use Throwable;
 final class ApiError
 {
     /** First path segment of every public endpoint, see routes/api.php. */
-    private const RESOURCES = ['emails', 'templates', 'contacts', 'segments', 'broadcasts'];
+    private const RESOURCES = ['emails', 'templates', 'contacts', 'segments', 'broadcasts', 'providers', 'routes'];
 
     private const LABELS = ['ContactList' => 'Segment'];
 

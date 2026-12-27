@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\BroadcastController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\EmailController;
+use App\Http\Controllers\Api\RoutingController;
 use App\Http\Controllers\Api\SegmentController;
 use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\InboundController;
@@ -25,6 +26,8 @@ $routes = function () {
         Route::post('emails/{id}/cancel', [EmailController::class, 'cancel']);
         Route::post('emails/{id}/retry', [EmailController::class, 'retry']);
         Route::get('emails/{id}/attempts', [EmailController::class, 'attempts']);
+        Route::get('providers', [RoutingController::class, 'providers']);
+        Route::get('routes', [RoutingController::class, 'routes']);
     });
 
     Route::middleware(['api.key:full', 'throttle:email-api'])->group(function () {

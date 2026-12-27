@@ -6,6 +6,8 @@ use App\Broadcasts\TemplateRenderer;
 use App\Jobs\SendEmailJob;
 use App\Models\ApiKey;
 use App\Models\Email;
+use App\Models\Provider;
+use App\Models\RoutingRule;
 use App\Models\Setting;
 use App\Models\Template;
 use App\Support\Address;
@@ -13,6 +15,7 @@ use App\Support\SafeFetcher;
 use App\Support\SafeFetchException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -36,7 +39,7 @@ class EmailIntake
      */
     public function normalize(array $data, string $prefix = ''): array
     {
-        $data = $this->applyTemplate($data, $prefix);
+        $data = $this->applyDelivery($this->applyTemplate($data, $prefix), $prefix);
         $data['from'] ??= Setting::get('default_from');
         foreach (['to', 'cc', 'bcc', 'reply_to'] as $field) {
             if (isset($data[$field]) && is_string($data[$field])) {
@@ -103,6 +106,55 @@ class EmailIntake
         $data['scheduled_at'] = ! empty($data['scheduled_at']) ? $this->parseSchedule($data['scheduled_at']) : null;
 
         return $data;
+    }
+
+    /**
+     * Resolve `provider` and `route` (an id or a name) into $data['delivery']. Checked here rather than while
+     * sending, so a typing mistake is an error for the caller and not an email that left through something else.
+     *
+     * @throws ValidationException
+     */
+    private function applyDelivery(array $data, string $prefix): array
+    {
+        $delivery = ['provider_id' => null, 'route' => null];
+        $fail = fn (string $field, string $message) => throw ValidationException::withMessages([($prefix !== '' ? "{$prefix}." : '').$field => $message]);
+
+        if (filled($data['provider'] ?? null) && filled($data['route'] ?? null)) {
+            $fail('provider', 'Use either `provider` or `route`, not both.');
+        }
+
+        foreach (['provider' => Provider::class, 'route' => RoutingRule::class] as $field => $model) {
+            $reference = $data[$field] ?? null;
+            unset($data[$field]);
+            if (blank($reference)) {
+                continue;
+            }
+            if (! is_string($reference) && ! is_int($reference)) {
+                $fail($field, "Invalid `{$field}` field. It must be the name or id of a {$field}.");
+            }
+
+            $found = $this->activeByReference($model, trim((string) $reference));
+            if ($found->isEmpty()) {
+                $fail($field, "Invalid `{$field}` field. There is no active {$field} with this name or id.");
+            }
+            if ($found->count() > 1) {
+                $fail($field, "Invalid `{$field}` field. More than one {$field} has this name, use the id instead.");
+            }
+
+            $id = $found->first()->id;
+            $delivery = $field === 'provider' ? ['provider_id' => $id, 'route' => null] : ['provider_id' => null, 'route' => (string) $id];
+        }
+
+        return ['delivery' => $delivery] + $data;
+    }
+
+    /** A name wins over an id, and case does not matter, as in the X-Route header. */
+    private function activeByReference(string $model, string $reference): Collection
+    {
+        $active = $model::where('is_active', true)->get();
+        $named = $active->filter(fn ($m) => strcasecmp($m->name, $reference) === 0);
+
+        return $named->isNotEmpty() ? $named : $active->filter(fn ($m) => (string) $m->id === $reference);
     }
 
     /**
@@ -198,7 +250,8 @@ class EmailIntake
                 'tags' => isset($data['tags']) ? array_values(array_map(fn ($t) => ['name' => $t['name'], 'value' => (string) ($t['value'] ?? '')], $data['tags'])) : null,
                 'status' => $scheduled ? 'scheduled' : 'queued',
                 'scheduled_at' => $scheduled,
-                'forced_route' => $forcedRoute,
+                'forced_route' => $data['delivery']['route'] ?? (isset($data['delivery']['provider_id']) ? null : $forcedRoute),
+                'forced_provider_id' => $data['delivery']['provider_id'] ?? null,
                 'idempotency_key' => $idempotencyKey,
                 'mailbox_id' => $mailbox['mailbox_id'] ?? null,
                 'thread_id' => $mailbox['thread_id'] ?? null,

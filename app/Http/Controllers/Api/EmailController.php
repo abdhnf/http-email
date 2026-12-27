@@ -19,7 +19,7 @@ class EmailController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $this->intake->normalize($request->json()->all());
+        $data = $this->intake->normalize($this->withHeaders($request, $request->json()->all()));
         $email = $this->intake->create($data, $this->key($request), $this->idempotencyKey($request), $request->header('X-Route'));
 
         return response()->json(['id' => $email->id]);
@@ -38,7 +38,7 @@ class EmailController extends Controller
         // Validate everything first so a bad item rejects the whole batch.
         $normalized = [];
         foreach ($items as $i => $item) {
-            $normalized[] = $this->intake->normalize(is_array($item) ? $item : [], (string) $i);
+            $normalized[] = $this->intake->normalize($this->withHeaders($request, is_array($item) ? $item : []), (string) $i);
         }
 
         $key = $this->key($request);
@@ -151,6 +151,16 @@ class EmailController extends Controller
                 'created_at' => $a->created_at?->format('Y-m-d H:i:s.uP'),
             ]),
         ]);
+    }
+
+    /** X-Provider is the `provider` field for clients that cannot add fields, such as the Resend SDKs. The body wins. */
+    private function withHeaders(Request $request, array $data): array
+    {
+        if (blank($data['provider'] ?? null) && blank($data['route'] ?? null) && filled($provider = $request->header('X-Provider'))) {
+            $data['provider'] = $provider;
+        }
+
+        return $data;
     }
 
     private function present(Email $e, bool $full = true): array

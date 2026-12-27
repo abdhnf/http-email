@@ -16,7 +16,7 @@ class Email extends Model
 
     protected $fillable = [
         'api_key_id', 'from', 'to', 'cc', 'bcc', 'reply_to', 'subject', 'html', 'text',
-        'headers', 'tags', 'status', 'routing_rule_id', 'provider_id', 'forced_route', 'broadcast_id',
+        'headers', 'tags', 'status', 'routing_rule_id', 'provider_id', 'forced_route', 'forced_provider_id', 'broadcast_id',
         'provider_message_id', 'attempts', 'scheduled_at', 'sent_at', 'failed_reason', 'idempotency_key',
         'mailbox_id', 'thread_id', 'sent_by_user_id',
     ];

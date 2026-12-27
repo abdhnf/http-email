@@ -14,9 +14,14 @@ class EmailRouter
     /**
      * Pick the routing rule for an email: an explicitly forced rule (X-Route),
      * else the first active rule whose conditions all match, else the default.
+     * An email that asked for one provider has no rule.
      */
     public function ruleFor(Email $email): ?RoutingRule
     {
+        if ($email->forced_provider_id !== null) {
+            return null;
+        }
+
         $rules = RoutingRule::with('providers')
             ->where('is_active', true)
             ->orderBy('priority')
@@ -70,6 +75,10 @@ class EmailRouter
      */
     public function candidates(Email $email, ?RoutingRule $rule = null): Collection
     {
+        if ($email->forced_provider_id !== null) {
+            return $this->allowed($email)->filter(fn (Provider $p) => $p->isAvailable())->values();
+        }
+
         $rule ??= $this->ruleFor($email);
 
         if ($rule) {
@@ -106,6 +115,10 @@ class EmailRouter
      */
     public function fallbackCandidates(Email $email, Collection $already): Collection
     {
+        if ($email->forced_provider_id !== null) {
+            return collect();
+        }
+
         $taken = $already->pluck('id');
 
         return Provider::where('is_active', true)->get()
@@ -135,11 +148,25 @@ class EmailRouter
         return $active->isNotEmpty() && ! $active->contains(fn (Provider $p) => $this->canSend($p, $email));
     }
 
+    /**
+     * Active providers that may send this email, resting ones included. Only one for an email that asked for it,
+     * and none once that provider is paused or deleted.
+     *
+     * @return Collection<int, Provider>
+     */
+    public function allowed(Email $email): Collection
+    {
+        return Provider::where('is_active', true)
+            ->when($email->forced_provider_id, fn ($q, $id) => $q->whereKey($id))
+            ->get()
+            ->filter(fn (Provider $p) => $this->canSend($p, $email))
+            ->values();
+    }
+
     /** When the first resting (cooling down) provider that may send this email can be used again, or null. */
     public function nextAvailability(Email $email): ?CarbonImmutable
     {
-        $at = Provider::where('is_active', true)->where('cooldown_until', '>', now())->orderBy('cooldown_until')->get()
-            ->first(fn (Provider $p) => $this->canSend($p, $email))?->cooldown_until;
+        $at = $this->allowed($email)->filter(fn (Provider $p) => $p->isCoolingDown())->sortBy('cooldown_until')->first()?->cooldown_until;
 
         return $at ? CarbonImmutable::parse($at) : null;
     }
