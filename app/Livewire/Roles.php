@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Auth\Permission;
 use App\Models\Role;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -13,6 +14,7 @@ class Roles extends Component
 {
     public bool $showForm = false;
 
+    #[Locked]
     public ?int $editingId = null;
 
     public string $name = '';
@@ -31,7 +33,7 @@ class Roles extends Component
     {
         $this->authorize('manage_roles');
         $this->reset('editingId', 'name', 'description');
-        $this->permissions = ['view_dashboard', 'view_emails'];
+        $this->permissions = array_values(array_intersect(['view_dashboard', 'view_emails'], $this->ownPermissions()));
         $this->resetErrorBag();
         $this->showForm = true;
     }
@@ -39,7 +41,7 @@ class Roles extends Component
     public function edit(int $id): void
     {
         $this->authorize('manage_roles');
-        $role = Role::findOrFail($id);
+        $role = $this->manageable($id);
         abort_if($role->is_owner, 403);
 
         $this->editingId = $role->id;
@@ -53,7 +55,7 @@ class Roles extends Component
     public function duplicate(int $id): void
     {
         $this->authorize('manage_roles');
-        $role = Role::findOrFail($id);
+        $role = $this->manageable($id);
 
         $this->reset('editingId');
         $this->name = $role->name.' copy';
@@ -65,7 +67,7 @@ class Roles extends Component
 
     public function toggleGroup(string $group): void
     {
-        $keys = array_keys(Permission::grouped()[$group] ?? []);
+        $keys = array_intersect(array_keys(Permission::grouped()[$group] ?? []), $this->ownPermissions());
         $allOn = array_diff($keys, $this->permissions) === [];
         $this->permissions = $allOn
             ? array_values(array_diff($this->permissions, $keys))
@@ -80,8 +82,8 @@ class Roles extends Component
             'name' => ['required', 'string', 'max:60', Rule::unique('roles', 'name')->ignore($this->editingId)],
             'description' => ['nullable', 'string', 'max:255'],
             'permissions' => ['array'],
-            'permissions.*' => [Rule::in(Permission::keys())],
-        ]);
+            'permissions.*' => [Rule::in($this->ownPermissions())],
+        ], ['permissions.*.in' => 'You can only grant permissions that you have yourself.']);
 
         $data = [
             'name' => $this->name,
@@ -90,7 +92,7 @@ class Roles extends Component
         ];
 
         if ($this->editingId) {
-            $role = Role::findOrFail($this->editingId);
+            $role = $this->manageable($this->editingId);
             abort_if($role->is_owner, 403);
             $role->update($data);
         } else {
@@ -104,7 +106,7 @@ class Roles extends Component
     public function delete(int $id): void
     {
         $this->authorize('manage_roles');
-        $role = Role::withCount('users')->findOrFail($id);
+        $role = $this->manageable($id)->loadCount('users');
 
         if ($role->is_owner) {
             $this->dispatch('toast', type: 'error', message: 'The owner role cannot be deleted.');
@@ -121,11 +123,28 @@ class Roles extends Component
         $this->dispatch('toast', message: 'Role deleted');
     }
 
+    /** A role with more permissions than your own is out of reach. Checked on every action; the page only hides the buttons. */
+    private function manageable(int $id): Role
+    {
+        $role = Role::findOrFail($id);
+        abort_unless(auth()->user()->canGrantRole($role), 403);
+
+        return $role;
+    }
+
+    /** @return list<string> */
+    private function ownPermissions(): array
+    {
+        return auth()->user()->role?->effectivePermissions() ?? [];
+    }
+
     public function render()
     {
+        $own = array_flip($this->ownPermissions());
+
         return view('livewire.roles', [
             'roles' => Role::withCount('users')->orderByDesc('is_owner')->orderBy('name')->get(),
-            'groups' => Permission::grouped(),
+            'groups' => array_filter(array_map(fn (array $items) => array_intersect_key($items, $own), Permission::grouped())),
         ]);
     }
 }

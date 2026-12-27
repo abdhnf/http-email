@@ -34,13 +34,17 @@
                 </div>
 
                 <div class="mt-5 flex gap-1 border-t border-border pt-3">
-                    @unless ($role->is_owner)
-                        <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $role->id }})">Edit</x-ui.button>
-                    @endunless
-                    <x-ui.button variant="ghost" size="sm" wire:click="duplicate({{ $role->id }})">Duplicate</x-ui.button>
-                    @unless ($role->is_owner)
-                        <x-ui.button variant="ghost" size="sm" wire:click="delete({{ $role->id }})" wire:confirm="Delete the {{ $role->name }} role?" class="ml-auto text-bad">Delete</x-ui.button>
-                    @endunless
+                    @if (! auth()->user()->canGrantRole($role))
+                        <p class="text-sm text-muted-foreground">Can do more than your role, so you cannot change it.</p>
+                    @else
+                        @unless ($role->is_owner)
+                            <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $role->id }})">Edit</x-ui.button>
+                        @endunless
+                        <x-ui.button variant="ghost" size="sm" wire:click="duplicate({{ $role->id }})">Duplicate</x-ui.button>
+                        @unless ($role->is_owner)
+                            <x-ui.button variant="ghost" size="sm" wire:click="delete({{ $role->id }})" wire:confirm="Delete the {{ $role->name }} role?" class="ml-auto text-bad">Delete</x-ui.button>
+                        @endunless
+                    @endif
                 </div>
             </x-ui.card>
         @endforeach
@@ -60,6 +64,11 @@
                         <input id="r-desc" wire:model="description" class="ui-field" placeholder="What this role is for">
                     </div>
                 </div>
+
+                @unless (auth()->user()->isOwner())
+                    <p class="text-sm text-muted-foreground">You can only grant permissions that you have yourself.</p>
+                @endunless
+                <x-ui.error for="permissions.*" />
 
                 <div class="space-y-4">
                     @foreach ($groups as $group => $items)

@@ -33,13 +33,15 @@
                         <x-ui.badge :tone="$u->is_active ? 'ok' : 'neutral'"><span class="ui-dot" aria-hidden="true"></span>{{ $u->is_active ? 'Active' : 'Deactivated' }}</x-ui.badge>
                         <span>{{ $u->last_login_at?->diffForHumans(short: true) ?? 'Never signed in' }}</span>
                     </div>
-                    <div class="mt-2 flex flex-wrap gap-1 pl-10">
-                        <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $u->id }})">Edit</x-ui.button>
-                        @unless ($u->is(auth()->user()))
-                            <x-ui.button variant="ghost" size="sm" wire:click="toggleActive({{ $u->id }})">{{ $u->is_active ? 'Deactivate' : 'Activate' }}</x-ui.button>
-                            <x-ui.button variant="ghost" size="sm" wire:click="delete({{ $u->id }})" wire:confirm="Remove {{ $u->name }}? They will lose access immediately." class="text-bad">Remove</x-ui.button>
-                        @endunless
-                    </div>
+                    @if (auth()->user()->canManageUser($u))
+                        <div class="mt-2 flex flex-wrap gap-1 pl-10">
+                            <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $u->id }})">Edit</x-ui.button>
+                            @unless ($u->is(auth()->user()))
+                                <x-ui.button variant="ghost" size="sm" wire:click="toggleActive({{ $u->id }})">{{ $u->is_active ? 'Deactivate' : 'Activate' }}</x-ui.button>
+                                <x-ui.button variant="ghost" size="sm" wire:click="delete({{ $u->id }})" wire:confirm="Remove {{ $u->name }}? They will lose access immediately." class="text-bad">Remove</x-ui.button>
+                            @endunless
+                        </div>
+                    @endif
                 </li>
             @empty
                 <li><x-ui.empty title="No users found" /></li>
@@ -78,13 +80,15 @@
                         <td><x-ui.badge :tone="$u->is_active ? 'ok' : 'neutral'"><span class="ui-dot" aria-hidden="true"></span>{{ $u->is_active ? 'Active' : 'Deactivated' }}</x-ui.badge></td>
                         <td class="text-muted-foreground">{{ $u->last_login_at?->diffForHumans() ?? 'Never' }}</td>
                         <td>
-                            <div class="flex justify-end gap-1">
-                                <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $u->id }})">Edit</x-ui.button>
-                                @unless ($u->is(auth()->user()))
-                                    <x-ui.button variant="ghost" size="sm" wire:click="toggleActive({{ $u->id }})">{{ $u->is_active ? 'Deactivate' : 'Activate' }}</x-ui.button>
-                                    <x-ui.button variant="ghost" size="sm" wire:click="delete({{ $u->id }})" wire:confirm="Remove {{ $u->name }}? They will lose access immediately." class="text-bad">Remove</x-ui.button>
-                                @endunless
-                            </div>
+                            @if (auth()->user()->canManageUser($u))
+                                <div class="flex justify-end gap-1">
+                                    <x-ui.button variant="ghost" size="sm" wire:click="edit({{ $u->id }})">Edit</x-ui.button>
+                                    @unless ($u->is(auth()->user()))
+                                        <x-ui.button variant="ghost" size="sm" wire:click="toggleActive({{ $u->id }})">{{ $u->is_active ? 'Deactivate' : 'Activate' }}</x-ui.button>
+                                        <x-ui.button variant="ghost" size="sm" wire:click="delete({{ $u->id }})" wire:confirm="Remove {{ $u->name }}? They will lose access immediately." class="text-bad">Remove</x-ui.button>
+                                    @endunless
+                                </div>
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -124,6 +128,9 @@
                             </label>
                         @endforeach
                     </div>
+                    @unless (auth()->user()->isOwner())
+                        <p class="mt-2 text-sm text-muted-foreground">Only roles that can do no more than yours are listed.</p>
+                    @endunless
                     <x-ui.error for="form.role_id" />
                 </div>
 

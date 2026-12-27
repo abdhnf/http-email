@@ -45,6 +45,23 @@ class User extends Authenticatable
         return (bool) $this->role?->is_owner;
     }
 
+    /** Nobody hands out more access than they have: only an owner grants the owner role. */
+    public function canGrantRole(?Role $role): bool
+    {
+        if ($this->isOwner() || $role === null) {
+            return true;
+        }
+
+        return ! $role->is_owner
+            && array_diff($role->effectivePermissions(), $this->role?->effectivePermissions() ?? []) === [];
+    }
+
+    /** Changing an account, its password included, is as good as having its role. */
+    public function canManageUser(User $user): bool
+    {
+        return $this->canGrantRole($user->role);
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

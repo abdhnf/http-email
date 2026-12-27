@@ -4,8 +4,10 @@ namespace App\Livewire;
 
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -18,6 +20,7 @@ class Users extends Component
 
     public bool $showForm = false;
 
+    #[Locked]
     public ?int $editingId = null;
 
     public array $form = [];
@@ -38,7 +41,7 @@ class Users extends Component
     public function edit(int $id): void
     {
         $this->authorize('manage_users');
-        $user = User::findOrFail($id);
+        $user = $this->manageable($id);
         $this->editingId = $user->id;
         $this->form = [
             'name' => $user->name,
@@ -54,7 +57,7 @@ class Users extends Component
     public function save(): void
     {
         $this->authorize('manage_users');
-        $user = $this->editingId ? User::findOrFail($this->editingId) : null;
+        $user = $this->editingId ? $this->manageable($this->editingId) : null;
 
         $this->validate([
             'form.name' => ['required', 'string', 'max:100'],
@@ -65,6 +68,12 @@ class Users extends Component
 
         $role = Role::find($this->form['role_id']);
         $active = (bool) $this->form['is_active'];
+
+        if (! auth()->user()->canGrantRole($role)) {
+            $this->addError('form.role_id', 'This role can do more than yours. Ask an owner to assign it.');
+
+            return;
+        }
 
         // Never leave the system without an active owner.
         if ($user && $user->isOwner() && (! $role->is_owner || ! $active) && User::otherActiveOwners($user->id) === 0) {
@@ -98,7 +107,7 @@ class Users extends Component
     public function toggleActive(int $id): void
     {
         $this->authorize('manage_users');
-        $user = User::findOrFail($id);
+        $user = $this->manageable($id);
 
         if ($user->is(auth()->user())) {
             $this->dispatch('toast', type: 'error', message: 'You cannot deactivate your own account.');
@@ -118,7 +127,7 @@ class Users extends Component
     public function delete(int $id): void
     {
         $this->authorize('manage_users');
-        $user = User::findOrFail($id);
+        $user = $this->manageable($id);
 
         if ($user->is(auth()->user())) {
             $this->dispatch('toast', type: 'error', message: 'You cannot delete your own account.');
@@ -135,13 +144,30 @@ class Users extends Component
         $this->dispatch('toast', message: 'User removed');
     }
 
+    /** Checked on every action; the page only hides the buttons. */
+    private function manageable(int $id): User
+    {
+        $user = User::with('role')->findOrFail($id);
+        abort_unless(auth()->user()->canManageUser($user), 403);
+
+        return $user;
+    }
+
+    /** @return Collection<int, Role> */
+    private function grantableRoles(): Collection
+    {
+        return Role::orderByDesc('is_owner')->orderBy('name')->get()
+            ->filter(fn (Role $role) => auth()->user()->canGrantRole($role))->values();
+    }
+
     private function resetForm(): void
     {
+        $roles = $this->grantableRoles();
         $this->editingId = null;
         $this->form = [
             'name' => '',
             'email' => '',
-            'role_id' => Role::where('is_owner', false)->orderBy('id')->value('id') ?? Role::owner()?->id,
+            'role_id' => ($roles->where('is_owner', false)->sortBy('id')->first() ?? $roles->first())?->id,
             'is_active' => true,
             'password' => '',
         ];
@@ -159,7 +185,7 @@ class Users extends Component
 
         return view('livewire.users', [
             'users' => $users,
-            'roles' => Role::orderByDesc('is_owner')->orderBy('name')->get(),
+            'roles' => $this->showForm ? $this->grantableRoles() : [],
         ]);
     }
 }
