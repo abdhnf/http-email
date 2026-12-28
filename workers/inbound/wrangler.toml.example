@@ -1,5 +1,7 @@
 # Copy to wrangler.toml (ignored by git) and adjust.
 name = "mailroute-inbound"
+# With more than one Cloudflare account, keeps a command away from the wrong one.
+# account_id = ""
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
@@ -13,6 +15,8 @@ bucket_name = "mailroute-inbound"
 
 [vars]
 MAILROUTE_URL = "https://mail.example.com"
+# From Inbox > Workers in mailroute. Leave it out when INBOUND_SECRET is MAILROUTE_INBOUND_SECRET.
+# WORKER_ID = "wk_..."
 
 # INBOUND_SECRET is a secret, not a var: npx wrangler secret put INBOUND_SECRET
 

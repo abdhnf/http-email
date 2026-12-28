@@ -15,33 +15,50 @@
         </x-slot:actions>
     </x-ui.page-header>
 
-    <x-ui.card>
-        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <h2 class="text-base">Cloudflare Worker</h2>
-            <x-ui.worker-status :state="$worker" :$lastSeen />
+    <x-ui.card :padding="false">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 pt-6">
+            <h2 class="text-base">Cloudflare {{ Str::plural('Worker', $workers->count()) }}</h2>
+            @can('manage_settings')<a href="{{ route('inbound-workers') }}" wire:navigate class="inline-flex items-center text-sm link-underline pointer-coarse:-my-3 pointer-coarse:min-h-11">Manage Workers</a>@endcan
         </div>
-        @if ($worker === 'off')
-            <p class="mt-3 text-muted-foreground">Set <code class="font-mono">MAILROUTE_INBOUND_SECRET</code> on the server to receive mail. The steps are in <code class="font-mono">workers/inbound/README.md</code>.</p>
-        @elseif ($worker === 'never')
-            <p class="mt-3 ui-alert bg-warn-soft text-warn">The Worker has not reached this server yet. It calls every 5 minutes once it is deployed with the same secret.</p>
-        @elseif ($worker === 'disconnected')
-            <p class="mt-3 ui-alert bg-bad-soft text-bad">The Worker calls every 5 minutes, and nothing has come in for more than {{ \App\Inbound\WorkerStatus::SILENT_AFTER_MINUTES }}. Check the Worker's log in Cloudflare and whether this server can be reached from outside.</p>
-        @endif
+        <ul class="divide-y divide-border">
+            @foreach ($workers as $status)
+                @php
+                    $worker = $status->state();
+                    $report = $status->report();
+                @endphp
+                <li wire:key="worker-{{ $status->worker?->id ?? 'built-in' }}" class="px-6 py-5">
+                    <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+                        <div class="min-w-0">
+                            <h3 class="break-words text-sm">{{ $status->name() }}</h3>
+                            @if ($status->worker)<p class="mt-0.5 break-all text-sm text-muted-foreground">{{ implode(', ', $status->domains()) }}</p>@endif
+                        </div>
+                        <x-ui.worker-status :state="$worker" :last-seen="$status->lastSeen()" />
+                    </div>
+                    @if ($worker === 'off')
+                        <p class="mt-3 text-muted-foreground">Set <code class="font-mono">MAILROUTE_INBOUND_SECRET</code> on the server or add a Worker to receive mail. The steps are in <code class="font-mono">workers/inbound/README.md</code>.</p>
+                    @elseif ($worker === 'never')
+                        <p class="mt-3 ui-alert bg-warn-soft text-warn">The Worker has not reached this server yet. It calls every 5 minutes once it is deployed with the same secret{{ $status->worker ? ' and its ID' : '' }}.</p>
+                    @elseif ($worker === 'disconnected')
+                        <p class="mt-3 ui-alert bg-bad-soft text-bad">The Worker calls every 5 minutes, and nothing has come in for more than {{ \App\Inbound\WorkerStatus::SILENT_AFTER_MINUTES }}. Check the Worker's log in Cloudflare and whether this server can be reached from outside.@if (! $status->worker && $workers->count() > 1) If it now uses an ID of its own, empty <code class="font-mono">MAILROUTE_INBOUND_SECRET</code>.@endif</p>
+                    @endif
 
-        @if ($worker !== 'off' && $report)
-            <dl class="ui-figures ui-figures--grid mt-5 border-t border-border pt-5">
-                <div><dt>Waiting in R2 <span>for more than 2 minutes</span></dt><dd @class(['text-bad' => $report->held()])>{{ number_format($report->pending) }}</dd></div>
-                <div><dt>Oldest waiting <span>at the time of the report</span></dt><dd @class(['text-bad' => $report->held()])>{{ $report->pending > 0 ? $duration($report->oldestAge) : 'none' }}</dd></div>
-                <div><dt>In failed/ <span>refused here or undelivered for 7 days</span></dt><dd @class(['text-warn' => $report->failed > 0])>{{ number_format($report->failed) }}</dd></div>
-            </dl>
-            @if ($report->stale())
-                <p class="mt-4 ui-alert bg-warn-soft text-warn">These R2 numbers are old: the last report came {{ $report->at->diffForHumans() }}. They may no longer be right.</p>
-            @else
-                <p class="mt-4 text-sm text-muted-foreground">Counted by the Worker {{ $report->at->diffForHumans() }}.@if ($report->failed > 0) How to send <code class="font-mono">failed/</code> again is in <code class="font-mono">workers/inbound/README.md</code>.@endif</p>
-            @endif
-        @elseif ($worker === 'connected')
-            <p class="mt-3 text-sm text-muted-foreground">This Worker does not report what is waiting in R2 yet. Deploy the current version of <code class="font-mono">workers/inbound</code> to see it here.</p>
-        @endif
+                    @if (! in_array($worker, ['off', 'disabled'], true) && $report)
+                        <dl class="ui-figures ui-figures--grid mt-4">
+                            <div><dt>Waiting in R2 <span>for more than 2 minutes</span></dt><dd @class(['text-bad' => $report->held()])>{{ number_format($report->pending) }}</dd></div>
+                            <div><dt>Oldest waiting <span>at the time of the report</span></dt><dd @class(['text-bad' => $report->held()])>{{ $report->pending > 0 ? $duration($report->oldestAge) : 'none' }}</dd></div>
+                            <div><dt>In failed/ <span>refused here or undelivered for 7 days</span></dt><dd @class(['text-warn' => $report->failed > 0])>{{ number_format($report->failed) }}</dd></div>
+                        </dl>
+                        @if ($report->stale())
+                            <p class="mt-4 ui-alert bg-warn-soft text-warn">These R2 numbers are old: the last report came {{ $report->at->diffForHumans() }}. They may no longer be right.</p>
+                        @else
+                            <p class="mt-4 text-sm text-muted-foreground">Counted by the Worker {{ $report->at->diffForHumans() }}.@if ($report->failed > 0) How to send <code class="font-mono">failed/</code> again is in <code class="font-mono">workers/inbound/README.md</code>.@endif</p>
+                        @endif
+                    @elseif ($worker === 'connected')
+                        <p class="mt-3 text-sm text-muted-foreground">This Worker does not report what is waiting in R2 yet. Deploy the current version of <code class="font-mono">workers/inbound</code> to see it here.</p>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
     </x-ui.card>
 
     <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">

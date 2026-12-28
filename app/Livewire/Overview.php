@@ -3,7 +3,7 @@
 namespace App\Livewire;
 
 use App\Inbound\InboxStats;
-use App\Inbound\WorkerStatus;
+use App\Inbound\WorkerRegistry;
 use App\Models\Email;
 use App\Models\Provider;
 use App\Routing\QuotaManager;
@@ -35,7 +35,7 @@ class Overview extends Component
         }
     }
 
-    public function render(WorkerStatus $worker)
+    public function render(WorkerRegistry $workers)
     {
         $range = array_key_exists($this->range, self::RANGES) ? $this->range : 7;
         $today = CarbonImmutable::today();
@@ -144,6 +144,9 @@ class Overview extends Component
         })->filter()->sortByDesc('pct')->values();
         $nearLimit = $quotaRows->filter(fn ($q) => $q['pct'] >= 80)->values();
 
+        $worker = $workers->worst();
+        $activeWorkers = $workers->active();
+
         return view('livewire.overview', [
             'days' => $days,
             'maxDay' => $maxDay,
@@ -171,7 +174,10 @@ class Overview extends Component
             'ranges' => self::RANGES,
             'hourly' => $hourly,
             'receiving' => [
+                // With more than one Worker, the state is that of the worst.
                 'worker' => $worker->state(),
+                'workers' => $activeWorkers->count(),
+                'inState' => $activeWorkers->filter(fn ($w) => $w->state() === $worker->state())->count(),
                 'lastSeen' => $worker->lastSeen(),
                 'received' => (new InboxStats($range))->received(),
                 'unread' => InboxStats::unread(),

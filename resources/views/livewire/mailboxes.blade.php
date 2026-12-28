@@ -7,13 +7,22 @@
 
     @unless ($receiving)
         <p class="mb-4 ui-alert bg-warn-soft text-warn">
-            Receiving is off: <code class="font-mono">MAILROUTE_INBOUND_SECRET</code> is not set on the server. See <code class="font-mono">workers/inbound/README.md</code>.
+            Receiving is off: <code class="font-mono">MAILROUTE_INBOUND_SECRET</code> is not set on the server and no Worker is active. See <code class="font-mono">workers/inbound/README.md</code>.
         </p>
     @endunless
 
     @forelse ($domains as $domain => $mailboxes)
         <section wire:key="d-{{ $domain }}" class="mb-8" aria-labelledby="domain-{{ $loop->index }}">
-            <h2 id="domain-{{ $loop->index }}" class="mb-3 text-base">{{ $domain }}</h2>
+            <div class="mb-3">
+                <h2 id="domain-{{ $loop->index }}" class="break-all text-base">{{ $domain }}</h2>
+                @if ($servedBy[$domain]?->worker)
+                    <p class="mt-0.5 text-sm text-muted-foreground">Received by {{ $servedBy[$domain]->name() }}</p>
+                @elseif ($servedBy[$domain])
+                    <p class="mt-0.5 text-sm text-muted-foreground">Received by the built-in Worker, if the domain is in its Cloudflare account</p>
+                @elseif ($receiving)
+                    <p class="mt-2 ui-alert bg-warn-soft text-warn">No connected Worker receives mail for this domain yet. @can('manage_settings')<a href="{{ route('inbound-workers') }}" wire:navigate class="link-underline">Add the domain to a Worker</a>@else Ask somebody who can manage settings to add the domain to a Worker @endcan and deploy it.</p>
+                @endif
+            </div>
             <x-ui.card :padding="false" class="overflow-hidden">
                 <ul class="divide-y divide-border">
                     @foreach ($mailboxes as $m)

@@ -22,7 +22,7 @@ return [
     // Required (as ?setup=...) to create the first admin from the login page in production.
     'setup_token' => env('MAILROUTE_SETUP_TOKEN'),
 
-    // Shared with the Cloudflare Worker in workers/inbound. Empty = receiving is off.
+    // Shared with the Cloudflare Worker in workers/inbound that sends no ID. Empty = only Workers from the dashboard.
     'inbound_secret' => env('MAILROUTE_INBOUND_SECRET'),
     // Still accepted while the Worker is being switched to a new secret.
     'inbound_secret_previous' => env('MAILROUTE_INBOUND_SECRET_PREVIOUS'),

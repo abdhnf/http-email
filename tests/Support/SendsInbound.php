@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Inbound\SignatureVerifier;
 use App\Models\InboundEmail;
+use App\Models\InboundWorker;
 use App\Models\Mailbox;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -15,10 +16,31 @@ trait SendsInbound
 {
     protected string $inboundSecret = 'test-secret';
 
+    /** Null for the built-in Worker, which sends no ID. */
+    protected ?string $inboundWorkerId = null;
+
     protected function setUpSendsInbound(): void
     {
         Storage::fake('local');
         config(['mailroute.inbound_secret' => $this->inboundSecret, 'mailroute.inbound_secret_previous' => null]);
+    }
+
+    protected function addWorker(string $name, array $domains, array $attrs = []): InboundWorker
+    {
+        $worker = new InboundWorker(['name' => $name, 'domains' => $domains]);
+        $worker->renewSecret();
+        $worker->forceFill($attrs)->save();
+
+        return $worker;
+    }
+
+    /** From here on, requests come from this Worker; null is the built-in one. */
+    protected function actingAsWorker(?InboundWorker $worker): static
+    {
+        $this->inboundWorkerId = $worker?->public_id;
+        $this->inboundSecret = $worker ? $worker->secret : 'test-secret';
+
+        return $this;
     }
 
     protected function mailbox(string $address, ?User $member = null, bool $canReply = true, array $attrs = []): Mailbox
@@ -54,7 +76,7 @@ trait SendsInbound
     {
         $timestamp = (string) ($at ?? now()->getTimestamp());
 
-        return $this->call($method, $path, server: [
+        return $this->call($method, $path, server: ($this->inboundWorkerId === null ? [] : ['HTTP_X_MAILROUTE_WORKER' => $this->inboundWorkerId]) + [
             'CONTENT_TYPE' => 'message/rfc822',
             'HTTP_X_MAILROUTE_TIMESTAMP' => $timestamp,
             'HTTP_X_MAILROUTE_ENVELOPE' => $envelope,

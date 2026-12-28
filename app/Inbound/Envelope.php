@@ -46,8 +46,11 @@ final class Envelope
         ) : null;
     }
 
-    public function rawPath(): string
+    /** Every Worker has names of its own, so a delivery ID used twice cannot overwrite the other's file. */
+    public function rawPath(?int $workerId = null): string
     {
-        return "inbound/{$this->receivedAt->format('Y/m')}/{$this->deliveryId}.eml";
+        $prefix = $workerId === null ? '' : "w{$workerId}-";
+
+        return "inbound/{$this->receivedAt->format('Y/m')}/{$prefix}{$this->deliveryId}.eml";
     }
 }

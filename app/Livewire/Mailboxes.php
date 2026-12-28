@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Inbound\Telegram;
+use App\Inbound\WorkerRegistry;
 use App\Models\Email;
 use App\Models\Mailbox;
 use App\Models\User;
@@ -254,14 +255,18 @@ class Mailboxes extends Component
         $this->dispatch('toast', message: 'Mailbox removed');
     }
 
-    public function render()
+    public function render(WorkerRegistry $workers)
     {
+        $domains = Mailbox::with('members')->withCount('inboundEmails')->orderBy('address')->get()
+            ->groupBy(fn (Mailbox $m) => $m->domain())->sortKeys();
+
         return view('livewire.mailboxes', [
-            'domains' => Mailbox::with('members')->withCount('inboundEmails')->orderBy('address')->get()
-                ->groupBy(fn (Mailbox $m) => $m->domain())->sortKeys(),
+            'domains' => $domains,
+            // Per domain, the Worker that receives its mail.
+            'servedBy' => $domains->map(fn ($mailboxes, string $domain) => $workers->for($domain)),
             'users' => $this->showForm ? User::with('role')->where('is_active', true)->orderBy('name')->get() : collect(),
             'hasBot' => app(Telegram::class)->configured(),
-            'receiving' => trim((string) config('mailroute.inbound_secret')) !== '',
+            'receiving' => $workers->active()->isNotEmpty(),
         ]);
     }
 }

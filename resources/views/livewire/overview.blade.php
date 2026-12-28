@@ -73,7 +73,12 @@
             <div class="flex items-baseline gap-2"><dt class="order-2 text-muted-foreground">received {{ $range === 1 ? 'today' : 'in '.$ranges[$range] }}</dt><dd class="text-2xl tabular-nums tracking-[-0.01em]">{{ number_format($receiving['received']) }}</dd></div>
             <div class="flex items-baseline gap-2"><dt class="order-2 text-muted-foreground">unread</dt><dd class="text-2xl tabular-nums tracking-[-0.01em]">{{ number_format($receiving['unread']) }}</dd></div>
         </dl>
-        <x-ui.worker-status :state="$receiving['worker']" :last-seen="$receiving['lastSeen']" class="xl:ml-auto" />
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 xl:ml-auto">
+            <x-ui.worker-status :state="$receiving['worker']" :last-seen="$receiving['workers'] > 1 && $receiving['worker'] === 'connected' ? null : $receiving['lastSeen']" />
+            @if ($receiving['workers'] > 1)
+                <span class="text-sm text-muted-foreground">{{ $receiving['inState'] === $receiving['workers'] ? "all {$receiving['workers']} Workers" : "{$receiving['inState']} of {$receiving['workers']} Workers" }}</span>
+            @endif
+        </div>
         @can('manage_mailboxes')<a href="{{ route('inbox-health') }}" wire:navigate class="inline-flex items-center text-sm link-underline pointer-coarse:-my-3 pointer-coarse:min-h-11">Inbox health</a>@endcan
     </x-ui.card>
 

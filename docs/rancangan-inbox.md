@@ -503,3 +503,6 @@ masuk ke percakapan yang sama di Gmail, dua domain tidak saling tercampur, dan b
 | Baru | `inbound:watch` tiap menit mengirim peringatan ke `alert_telegram_chat_id` | Satu pesan per kejadian dan satu saat pulih; mati kalau server mailroute mati, jadi `/up` tetap perlu dipantau dari luar |
 | Baru | `emails.inbox_mode` dan `inbound_emails.is_automated` | Terusan bukan balasan; newsletter dan email otomatis tidak menunggu balasan |
 | Baru | "Belum dibalas" dihitung dari pesan tertua sejak balasan terakhir | Pengingat dari pengirim tidak mengulang hitungan 24 jam |
+| 3.4 | Beberapa Worker: tabel `inbound_workers`, satu per akun Cloudflare, dengan ID, secret, dan daftar domain sendiri. Worker tanpa ID (memakai `MAILROUTE_INBOUND_SECRET`) tetap melayani semua mailbox | Email Routing hanya menjangkau Worker di akun yang sama dengan domainnya. Membatasi Worker lama saat domainnya didaftarkan ke Worker ber-ID akan menolak email selama masa peralihan |
+| 3.4 | `delivery_id` milik Worker lain dijawab 422, dan nama file `.eml` memuat ID Worker | Emailnya disimpan di `failed/`, bukan dihapus sebagai kiriman ulang, dan file Worker lain tidak tertimpa |
+| 3.4 | Secret lama yang dipertahankan saat rotasi adalah yang terakhir dipakai Worker | Membuat secret baru dua kali sebelum Worker diperbarui tidak memutus Worker |

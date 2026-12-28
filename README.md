@@ -221,15 +221,17 @@ restarted.
 ### Receiving mail (optional)
 
 Cloudflare Email Routing hands each email to the Worker in [`workers/inbound`](workers/inbound/README.md), which keeps
-it in R2 until mailroute has stored it. Set `MAILROUTE_INBOUND_SECRET`, add mailboxes in the dashboard, and give roles
+it in R2 until mailroute has stored it. Email Routing only reaches a Worker in the domain's own Cloudflare account, so
+domains in several accounts need a Worker in each: add those under *Inbox → Workers* (permission *Manage settings*), each
+with its own secret and domains. For a single account, `MAILROUTE_INBOUND_SECRET` is enough. Then add mailboxes in the dashboard, and give roles
 the *Open the inbox* permission. Replies always leave with the mailbox address, so every mailbox domain needs a provider
 where it is verified. Providers with a *Default sender* on another domain are skipped; when none is left, the reply fails
 and says why.
 
 Back up `storage/app/private/inbound` and `inbound-attachments` together with the database.
 
-**Inbox health** in the dashboard (permission *Manage mailboxes*) shows whether the Worker is connected and what is
-waiting. For Telegram alerts, set the bot token and *Chat ID for system alerts* under Settings, Inbox. They are sent by
+**Inbox health** in the dashboard (permission *Manage mailboxes*) shows for every Worker whether it is connected
+and what is waiting. For Telegram alerts, set the bot token and *Chat ID for system alerts* under Settings, Inbox. They are sent by
 this server's scheduler, so nothing arrives when the server itself is down: point an outside uptime monitor at `/up` for
 that. After an update from a version without Inbox health, `inbound:classify` marks older newsletters by itself within
 10 minutes, as part of the scheduler.
@@ -319,7 +321,7 @@ A Gmail or Google Workspace address that matches a user under *Users* is connect
 | `DB_QUEUE_RETRY_AFTER` | `180` | Seconds before a reserved job is handed to another worker; keep it above the 120 s job timeout |
 | `MAILROUTE_SETUP_TOKEN` | | Required as `?setup=` to create the first admin from the login page (any environment, except a direct local visit under `APP_ENV=local`) |
 | `MAILROUTE_ALLOW_PRIVATE_ATTACHMENT_URLS` | `false` | Allow `attachments[].path` to fetch private/internal addresses and non-80/443 ports |
-| `MAILROUTE_INBOUND_SECRET` | | Shared with the inbound Worker. Empty turns receiving off |
+| `MAILROUTE_INBOUND_SECRET` | | Shared with the inbound Worker that has no ID. Can stay empty when all Workers are added under *Inbox → Workers* |
 | `MAILROUTE_INBOUND_SECRET_PREVIOUS` | | Old secret, still accepted during a rotation |
 | `BROADCAST_CONNECTION` | `log` | `reverb` turns on live notifications; also needs the `REVERB_*` values above |
 | `MAILROUTE_WEBSOCKET_URL` | | Where browsers reach Reverb, when that is not the dashboard address, e.g. `http://localhost:8080` in development |

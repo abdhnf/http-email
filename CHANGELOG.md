@@ -2,6 +2,16 @@
 
 What to know before updating. Newest first.
 
+## 2026-12-28: more than one inbound Worker
+
+Run `php artisan migrate`. The existing Worker keeps working without changes. Update mailroute first, then that Worker, and add Workers in other Cloudflare accounts last; the steps are in `workers/inbound/README.md`.
+
+**Added**
+
+- *Inbox → Workers* (permission *Manage settings*): Workers for domains in other Cloudflare accounts, each with its own ID, secret and list of domains. A Worker sees and delivers only to mailboxes in its domains.
+- Inbox health, the Overview and the Telegram alerts follow every Worker by itself. Alerts name the Worker.
+- Mailboxes shows which Worker receives a domain, and warns when none does.
+
 ## 2026-12-28: sign in with Google
 
 Run `composer install` (one new package, Laravel Socialite) and `php artisan migrate`. Nothing changes until an owner turns Google on.

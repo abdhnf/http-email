@@ -168,7 +168,7 @@ class InboundAlertsTest extends TestCase
 
         $request = Http::recorded()->last()[0];
         $this->assertSame('-100', $request['chat_id']);
-        $this->assertSame("<b>Receiving: mail is held back in R2</b>\nWaiting: 2. The oldest has waited 1 h.\n<a href=\"".route('inbox-health').'">Open Inbox health</a>', $request['text']);
+        $this->assertSame("<b>Receiving: mail is held back in R2</b>\nWorker: Built-in Worker\nWaiting: 2. The oldest has waited 1 h.\n<a href=\"".route('inbox-health').'">Open Inbox health</a>', $request['text']);
     }
 
     public function test_the_chat_is_set_on_the_settings_page(): void

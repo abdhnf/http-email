@@ -26,7 +26,7 @@ final class Permission
         'manage_providers' => ['Manage providers', 'Add, edit, test and delete providers.', 'Delivery'],
         'manage_routing' => ['Manage routing', 'Create and edit routing rules.', 'Delivery'],
         'manage_api_keys' => ['Manage API keys', 'Create and revoke API keys.', 'Delivery'],
-        'manage_settings' => ['Manage settings', 'Change default sender, failover and retention.', 'Administration'],
+        'manage_settings' => ['Manage settings', 'Change default sender, failover, retention and inbound Workers.', 'Administration'],
         'manage_users' => ['Manage users', 'Add, edit, deactivate and remove users.', 'Administration'],
         'manage_roles' => ['Manage roles', 'Create roles and choose their permissions.', 'Administration'],
     ];

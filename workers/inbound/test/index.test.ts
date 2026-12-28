@@ -248,6 +248,21 @@ describe('cron', () => {
 		expect(headers.get('X-Mailroute-Signature')).toBe(await hmac(signed));
 	});
 
+	it('sends its ID with every request when it has one', async () => {
+		const own = { ...env, WORKER_ID: 'wk_abcdefghijklmnop' } as Env;
+		await receive(message(), own);
+		await worker.scheduled(createScheduledController(), own);
+		expect(new Set(calls.map((c) => c.path))).toEqual(new Set(['/inbound/mailboxes', '/inbound/email']));
+		expect(calls.every((c) => c.headers.get('X-Mailroute-Worker') === 'wk_abcdefghijklmnop')).toBe(true);
+	});
+
+	it('sends no ID header without one, or with an empty one', async () => {
+		await receive();
+		await receive(message(), { ...env, WORKER_ID: '' } as Env);
+		expect(deliveries()).toHaveLength(2);
+		expect(calls.some((c) => c.headers.has('X-Mailroute-Worker'))).toBe(false);
+	});
+
 	it('reports zeros when nothing is stored', async () => {
 		await runCron();
 		expect(envelopeOf(calls[0])).toEqual({ pending: 0, oldest_age: 0, failed: 0 });

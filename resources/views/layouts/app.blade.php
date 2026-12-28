@@ -17,6 +17,7 @@
                 ['inbox', 'Inbox', 'inbox', 'view_inbox'],
                 ['mailboxes', 'Mailboxes', 'at', 'manage_mailboxes'],
                 ['inbox-health', 'Health', 'check-circle', 'manage_mailboxes'],
+                ['inbound-workers', 'Workers', 'server', 'manage_settings'],
             ]],
             ['Delivery', 'route', [
                 ['providers', 'Providers', 'server', 'manage_providers'],

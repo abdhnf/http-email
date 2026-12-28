@@ -72,6 +72,8 @@ Route::middleware(['auth', EnsureTwoFactorIsSetUp::class])->prefix('dashboard')-
     Route::get('/mailboxes', Livewire\Mailboxes::class)->name('mailboxes')->middleware('can:manage_mailboxes');
     Route::get('/inbox/health', Livewire\InboxHealth::class)->name('inbox-health')->middleware('can:manage_mailboxes');
 
+    Route::get('/inbox/workers', Livewire\InboundWorkers::class)->name('inbound-workers')->middleware('can:manage_settings');
+
     Route::middleware('can:view_contacts')->group(function () {
         Route::get('/contacts', Livewire\Contacts\Index::class)->name('contacts');
         Route::get('/contacts/export', [ContactDownloadController::class, 'export'])->name('contacts.export');

@@ -4,7 +4,7 @@ namespace App\Livewire;
 
 use App\Inbound\InboxStats;
 use App\Inbound\ReplyStats;
-use App\Inbound\WorkerStatus;
+use App\Inbound\WorkerRegistry;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -22,7 +22,7 @@ class InboxHealth extends Component
         $this->authorize('manage_mailboxes');
     }
 
-    public function render(WorkerStatus $worker)
+    public function render(WorkerRegistry $workers)
     {
         if (! array_key_exists($this->range, Overview::RANGES)) {
             $this->range = 7;
@@ -32,9 +32,7 @@ class InboxHealth extends Component
 
         return view('livewire.inbox-health', [
             'ranges' => Overview::RANGES,
-            'worker' => $worker->state(),
-            'lastSeen' => $worker->lastSeen(),
-            'report' => $worker->report(),
+            'workers' => $workers->all(),
             'summary' => $stats->summary(),
             'volume' => $stats->volume(),
             'unread' => InboxStats::unread(),

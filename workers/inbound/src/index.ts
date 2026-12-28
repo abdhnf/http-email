@@ -13,6 +13,8 @@ export interface Env {
 	INBOUND: R2Bucket;
 	MAILROUTE_URL: string;
 	INBOUND_SECRET: string;
+	/** From Inbound Workers in mailroute. Without it, INBOUND_SECRET is MAILROUTE_INBOUND_SECRET. */
+	WORKER_ID?: string;
 }
 
 interface StoredEnvelope {
@@ -314,6 +316,7 @@ async function signedHeaders(env: Env, method: string, path: string, envelope: s
 		'X-Mailroute-Timestamp': timestamp,
 		'X-Mailroute-Envelope': envelope,
 		'X-Mailroute-Signature': hex(signature),
+		...(env.WORKER_ID ? { 'X-Mailroute-Worker': env.WORKER_ID } : {}),
 		'User-Agent': 'mailroute-inbound',
 	};
 }
