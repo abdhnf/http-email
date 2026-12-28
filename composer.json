@@ -10,6 +10,7 @@
         "bacon/bacon-qr-code": "^3.1",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.15",
+        "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.4",
         "openspout/openspout": "^4.33",

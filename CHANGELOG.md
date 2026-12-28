@@ -2,6 +2,20 @@
 
 What to know before updating. Newest first.
 
+## 2026-12-28: sign in with Google
+
+Run `composer install` (one new package, Laravel Socialite) and `php artisan migrate`. Nothing changes until an owner turns Google on.
+
+**Added**
+
+- Signing in with Google, for users who already have an account. Set it up under *Settings → Sign-in methods*; the README has the steps.
+- Owners can turn off signing in with a password, once their own Google account is connected. `php artisan app:password-login-on` turns it back on.
+- *Your account* connects and disconnects Google.
+
+**Changed**
+
+- With Google on, the email and password form on the sign-in page opens with *Use email and password*.
+
 ## 2026-12-27: account security
 
 **Before you update**

@@ -119,6 +119,7 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
 - **Compose** and schedule emails from the browser through the same routing as the API.
 - **Users and dynamic roles**, deactivation that signs people out immediately, and protection against removing the last owner.
 - **Two-step verification**: codes from an authenticator app plus ten one-time recovery codes, turned on by each user under *Your account*. Owners can be required to use it, under Settings.
+- **Sign in with Google**, a password, or both: an owner turns each on or off under Settings. Google only opens accounts that already exist.
 - **Sign-in protection**: 5 wrong passwords for an account lock out that IP address for 30 minutes (20 across all accounts). Guesses at one account from many addresses get pauses of up to a minute. Optional Google reCAPTCHA v2 or v3.
 - **Sessions that end**: after 12 hours, or 14 days with *Keep me signed in*. Changing your password signs out every other device.
 - **Light and dark mode**, sidebar layout that works on phones.
@@ -296,6 +297,16 @@ announcement. After deploying new code, run `php artisan reverb:restart` as well
 `upload_max_filesize=25M` and `post_max_size=26M` in php.ini, `client_max_body_size 26m;` in Nginx. With a lower PHP
 limit the form shows that limit instead.
 
+### Signing in with Google
+
+1. In [Google Cloud Console](https://console.cloud.google.com/auth/clients), create an OAuth client of the type *Web application*. Its authorized redirect URI is `APP_URL` plus `/login/google/callback`; Settings shows the exact address. Google requires HTTPS, except for `localhost`.
+2. As an owner, open *Settings → Sign-in methods*, tick *Google*, and save the client ID and secret.
+3. Connect your own Google account under *Your account*. After that you can also turn off *Email and password*.
+
+A Gmail or Google Workspace address that matches a user under *Users* is connected at the first sign-in. Anybody else connects it under *Your account*. While the consent screen in Google is in *Testing*, only the test users listed there get in. Two-step verification still applies.
+
+`php artisan app:password-login-on` turns password sign-in back on if Google stops working.
+
 ## Configuration
 
 | Variable | Default | |
@@ -315,7 +326,7 @@ limit the form shows that limit instead.
 | `MAILROUTE_LOGIN_LOCKOUT_MINUTES` | `30` | Lockout length |
 | `MAILROUTE_CAPTCHA_DISABLED` | `false` | Ignore the reCAPTCHA setting (recovery switch) |
 
-Everything else (default sender, retention, failover threshold and cooldown, reCAPTCHA keys) lives on the Settings page. `php artisan app:captcha-off` turns off a misconfigured captcha, and `php artisan app:reset-2fa you@example.com` turns off two-step verification for a user who lost their phone and recovery codes.
+Everything else (default sender, retention, failover threshold and cooldown, sign-in methods, reCAPTCHA keys) lives on the Settings page. `php artisan app:captcha-off` turns off a misconfigured captcha, and `php artisan app:reset-2fa you@example.com` turns off two-step verification for a user who lost their phone and recovery codes.
 
 Two-step secrets are encrypted with `APP_KEY`. After changing that key, users can only sign in with a recovery code until the command resets them; keep the old key in `APP_PREVIOUS_KEYS` to avoid this.
 

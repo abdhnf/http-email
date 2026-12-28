@@ -3,12 +3,14 @@
 namespace App\Livewire;
 
 use App\Auth\Captcha;
+use App\Auth\SignInMethods;
 use App\Inbound\Telegram;
 use App\Models\Setting;
 use App\Models\User;
 use App\Rules\TelegramChatId;
 use App\Support\QueueWorkers;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -46,6 +48,15 @@ class Settings extends Component
 
     public float $captcha_min_score = 0.5;
 
+    public bool $password_login = true;
+
+    public bool $google_login = false;
+
+    public string $google_client_id = '';
+
+    /** Only filled when the owner types a new secret; the stored one never reaches the browser. */
+    public string $google_client_secret = '';
+
     /** Every owner needs two-step verification. */
     public bool $require_owner_two_factor = false;
 
@@ -72,7 +83,7 @@ class Settings extends Component
     #[Locked]
     public ?array $alertTest = null;
 
-    public function mount(Captcha $captcha): void
+    public function mount(Captcha $captcha, SignInMethods $methods): void
     {
         foreach (array_keys(Setting::DEFAULTS) as $key) {
             $this->{$key} = Setting::get($key) ?? $this->{$key};
@@ -84,6 +95,11 @@ class Settings extends Component
         $this->queue_workers_manual = QueueWorkers::manual() ?? QueueWorkers::auto();
 
         $this->require_owner_two_factor = (bool) Setting::get('require_owner_two_factor');
+        if (auth()->user()->isOwner()) {
+            $this->password_login = $methods->password();
+            $this->google_login = $methods->google();
+            $this->google_client_id = $methods->googleClientId();
+        }
         $this->captcha_mode = $captcha->mode();
         $this->captcha_site_key = $captcha->siteKey();
         $this->captcha_min_score = $captcha->minScore();
@@ -138,6 +154,56 @@ class Settings extends Component
         $this->dispatch('toast', message: $enabling
             ? Captcha::MODES[$this->captcha_mode].' enabled on the sign-in page'
             : 'Sign-in captcha turned off');
+    }
+
+    public function saveSignIn(SignInMethods $methods): void
+    {
+        abort_unless(auth()->user()->isOwner(), 403);
+        $this->google_client_id = trim($this->google_client_id);
+        $this->google_client_secret = trim($this->google_client_secret);
+        $this->validate([
+            'password_login' => 'boolean',
+            'google_login' => 'boolean',
+            'google_client_id' => [$this->google_login ? 'required' : 'nullable', 'string', 'max:200', 'regex:/\A[\w.-]+\.apps\.googleusercontent\.com\z/'],
+            'google_client_secret' => [$this->google_login && ! $methods->hasGoogleSecret() ? 'required' : 'nullable', 'string', 'max:200'],
+        ], ['google_client_id.regex' => 'A client ID ends with .apps.googleusercontent.com.'], [
+            'google_client_id' => 'client ID',
+            'google_client_secret' => 'client secret',
+        ]);
+
+        // Nobody must end up in front of a sign-in page that cannot let them in.
+        $newKeys = $this->google_client_id !== $methods->googleClientId() || $this->google_client_secret !== '';
+        if ($problem = match (true) {
+            $this->password_login => null,
+            ! $this->google_login => 'Keep at least one way to sign in.',
+            $newKeys => 'New Google keys have to work before you can turn this off. Save them with this on, then connect Google under Your account.',
+            ! $methods->googleWorks() || auth()->user()->google_id === null => 'First connect Google under Your account. That proves the keys work and that you can still get in.',
+            default => null,
+        }) {
+            throw ValidationException::withMessages(['password_login' => $problem]);
+        }
+
+        if ($this->google_client_secret !== '') {
+            SignInMethods::storeGoogleSecret($this->google_client_secret);
+        }
+        Setting::put('google_client_id', $this->google_client_id ?: null);
+        Setting::put('google_login', $this->google_login);
+        Setting::put('password_login', $this->password_login);
+
+        $this->google_client_secret = '';
+        $this->dispatch('toast', message: 'Sign-in methods saved');
+    }
+
+    public function forgetGoogleKeys(): void
+    {
+        abort_unless(auth()->user()->isOwner(), 403);
+        Setting::put('password_login', true);
+        Setting::put('google_login', false);
+        Setting::put('google_client_id', null);
+        SignInMethods::storeGoogleSecret(null);
+        $this->reset('password_login', 'google_login', 'google_client_id', 'google_client_secret');
+        $this->resetErrorBag();
+        $this->dispatch('toast', message: 'Google keys removed. Everybody signs in with a password.');
     }
 
     public function saveTwoFactor()
@@ -245,11 +311,17 @@ class Settings extends Component
         $this->dispatch('toast', message: 'Secret key removed and captcha turned off');
     }
 
-    public function render(Captcha $captcha, Telegram $telegram)
+    public function render(Captcha $captcha, Telegram $telegram, SignInMethods $methods)
     {
         return view('livewire.settings', [
             'isOwner' => auth()->user()->isOwner(),
             'ownersWithout' => User::whereNull('two_factor_confirmed_at')->where('is_active', true)->whereRelation('role', 'is_owner', true)->orderBy('name')->pluck('name'),
+            'passwordActive' => $methods->password(),
+            'googleActive' => $methods->google(),
+            'hasGoogleSecret' => $methods->hasGoogleSecret(),
+            'googleCallback' => SignInMethods::googleCallbackUrl(),
+            'activeUsers' => User::where('is_active', true)->count(),
+            'googleUsers' => User::where('is_active', true)->whereNotNull('google_id')->count(),
             'hasTelegramToken' => $telegram->configured(),
             'hasSecret' => $captcha->hasSecret(),
             'captchaActive' => $captcha->enabled(),

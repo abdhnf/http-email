@@ -5,7 +5,10 @@ namespace App\Livewire\Auth;
 use App\Auth\Backoff;
 use App\Auth\Captcha;
 use App\Auth\KnownDevice;
+use App\Auth\SignIn;
+use App\Auth\SignInMethods;
 use App\Auth\TwoFactor;
+use App\Http\Controllers\GoogleLoginController;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -21,11 +24,6 @@ use Livewire\Component;
 #[Title('Sign in')]
 class Login extends Component
 {
-    /** Session key for a sign-in that still needs its second step. */
-    private const PENDING = 'second_step';
-
-    private const PENDING_MINUTES = 10;
-
     public string $name = '';
 
     public string $email = '';
@@ -55,7 +53,7 @@ class Login extends Component
     public function mount(): void
     {
         if (User::count() > 0) {
-            $this->secondStep = $this->pendingUser() !== null;
+            $this->secondStep = app(SignIn::class)->pendingUser() !== null;
 
             return;
         }
@@ -87,6 +85,9 @@ class Login extends Component
             return $this->createAdmin();
         }
 
+        if (! app(SignInMethods::class)->password()) {
+            throw ValidationException::withMessages(['email' => 'Signing in with a password is turned off.']);
+        }
         $this->validate(['email' => 'required|email', 'password' => 'required']);
 
         // After too many wrong passwords the account+IP (and, more loosely, the IP alone)
@@ -135,23 +136,23 @@ class Login extends Component
         Auth::getProvider()->rehashPasswordIfRequired($user, ['password' => $this->password]);
         $this->reset('password');
 
-        if (! $user->hasTwoFactor()) {
-            return $this->finish($user, $this->remember);
+        if (app(SignIn::class)->firstStepDone($user, $this->remember)) {
+            return $this->redirectIntended(route('home'), navigate: true);
         }
-
-        // Nobody is signed in yet: the session only notes whose password was right.
-        session()->put(self::PENDING, [
-            'user' => $user->id,
-            'password' => hash('sha256', $user->password),
-            'remember' => $this->remember,
-            'until' => now()->addMinutes(self::PENDING_MINUTES)->timestamp,
-        ]);
         $this->secondStep = true;
     }
 
-    public function verifyCode(TwoFactor $twoFactor)
+    /** Off to Google; GoogleLoginController takes over when the browser comes back. */
+    public function google(SignInMethods $methods)
     {
-        $user = $this->pendingUser();
+        abort_if($this->setup || $this->setupLocked || ! $methods->google(), 403);
+
+        return $this->redirect(GoogleLoginController::start($methods, $this->remember));
+    }
+
+    public function verifyCode(TwoFactor $twoFactor, SignIn $signIn)
+    {
+        $user = $signIn->pendingUser();
         if (! $user) {
             $this->startOver();
             throw ValidationException::withMessages(['email' => 'That took too long. Please sign in again.']);
@@ -162,12 +163,14 @@ class Login extends Component
         $this->reset('code');
         $twoFactor->check($user, $code, 'code', KnownDevice::bucket($user->email));
 
-        return $this->finish($user, session()->pull(self::PENDING)['remember']);
+        $signIn->secondStepDone($user);
+
+        return $this->redirectIntended(route('home'), navigate: true);
     }
 
     public function startOver(): void
     {
-        session()->forget(self::PENDING);
+        app(SignIn::class)->forget();
         $this->reset('secondStep', 'code', 'password');
         $this->resetErrorBag();
     }
@@ -178,26 +181,6 @@ class Login extends Component
         $nobody = sprintf('$2y$%02d$%s', (int) config('hashing.bcrypt.rounds', 12), str_repeat('.', 53));
 
         return Hash::check($this->password, $user->password ?? $nobody) && $user !== null;
-    }
-
-    private function pendingUser(): ?User
-    {
-        $pending = session(self::PENDING);
-        if (! $pending || $pending['until'] <= now()->timestamp) {
-            return null;
-        }
-        $user = User::where('is_active', true)->find($pending['user']);
-
-        return $user && $user->hasTwoFactor() && hash_equals($pending['password'], hash('sha256', $user->password)) ? $user : null;
-    }
-
-    private function finish(User $user, bool $remember)
-    {
-        Auth::login($user, $remember);
-        KnownDevice::remember($user->email);
-        $user->forceFill(['last_login_at' => now()])->saveQuietly();
-
-        return $this->redirectIntended(route('home'), navigate: true);
     }
 
     private function createAdmin()
@@ -224,11 +207,15 @@ class Login extends Component
         return $this->redirect(route('home'), navigate: true);
     }
 
-    public function render(Captcha $captcha)
+    public function render(Captcha $captcha, SignInMethods $methods)
     {
-        $active = ! $this->setup && ! $this->secondStep && $captcha->enabled();
+        $google = ! $this->setup && ! $this->setupLocked && $methods->google();
+        $password = ! $google || $methods->password();
+        $active = $password && ! $this->setup && ! $this->secondStep && $captcha->enabled();
 
         return view('livewire.auth.login', [
+            'google' => $google,
+            'passwordForm' => $password,
             'captchaMode' => $active ? $captcha->mode() : 'off',
             'captchaSiteKey' => $active ? $captcha->siteKey() : null,
         ]);

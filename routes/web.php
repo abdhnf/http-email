@@ -3,6 +3,7 @@
 use App\Http\ApiReference;
 use App\Http\Controllers\ContactDownloadController;
 use App\Http\Controllers\EmailDownloadController;
+use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\InboundDownloadController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Middleware\EnsureTwoFactorIsSetUp;
@@ -21,6 +22,9 @@ Route::post('/u/{token}', [UnsubscribeController::class, 'confirm'])->name('unsu
 Route::middleware('guest')->group(function () {
     Route::get('/login', Livewire\Auth\Login::class)->name('login');
 });
+
+// Not for guests only: the account page connects Google through it as well.
+Route::get('/login/google/callback', GoogleLoginController::class)->name('login.google');
 
 Route::post('/logout', function (Request $request) {
     Auth::logout();

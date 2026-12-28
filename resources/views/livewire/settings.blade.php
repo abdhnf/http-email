@@ -172,6 +172,65 @@
     </form>
 
     @if ($isOwner)
+        <form wire:submit="saveSignIn" class="mt-4">
+            <x-ui.card id="sign-in">
+                <h2 class="text-base">Sign-in methods</h2>
+                <p class="mt-1 text-sm text-muted-foreground">How people get into this dashboard. At least one stays on.</p>
+
+                <div class="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <label class="ui-choice items-start gap-2.5 p-3">
+                        <input type="checkbox" wire:model="password_login" @invalid('password_login') class="mt-0.5 ui-check">
+                        <span>Email and password<br><span class="text-sm text-muted-foreground">Can be turned off once you have connected Google yourself.</span></span>
+                    </label>
+                    <label class="ui-choice items-start gap-2.5 p-3">
+                        <input type="checkbox" wire:model.live="google_login" @invalid('google_login') class="mt-0.5 ui-check">
+                        <span>Google<br><span class="text-sm text-muted-foreground">Only for people who already have an account under Users.</span></span>
+                    </label>
+                </div>
+                <x-ui.error for="password_login" class="mt-2 text-sm" />
+
+                @if ($google_login)
+                    <div class="mt-5 space-y-4">
+                        <div class="ui-well text-sm text-muted-foreground">
+                            <p>In <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer" class="link-underline">Google Cloud Console</a>, create an OAuth client of the type <strong class="text-foreground">Web application</strong> with this authorized redirect URI:</p>
+                            <div class="mt-2 flex items-center gap-2">
+                                <code class="min-w-0 flex-1 break-all font-mono text-foreground">{{ $googleCallback }}</code>
+                                <x-ui.copy js="{{ Js::from($googleCallback) }}" />
+                            </div>
+                        </div>
+                        @if (parse_url($googleCallback, PHP_URL_HOST) !== request()->getHost())
+                            <p class="ui-alert bg-warn-soft text-warn">This address comes from <code class="font-mono">APP_URL</code> on the server, but you opened the dashboard at <span class="break-all">{{ request()->getHost() }}</span>. Signing in with Google only works at the address in <code class="font-mono">APP_URL</code>.</p>
+                        @endif
+                        <div>
+                            <label for="g-id" class="ui-label">Client ID</label>
+                            <input id="g-id" wire:model="google_client_id" @invalid('google_client_id') class="ui-field font-mono text-sm" autocomplete="off" spellcheck="false">
+                            <x-ui.error for="google_client_id" />
+                        </div>
+                        <div>
+                            <label for="g-secret" class="ui-label">Client secret</label>
+                            <input id="g-secret" wire:model="google_client_secret" @invalid('google_client_secret') type="password" class="ui-field font-mono text-sm" autocomplete="new-password"
+                                   placeholder="{{ $hasGoogleSecret ? 'Saved (encrypted). Leave blank to keep it.' : '' }}">
+                            <x-ui.error for="google_client_secret" />
+                        </div>
+                        <p class="text-sm text-muted-foreground">
+                            @if ($googleActive)
+                                {{ $googleUsers }} of {{ $activeUsers }} active {{ str('user')->plural($activeUsers) }} connected Google so far.
+                            @endif
+                            A Gmail or Google Workspace address that matches a user is connected at the first sign-in. Anybody else connects it under <a href="{{ route('account') }}" wire:navigate class="link-underline">Your account</a>.
+                            Locked out? Run <code class="font-mono text-foreground">php artisan app:password-login-on</code> on the server.
+                        </p>
+                    </div>
+                @endif
+
+                <div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                    @if ($hasGoogleSecret)
+                        <x-ui.button variant="ghost" wire:click="forgetGoogleKeys" wire:confirm="Remove the Google keys? Everybody then signs in with a password." class="mr-auto text-bad">Remove Google keys</x-ui.button>
+                    @endif
+                    <x-ui.button type="submit">Save sign-in methods</x-ui.button>
+                </div>
+            </x-ui.card>
+        </form>
+
         <form wire:submit="saveTwoFactor" class="mt-4">
             <x-ui.card>
                 <h2 class="text-base">Two-step verification for owners</h2>
@@ -202,7 +261,7 @@
                 <x-ui.badge :tone="$captchaActive ? 'ok' : 'neutral'"><span class="ui-dot" aria-hidden="true"></span>{{ $captchaActive ? 'Active' : 'Off' }}</x-ui.badge>
             </div>
 
-            @if ($isOwner && ! $captchaActive)
+            @if ($isOwner && ! $captchaActive && $passwordActive)
                 <p class="ui-alert mt-4 bg-warn-soft text-warn">The captcha is not active. Repeated wrong passwords are slowed down, but nothing stops automated sign-ins from the start.</p>
             @endif
 

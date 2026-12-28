@@ -97,6 +97,11 @@ class Users extends Component
             $data['password'] = $this->form['password'];
         }
 
+        // Another address may be another person, whose Google account is not the one connected before.
+        if ($user && strcasecmp($user->email, $data['email']) !== 0) {
+            $user->forceFill(['google_id' => null, 'google_email' => null]);
+        }
+
         $user ? $user->update($data) : User::create($data);
         if ($user?->is(auth()->user())) {
             auth()->guard()->keepThisDevice();

@@ -26,6 +26,47 @@
         </x-ui.card>
     </form>
 
+    @if (session('google_error'))
+        <p role="alert" class="ui-alert mt-4 bg-bad-soft text-bad">{{ session('google_error') }}</p>
+    @endif
+
+    @if ($googleLogin)
+        <form wire:submit="connectGoogle" class="mt-4">
+            <x-ui.card id="google">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1 basis-72">
+                        <h2 class="text-base">Google</h2>
+                        @if ($user->google_id)
+                            <p class="mt-1 text-sm text-muted-foreground">You can sign in with the Google account <span class="break-all text-foreground">{{ $user->google_email }}</span>.</p>
+                        @else
+                            <p class="mt-1 text-sm text-muted-foreground">Connect your Google account to sign in with it. Its address may differ from the one here.</p>
+                        @endif
+                    </div>
+                    <x-ui.badge :tone="$user->google_id ? 'ok' : 'neutral'"><span class="ui-dot" aria-hidden="true"></span>{{ $user->google_id ? 'Connected' : 'Not connected' }}</x-ui.badge>
+                </div>
+                @if ($user->google_id)
+                    <div class="mt-5 flex justify-end border-t border-border pt-4">
+                        @if ($passwordLogin)
+                            <x-ui.button variant="ghost" wire:click="disconnectGoogle" wire:confirm="Disconnect this Google account? You then sign in with your password." class="text-bad">Disconnect</x-ui.button>
+                        @else
+                            <p class="mr-auto text-sm text-muted-foreground">Google is the only way to sign in here, so it stays connected.</p>
+                        @endif
+                    </div>
+                @else
+                    <input type="text" autocomplete="username" value="{{ $user->email }}" readonly hidden>
+                    <div class="mt-5 sm:w-1/2 sm:pr-2">
+                        <label for="a-google-password" class="ui-label">Your password</label>
+                        <input id="a-google-password" wire:model="google_password" @invalid('google_password') type="password" class="ui-field" autocomplete="current-password" required>
+                        <x-ui.error for="google_password" />
+                    </div>
+                    <div class="mt-5 flex justify-end border-t border-border pt-4">
+                        <x-ui.button type="submit" variant="secondary"><x-ui.google-logo /> Connect Google</x-ui.button>
+                    </div>
+                @endif
+            </x-ui.card>
+        </form>
+    @endif
+
     <x-ui.card id="two-step" class="mt-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 basis-72">

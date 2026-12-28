@@ -29,7 +29,15 @@ class Setting extends Model
     ];
 
     /** Only an owner can change these. */
-    public const SECURITY_DEFAULTS = ['require_owner_two_factor' => false];
+    public const SECURITY_DEFAULTS = [
+        'require_owner_two_factor' => false,
+        // Ways to sign in, see App\Auth\SignInMethods. The secret is stored encrypted.
+        'password_login' => true,
+        'google_login' => false,
+        'google_client_id' => null,
+        'google_client_secret' => null,
+        'google_worked_with' => null,
+    ];
 
     /** Settings with their own handling (captcha_secret is stored encrypted and never sent to the browser). */
     public const CAPTCHA_DEFAULTS = [

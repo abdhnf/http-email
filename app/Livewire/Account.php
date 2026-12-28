@@ -3,7 +3,9 @@
 namespace App\Livewire;
 
 use App\Auth\Backoff;
+use App\Auth\SignInMethods;
 use App\Auth\TwoFactor;
+use App\Http\Controllers\GoogleLoginController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -23,6 +25,9 @@ class Account extends Component
 
     /** Confirms "Sign out other devices". */
     public string $devices_password = '';
+
+    /** Confirms "Connect Google". */
+    public string $google_password = '';
 
     /** For setting up, turning off and new recovery codes. */
     public string $two_factor_password = '';
@@ -59,6 +64,24 @@ class Account extends Component
 
         $this->reset('devices_password');
         $this->dispatch('toast', message: 'Other devices are signed out');
+    }
+
+    /** Asks for the password: whoever connects a Google account can open this one from then on. */
+    public function connectGoogle(SignInMethods $methods)
+    {
+        abort_unless($methods->google(), 403);
+        $this->validate(['google_password' => 'required'], [], ['google_password' => 'password']);
+        $this->confirmPassword('google_password');
+        $this->reset('google_password');
+
+        return $this->redirect(GoogleLoginController::start($methods, connect: $this->user()));
+    }
+
+    public function disconnectGoogle(SignInMethods $methods): void
+    {
+        abort_unless($methods->password(), 403);
+        $this->user()->forceFill(['google_id' => null, 'google_email' => null])->save();
+        $this->dispatch('toast', message: 'Google is disconnected');
     }
 
     public function startTwoFactor(TwoFactor $twoFactor): void
@@ -143,12 +166,14 @@ class Account extends Component
         return Auth::user();
     }
 
-    public function render(TwoFactor $twoFactor)
+    public function render(TwoFactor $twoFactor, SignInMethods $methods)
     {
         $user = $this->user();
 
         return view('livewire.account', [
             'user' => $user,
+            'googleLogin' => $methods->google(),
+            'passwordLogin' => $methods->password(),
             'qrCode' => $this->settingUp ? $twoFactor->qrCode($user) : null,
         ]);
     }

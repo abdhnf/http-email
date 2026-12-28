@@ -165,6 +165,11 @@ Artisan::command('app:reset-2fa {email}', function (TwoFactor $twoFactor) {
     $this->info("Two-step verification is off for {$user->email}, and the user is signed out everywhere. They can sign in with their password and set it up again.");
 })->purpose('Turn off two-step verification for a user who lost their device');
 
+Artisan::command('app:password-login-on', function () {
+    Setting::put('password_login', true);
+    $this->info('Signing in with email and password is on.');
+})->purpose('Turn password sign-in back on (e.g. when signing in with Google stopped working)');
+
 Artisan::command('app:captcha-off', function () {
     Setting::put('captcha_mode', 'off');
     $this->info('Sign-in captcha turned off. Keys are kept; turn it back on under Settings.');

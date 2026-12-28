@@ -240,6 +240,42 @@ textarea.ui-field {
     }
 }
 
+/* ---- Collapsible: the height follows the content, which fades with it. Hidden content takes no focus. ---- */
+.ui-collapsible {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-rows 300ms var(--ease-out), opacity 300ms var(--ease-out), visibility 0s 300ms;
+
+    &.is-open {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+
+    /* The margin keeps the clipping away from focus rings and shadows. */
+    > div {
+        min-height: 0;
+        overflow: hidden;
+        margin: 0 -5px -5px;
+        padding: 0 5px;
+    }
+
+    &.is-open > div {
+        padding-bottom: 5px;
+    }
+}
+
+.ui-collapsible-arrow {
+    transition: rotate 300ms var(--ease-out);
+
+    [aria-expanded='true'] > & {
+        rotate: 180deg;
+    }
+}
+
 /* ---- Panels under a field: select, suggestions, calendar, times. See resources/js/pickers.js. ---- */
 .ui-pop {
     @apply rounded-lg bg-popover p-1 text-sm text-foreground;
@@ -1241,6 +1277,11 @@ button.ui-chip:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .ui-collapsible,
+    .ui-collapsible-arrow {
+        transition: none;
+    }
+
     .ui-btn:active,
     .ui-icon-btn:active,
     .ui-chip:active,
