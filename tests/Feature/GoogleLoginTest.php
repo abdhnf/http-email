@@ -238,15 +238,13 @@ class GoogleLoginTest extends TestCase
 
     // ---- connecting ----
 
-    public function test_connecting_needs_the_password(): void
+    public function test_connecting_another_address(): void
     {
         $this->enableGoogle();
         $user = $this->userWithRole('Viewer');
         Socialite::fake('google', $this->googleUser('private@gmail.com'));
 
-        Livewire::actingAs($user)->test(Account::class)
-            ->set('google_password', 'wrong')->call('connectGoogle')->assertHasErrors('google_password')
-            ->set('google_password', 'password')->call('connectGoogle')->assertHasNoErrors()->assertRedirect('https://socialite.fake/google/authorize');
+        Livewire::actingAs($user)->test(Account::class)->call('connectGoogle')->assertRedirect('https://socialite.fake/google/authorize');
 
         $this->actingAs($user)->withSession(['google_intent' => session('google_intent')])
             ->get('/login/google/callback?code=abc')->assertRedirect(route('account'));
@@ -260,7 +258,7 @@ class GoogleLoginTest extends TestCase
         $user = $this->userWithRole('Viewer');
         Socialite::fake('google', $this->googleUser('raka@gmail.com'));
 
-        $this->actingAs($user)->withSession(['google_intent' => ['remember' => false, 'connect' => $user->id]])
+        $this->actingAs($user)->withSession(['google_intent' => ['for' => 'account', 'user' => $user->id]])
             ->get('/login/google/callback?code=abc')->assertRedirect(route('account'))->assertSessionHas('google_error');
         $this->assertNull($user->fresh()->google_id);
     }
@@ -272,7 +270,7 @@ class GoogleLoginTest extends TestCase
         Socialite::fake('google', $this->googleUser('attacker@gmail.com'));
 
         $this->actingAs($user)->get('/login/google/callback?code=abc')->assertRedirect(route('home'));
-        $this->actingAs($user)->withSession(['google_intent' => ['remember' => false, 'connect' => $user->id + 1]])
+        $this->actingAs($user)->withSession(['google_intent' => ['for' => 'account', 'user' => $user->id + 1]])
             ->get('/login/google/callback?code=abc')->assertRedirect(route('home'));
         $this->assertNull($user->fresh()->google_id);
     }
@@ -283,7 +281,7 @@ class GoogleLoginTest extends TestCase
         $user = $this->owner(['email' => 'raka@gmail.com']);
         Socialite::fake('google', $this->googleUser('raka@gmail.com'));
 
-        $this->withSession(['google_intent' => ['remember' => false, 'connect' => $user->id]])
+        $this->withSession(['google_intent' => ['for' => 'account', 'user' => $user->id]])
             ->get('/login/google/callback?code=abc')->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -404,7 +402,7 @@ class GoogleLoginTest extends TestCase
     {
         Socialite::fake('google', $this->googleUser($email, $raw, $id));
 
-        return $this->withSession(['google_intent' => ['remember' => $remember, 'connect' => null]])->get('/login/google/callback?code=abc');
+        return $this->withSession(['google_intent' => ['for' => 'login', 'remember' => $remember]])->get('/login/google/callback?code=abc');
     }
 
     private function signOut(): void

@@ -6,6 +6,7 @@ use App\Http\Controllers\EmailDownloadController;
 use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\InboundDownloadController;
 use App\Http\Controllers\UnsubscribeController;
+use App\Http\Middleware\EnsureIdentityIsConfirmed;
 use App\Http\Middleware\EnsureTwoFactorIsSetUp;
 use App\Livewire;
 use App\Models\MailThread;
@@ -106,7 +107,10 @@ Route::middleware(['auth', EnsureTwoFactorIsSetUp::class])->prefix('dashboard')-
         'Content-Disposition' => 'attachment; filename="mailroute-openapi.json"',
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))->name('docs.openapi');
 
-    Route::get('/account', Livewire\Account::class)->name('account')->withoutMiddleware(EnsureTwoFactorIsSetUp::class);
+    Route::withoutMiddleware(EnsureTwoFactorIsSetUp::class)->group(function () {
+        Route::get('/account', Livewire\Account::class)->name('account')->middleware(EnsureIdentityIsConfirmed::class);
+        Route::get('/account/confirm', Livewire\ConfirmIdentity::class)->name('account.confirm');
+    });
     Route::get('/users', Livewire\Users::class)->name('users')->middleware('can:manage_users');
     Route::get('/roles', Livewire\Roles::class)->name('roles')->middleware('can:manage_roles');
     Route::get('/settings', Livewire\Settings::class)->name('settings')->middleware('can:manage_settings');

@@ -147,7 +147,7 @@ class Login extends Component
     {
         abort_if($this->setup || $this->setupLocked || ! $methods->google(), 403);
 
-        return $this->redirect(GoogleLoginController::start($methods, $this->remember));
+        return $this->redirect(GoogleLoginController::signIn($methods, $this->remember));
     }
 
     public function verifyCode(TwoFactor $twoFactor, SignIn $signIn)

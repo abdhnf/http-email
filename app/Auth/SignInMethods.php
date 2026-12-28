@@ -56,7 +56,8 @@ class SignInMethods
         return rtrim((string) config('app.url'), '/').route('login.google', absolute: false);
     }
 
-    public function googleProvider(): Provider
+    /** @param array<string, string> $parameters for Google's sign-in page */
+    public function googleProvider(array $parameters = []): Provider
     {
         config(['services.google' => [
             'client_id' => $this->googleClientId(),
@@ -64,7 +65,7 @@ class SignInMethods
             'redirect' => self::googleCallbackUrl(),
         ]]);
 
-        return Socialite::driver('google')->setRequest(request())->enablePKCE()->with(['prompt' => 'select_account']);
+        return Socialite::driver('google')->setRequest(request())->enablePKCE()->with($parameters + ['prompt' => 'select_account']);
     }
 
     private function googleSecret(): string

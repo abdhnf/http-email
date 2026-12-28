@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Account;
 use App\Livewire\Auth\Login;
 use App\Livewire\Users;
 use App\Models\Contact;
@@ -96,7 +95,8 @@ class SignInSessionTest extends TestCase
         }
         unset($device);
 
-        $this->callAction($laptop, '/dashboard/account', ['current_password' => 'password', 'new_password' => 'a-better-password'], 'changePassword')->assertOk();
+        $this->confirmIdentity($laptop);
+        $this->callAction($laptop, '/dashboard/account', ['new_password' => 'a-better-password'], 'changePassword')->assertOk();
         $this->assertTrue(Hash::check('a-better-password', $user->fresh()->password));
 
         $this->visit($laptop)->assertOk();
@@ -144,11 +144,13 @@ class SignInSessionTest extends TestCase
         $user = $this->owner();
         $here = $this->signIn($user, remember: true);
         $there = $this->signIn($user, remember: true);
-
-        $this->callAction($here, '/dashboard/account', ['devices_password' => 'wrong'], 'signOutOthers')->assertOk();
+        $somebodyElse = $this->signIn($this->userWithRole('Viewer'));
         $this->visit($there)->assertOk();
 
-        $this->callAction($here, '/dashboard/account', ['devices_password' => 'password'], 'signOutOthers')->assertOk();
+        $this->confirmIdentity($here);
+        $this->callAction($here, '/dashboard/account', [], 'signOutOthers')->assertOk();
+        $this->visit($somebodyElse)->assertOk();
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
         $this->visit($here)->assertOk();
         $closed = $this->withoutSession($here);
         $this->visit($closed)->assertOk();
@@ -158,18 +160,11 @@ class SignInSessionTest extends TestCase
         $this->visit($closed)->assertRedirect('/login');
     }
 
-    public function test_the_current_password_cannot_be_guessed_on_the_account_page(): void
+    public function test_a_session_from_before_the_update_keeps_working(): void
     {
-        $this->actingAs($this->userWithRole('Viewer'));
-        $page = Livewire::test(Account::class)->set('new_password', 'a-better-password');
-
-        for ($i = 0; $i < 6; $i++) {
-            $page->set('current_password', 'wrong')->call('changePassword')->assertHasErrors('current_password');
-        }
-        $page->set('current_password', 'password')->call('changePassword')->assertSee('Too many tries. Try again in 30 seconds.');
-
-        $this->travel(31)->seconds();
-        $page->call('changePassword')->assertHasNoErrors();
+        $device = $this->signIn($this->owner());
+        unset($device['session']['sign_in_generation']);
+        $this->visit($device)->assertOk();
     }
 
     // ---- headers ----

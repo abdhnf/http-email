@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\DashboardGuard;
 use App\Auth\Permission;
+use App\Http\Middleware\EnsureIdentityIsConfirmed;
 use App\Http\Middleware\EnsureTwoFactorIsSetUp;
 use App\Livewire\Compose;
 use App\Models\User;
@@ -43,7 +44,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Also for the actions of a page that was already open.
-        Livewire::addPersistentMiddleware([EnsureTwoFactorIsSetUp::class]);
+        Livewire::addPersistentMiddleware([EnsureTwoFactorIsSetUp::class, EnsureIdentityIsConfirmed::class]);
 
         // Livewire stops at 12 MB. Attachments may be larger; other uploads check their own, lower limit.
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.intdiv(Compose::maxAttachmentBytes(), 1024)]]);

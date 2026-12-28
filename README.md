@@ -118,6 +118,7 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
   conversations waiting over 24 hours. Numbers only, no subjects or senders. Optional Telegram alerts when receiving breaks.
 - **Compose** and schedule emails from the browser through the same routing as the API.
 - **Users and dynamic roles**, deactivation that signs people out immediately, and protection against removing the last owner.
+- **Your account** opens only after confirming the password or the connected Google account again. Google confirms from the session already in the browser, without showing its sign-in page.
 - **Two-step verification**: codes from an authenticator app plus ten one-time recovery codes, turned on by each user under *Your account*. Owners can be required to use it, under Settings.
 - **Sign in with Google**, a password, or both: an owner turns each on or off under Settings. Google only opens accounts that already exist.
 - **Sign-in protection**: 5 wrong passwords for an account lock out that IP address for 30 minutes (20 across all accounts). Guesses at one account from many addresses get pauses of up to a minute. Optional Google reCAPTCHA v2 or v3.

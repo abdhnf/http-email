@@ -39,6 +39,12 @@ trait UsesDevices
         return $this->update($device, $this->snapshot($page), $updates, $action, $params);
     }
 
+    /** Answer the question the account page asks first. */
+    protected function confirmIdentity(array &$device, string $password = 'password'): TestResponse
+    {
+        return $this->callAction($device, '/dashboard/account/confirm', ['password' => $password], 'confirm');
+    }
+
     /** The snapshot of the page's own component, as the browser would send it back. */
     protected function snapshot(string $html): string
     {

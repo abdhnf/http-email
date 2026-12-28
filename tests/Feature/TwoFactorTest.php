@@ -39,8 +39,9 @@ class TwoFactorTest extends TestCase
         // An action of a page that was open in this browser before.
         $other = $this->userWithRole('Viewer');
         $signedIn = $this->signIn($other);
+        $this->confirmIdentity($signedIn);
         $snapshot = $this->snapshot($this->visit($signedIn, '/dashboard/account')->getContent());
-        $this->update($device, $snapshot, ['current_password' => 'password', 'new_password' => 'taken-over-now'], 'changePassword')->assertRedirect();
+        $this->update($device, $snapshot, ['new_password' => 'taken-over-now'], 'changePassword')->assertRedirect();
         $this->assertTrue(Auth::getProvider()->validateCredentials($other->fresh(), ['password' => 'password']));
         $this->assertTrue(Auth::getProvider()->validateCredentials($user->fresh(), ['password' => 'password']));
     }
@@ -158,17 +159,15 @@ class TwoFactorTest extends TestCase
 
     // ---- the account page ----
 
-    public function test_setting_it_up_needs_the_password_and_a_first_code(): void
+    public function test_setting_it_up_needs_a_first_code(): void
     {
         $user = $this->owner();
         $device = $this->signIn($user, remember: true);
         $other = $this->signIn($user);
         $this->travel(1)->minutes();
 
-        $this->callAction($device, '/dashboard/account', ['two_factor_password' => 'wrong'], 'startTwoFactor')->assertOk();
-        $this->assertNull($user->fresh()->two_factor_secret);
-
-        $started = $this->callAction($device, '/dashboard/account', ['two_factor_password' => 'password'], 'startTwoFactor')->assertOk();
+        $this->confirmIdentity($device);
+        $started = $this->callAction($device, '/dashboard/account', [], 'startTwoFactor')->assertOk();
         $this->assertStringContainsString('<svg', $started->json('components.0.effects.html'));
         $this->assertFalse($user->fresh()->hasTwoFactor());
 
@@ -186,18 +185,17 @@ class TwoFactorTest extends TestCase
         $this->visit($other)->assertRedirect('/login');
     }
 
-    public function test_turning_it_off_needs_the_password_and_a_code(): void
+    public function test_turning_it_off_needs_a_code(): void
     {
         $user = $this->protect($this->owner());
         $this->actingAs($user);
         $page = Livewire::test(Account::class);
 
-        $page->set('two_factor_password', 'password')->call('turnOffTwoFactor')->assertHasErrors('code');
-        $page->set('two_factor_password', 'wrong')->set('code', $this->code($user))->call('turnOffTwoFactor')->assertHasErrors('two_factor_password');
-        $page->set('two_factor_password', 'password')->set('code', '000000')->call('turnOffTwoFactor')->assertHasErrors('code');
+        $page->call('turnOffTwoFactor')->assertHasErrors('code');
+        $page->set('code', '000000')->call('turnOffTwoFactor')->assertHasErrors('code');
         $this->assertTrue($user->fresh()->hasTwoFactor());
 
-        $page->set('two_factor_password', 'password')->set('code', $this->code($user))->call('turnOffTwoFactor')->assertHasNoErrors();
+        $page->set('code', $this->code($user))->call('turnOffTwoFactor')->assertHasNoErrors();
         $this->assertFalse($user->fresh()->hasTwoFactor());
         $this->assertNull($user->fresh()->two_factor_secret);
     }
@@ -207,7 +205,7 @@ class TwoFactorTest extends TestCase
         $user = $this->protect($this->owner());
         $old = $this->recoveryCodes;
         $this->actingAs($user);
-        $page = Livewire::test(Account::class)->set('two_factor_password', 'password')->set('code', $this->code($user))
+        $page = Livewire::test(Account::class)->set('code', $this->code($user))
             ->call('replaceRecoveryCodes')->assertHasNoErrors();
         $this->assertCount(10, $page->get('recoveryCodes'));
         $page->call('hideRecoveryCodes')->assertSet('recoveryCodes', []);
@@ -222,7 +220,7 @@ class TwoFactorTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(Account::class)->call('confirmTwoFactor')->assertForbidden();
-        Livewire::test(Account::class)->set('two_factor_password', 'password')->call('startTwoFactor')->assertForbidden();
+        Livewire::test(Account::class)->call('startTwoFactor')->assertForbidden();
         Livewire::test(Account::class)->call('cancelTwoFactor');
         $this->assertTrue($user->fresh()->hasTwoFactor());
     }
@@ -238,6 +236,8 @@ class TwoFactorTest extends TestCase
         Setting::put('require_owner_two_factor', true);
 
         $this->visit($device, '/dashboard')->assertRedirect(route('account'));
+        $this->visit($device, '/dashboard/account')->assertRedirect(route('account.confirm'));
+        $this->confirmIdentity($device)->assertOk();
         $this->visit($device, '/dashboard/account')->assertOk()->assertSee('Owners need two-step verification');
         // A page that was already open.
         $this->update($device, $this->snapshot($users), [], 'edit', [$viewer->id])->assertRedirect(route('account'));
@@ -253,7 +253,7 @@ class TwoFactorTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(Account::class)->assertDontSee('Turn off')
-            ->set('two_factor_password', 'password')->set('code', $this->code($user))->call('turnOffTwoFactor')->assertForbidden();
+            ->set('code', $this->code($user))->call('turnOffTwoFactor')->assertForbidden();
         $this->assertTrue($user->fresh()->hasTwoFactor());
     }
 
