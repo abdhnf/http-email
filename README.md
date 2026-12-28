@@ -120,7 +120,7 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
 - **Users and dynamic roles**, deactivation that signs people out immediately, and protection against removing the last owner.
 - **Your account** opens only after confirming the password or the connected Google account again. Google confirms from the session already in the browser, without showing its sign-in page.
 - **Two-step verification**: codes from an authenticator app plus ten one-time recovery codes, turned on by each user under *Your account*. Owners can be required to use it, under Settings.
-- **Sign in with Google**, a password, or both: an owner turns each on or off under Settings. Google only opens accounts that already exist.
+- **Sign in with Google**, a password, or both: an owner turns each on or off under Settings. Google only opens accounts that already exist, and its photo becomes the avatar.
 - **Sign-in protection**: 5 wrong passwords for an account lock out that IP address for 30 minutes (20 across all accounts). Guesses at one account from many addresses get pauses of up to a minute. Optional Google reCAPTCHA v2 or v3.
 - **Sessions that end**: after 12 hours, or 14 days with *Keep me signed in*. Changing your password signs out every other device.
 - **Light and dark mode**, sidebar layout that works on phones.

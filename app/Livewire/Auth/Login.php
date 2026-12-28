@@ -30,6 +30,7 @@ class Login extends Component
 
     public string $password = '';
 
+    /** "Keep me signed in", for signing in with a password. */
     public bool $remember = false;
 
     /** From the authenticator app, or a recovery code. */
@@ -147,7 +148,7 @@ class Login extends Component
     {
         abort_if($this->setup || $this->setupLocked || ! $methods->google(), 403);
 
-        return $this->redirect(GoogleLoginController::signIn($methods, $this->remember));
+        return $this->redirect(GoogleLoginController::signIn($methods));
     }
 
     public function verifyCode(TwoFactor $twoFactor, SignIn $signIn)

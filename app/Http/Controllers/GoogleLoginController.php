@@ -26,9 +26,9 @@ class GoogleLoginController extends Controller
     private const NO_ACCOUNT = 'No active account here uses this Google address. Ask an owner to add you.';
 
     /** @return string the address at Google to send the browser to */
-    public static function signIn(SignInMethods $methods, bool $remember): string
+    public static function signIn(SignInMethods $methods): string
     {
-        return self::start($methods, ['for' => 'login', 'remember' => $remember]);
+        return self::start($methods, ['for' => 'login']);
     }
 
     public static function connecting(SignInMethods $methods, User $user): string
@@ -56,7 +56,7 @@ class GoogleLoginController extends Controller
 
     public function __invoke(Request $request, SignInMethods $methods, SignIn $signIn): RedirectResponse
     {
-        $intent = ($request->session()->pull(self::INTENT) ?? []) + ['for' => 'login', 'user' => null, 'remember' => false, 'silent' => false];
+        $intent = ($request->session()->pull(self::INTENT) ?? []) + ['for' => 'login', 'user' => null, 'silent' => false];
         // Also the page to go back to.
         $for = $intent['for'];
         $me = $request->user();
@@ -99,7 +99,8 @@ class GoogleLoginController extends Controller
             return $this->refuse($for, $user);
         }
 
-        return $signIn->firstStepDone($user, $intent['remember']) ? redirect()->intended(route('home')) : redirect()->route('login');
+        // "Keep me signed in" is only for passwords: with Google, signing in again is one click.
+        return $signIn->firstStepDone($user, remember: false) ? redirect()->intended(route('home')) : redirect()->route('login');
     }
 
     private function confirmed(User $me, GoogleUser $google): RedirectResponse
@@ -107,6 +108,7 @@ class GoogleLoginController extends Controller
         if ($me->google_id === null || ! hash_equals($me->google_id, (string) $google->getId())) {
             return $this->refuse('account.confirm', 'That is not the Google account connected here.')->with('google_needs_screen', true);
         }
+        $this->link($me, $google);
         ConfirmedIdentity::remember($me);
 
         return redirect()->route('account');
@@ -126,7 +128,7 @@ class GoogleLoginController extends Controller
     private function userFor(GoogleUser $google): User|string
     {
         if ($user = User::where('google_id', $google->getId())->first()) {
-            return $user->is_active ? $user : self::NO_ACCOUNT;
+            return $user->is_active ? $this->link($user, $google) : self::NO_ACCOUNT;
         }
 
         $email = Str::lower((string) $google->getEmail());
@@ -150,9 +152,22 @@ class GoogleLoginController extends Controller
 
     private function link(User $user, GoogleUser $google): User
     {
-        $user->forceFill(['google_id' => $google->getId(), 'google_email' => $google->getEmail()])->save();
+        $user->forceFill([
+            'google_id' => $google->getId(),
+            'google_email' => $google->getEmail() ?? $user->google_email,
+            'google_photo' => $this->photo($google),
+        ])->save();
 
         return $user;
+    }
+
+    /** Every user of the dashboard loads it, so only an address at Google will do. */
+    private function photo(GoogleUser $google): ?string
+    {
+        $url = (string) $google->getAvatar();
+        $ok = parse_url($url, PHP_URL_SCHEME) === 'https' && str_ends_with((string) parse_url($url, PHP_URL_HOST), '.googleusercontent.com');
+
+        return $ok ? $url : null;
     }
 
     private function refuse(string $page, string $message): RedirectResponse

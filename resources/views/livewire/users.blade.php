@@ -18,7 +18,7 @@
             @forelse ($users as $u)
                 <li wire:key="mu-{{ $u->id }}" class="px-4 py-4">
                     <div class="flex items-center gap-3">
-                        <span class="ui-avatar size-9" aria-hidden="true">{{ $u->initials() }}</span>
+                        <x-ui.avatar :user="$u" class="size-9" />
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm">{{ $u->name }} @if ($u->is(auth()->user()))<span class="text-xs text-muted-foreground">(you)</span>@endif</p>
                             <p class="truncate text-sm text-muted-foreground">{{ $u->email }}</p>
@@ -63,7 +63,7 @@
                     <tr wire:key="u-{{ $u->id }}" >
                         <td>
                             <div class="flex items-center gap-3">
-                                <span class="ui-avatar size-9" aria-hidden="true">{{ $u->initials() }}</span>
+                                <x-ui.avatar :user="$u" class="size-9" />
                                 <div class="min-w-0">
                                     <p class="truncate">{{ $u->name }} @if ($u->is(auth()->user()))<span class="text-xs text-muted-foreground">(you)</span>@endif</p>
                                     <p class="truncate text-sm text-muted-foreground">{{ $u->email }}</p>

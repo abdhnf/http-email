@@ -16,6 +16,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
@@ -113,28 +114,60 @@ class GoogleLoginTest extends TestCase
         app(TwoFactor::class)->confirm($user, $code());
         $this->travel(1)->minutes();
 
-        $this->returnFromGoogle('raka@gmail.com', remember: true)->assertRedirect(route('login'));
+        $this->returnFromGoogle('raka@gmail.com')->assertRedirect(route('login'));
         $this->assertGuest();
         $this->get('/dashboard')->assertRedirect('/login');
 
         Livewire::test(Login::class)->assertSet('secondStep', true)
             ->set('code', $code())->call('verifyCode')->assertHasNoErrors();
         $this->assertAuthenticatedAs($user);
-        $this->assertNotNull($user->fresh()->remember_token);
+        $this->assertFalse(Cookie::hasQueued(Auth::guard()->getRecallerName()));
     }
 
-    public function test_keep_me_signed_in_goes_along_to_google(): void
+    public function test_keep_me_signed_in_is_only_for_passwords(): void
     {
         $this->enableGoogle();
         $this->owner(['email' => 'raka@gmail.com']);
         Socialite::fake('google', $this->googleUser('raka@gmail.com'));
 
         Livewire::test(Login::class)->set('remember', true)->call('google')->assertRedirect('https://socialite.fake/google/authorize');
-        $this->assertTrue(session('google_intent.remember'));
-
-        $this->returnFromGoogle('raka@gmail.com')->assertCookieMissing(Auth::guard()->getRecallerName());
+        $this->get('/login/google/callback?code=abc&state='.session('state'))->assertCookieMissing(Auth::guard()->getRecallerName());
+        $this->assertAuthenticated();
         $this->signOut();
-        $this->returnFromGoogle('raka@gmail.com', remember: true)->assertCookie(Auth::guard()->getRecallerName());
+
+        $this->assertSame(1, substr_count(Livewire::test(Login::class)->html(), 'Keep me signed in'));
+        Setting::put('password_login', false);
+        Livewire::test(Login::class)->assertSee('Continue with Google')->assertDontSee('Keep me signed in');
+    }
+
+    public function test_the_photo_at_google_becomes_the_avatar(): void
+    {
+        $this->enableGoogle();
+        $user = $this->owner(['email' => 'raka@gmail.com']);
+        $first = 'https://lh3.googleusercontent.com/a/first=s96-c';
+        $second = 'https://lh3.googleusercontent.com/a/second=s96-c';
+
+        $this->returnFromGoogle('raka@gmail.com', photo: $first)->assertRedirect(route('home'));
+        $this->get('/dashboard')->assertSee($first)->assertSee('referrerpolicy="no-referrer"', false);
+        $this->get('/dashboard/users')->assertSee($first);
+        $this->signOut();
+
+        // Every return from Google brings the newest one, also for somebody who was already connected.
+        $this->returnFromGoogle('raka@gmail.com', photo: $second);
+        $this->assertSame($second, $user->fresh()->google_photo);
+        $this->signOut();
+
+        // Nothing but Google's own photo server.
+        foreach (['http://lh3.googleusercontent.com/a', 'https://evil.test/a.png', 'https://evilgoogleusercontent.com/a', 'javascript:alert(1)'] as $other) {
+            $this->returnFromGoogle('raka@gmail.com', photo: $other);
+            $this->assertNull($user->fresh()->google_photo);
+            $this->signOut();
+        }
+
+        $this->returnFromGoogle('raka@gmail.com', photo: $first);
+        Livewire::actingAs($user->fresh())->test(Account::class)->call('disconnectGoogle');
+        $this->assertNull($user->fresh()->google_photo);
+        $this->get('/dashboard')->assertDontSee('googleusercontent');
     }
 
     public function test_only_an_answer_to_our_own_question_counts(): void
@@ -398,11 +431,13 @@ class GoogleLoginTest extends TestCase
             ->setRaw($raw + ['sub' => $id, 'email' => $email, 'email_verified' => true]);
     }
 
-    private function returnFromGoogle(string $email, array $raw = [], bool $remember = false, string $id = 'google-1'): TestResponse
+    private function returnFromGoogle(string $email, array $raw = [], string $id = 'google-1', ?string $photo = null): TestResponse
     {
-        Socialite::fake('google', $this->googleUser($email, $raw, $id));
+        $user = $this->googleUser($email, $raw, $id);
+        $user->avatar = $photo;
+        Socialite::fake('google', $user);
 
-        return $this->withSession(['google_intent' => ['for' => 'login', 'remember' => $remember]])->get('/login/google/callback?code=abc');
+        return $this->withSession(['google_intent' => ['for' => 'login']])->get('/login/google/callback?code=abc');
     }
 
     private function signOut(): void

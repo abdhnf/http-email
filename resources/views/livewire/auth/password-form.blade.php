@@ -31,7 +31,7 @@
         <x-ui.error for="password" />
     </div>
 
-    @unless ($setup || $google)
+    @unless ($setup)
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
             <input wire:model="remember" type="checkbox" class="ui-check"> Keep me signed in for 14 days
         </label>

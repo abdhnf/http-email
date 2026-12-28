@@ -56,9 +56,6 @@
                         <x-ui.button variant="secondary" size="lg" class="w-full" wire:click="google" wire:loading.attr="disabled" wire:target="google">
                             <x-ui.google-logo /> Continue with Google
                         </x-ui.button>
-                        <label class="flex items-center gap-2 text-sm text-muted-foreground">
-                            <input wire:model="remember" type="checkbox" class="ui-check"> Keep me signed in for 14 days
-                        </label>
                         @unless ($passwordForm)
                             <x-ui.error for="email" class="text-sm" />
                         @endunless

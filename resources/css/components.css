@@ -656,7 +656,11 @@ button.ui-chip:active {
 }
 
 .ui-avatar {
-    @apply grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs text-foreground;
+    @apply relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs text-foreground;
+
+    > img {
+        @apply absolute inset-0 size-full object-cover;
+    }
 }
 
 .ui-dot {

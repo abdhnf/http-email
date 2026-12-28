@@ -77,7 +77,7 @@
             <div class="ui-rail ui-rail--account mt-auto">
                 <div class="ui-rail-group" x-data="{ open: false }" :class="open && 'is-open'" x-on:click.outside="open = false" x-on:keydown.escape="open = false; document.activeElement.blur()">
                     <button type="button" class="ui-rail-item" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $user->initials() }}, account of {{ $user->name }}">
-                        <span class="ui-avatar size-10" aria-hidden="true">{{ $user->initials() }}</span>
+                        <x-ui.avatar :user="$user" class="size-10" />
                     </button>
                     <div class="ui-rail-menu ui-rail-menu--up ui-menu">
                         <div class="max-w-60 px-2 py-1.5">
@@ -146,7 +146,7 @@
             </nav>
             <div class="mt-4 flex items-center gap-2.5 px-2">
                 <a href="{{ route('account') }}" wire:navigate class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5" @if (request()->routeIs('account', 'account.confirm')) aria-current="page" @endif>
-                    <span class="ui-avatar" aria-hidden="true">{{ $user->initials() }}</span>
+                    <x-ui.avatar :user="$user" />
                     <span class="min-w-0"><span class="block truncate">{{ $user->name }}</span><span class="block truncate text-xs text-muted-foreground">Your account</span></span>
                 </a>
                 <form method="POST" action="{{ route('logout') }}">

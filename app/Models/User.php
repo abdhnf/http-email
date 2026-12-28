@@ -81,6 +81,12 @@ class User extends Authenticatable
         return $this->canGrantRole($user->role);
     }
 
+    /** Not saved yet. */
+    public function withoutGoogle(): static
+    {
+        return $this->forceFill(['google_id' => null, 'google_email' => null, 'google_photo' => null]);
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

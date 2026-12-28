@@ -11,11 +11,12 @@ Run `composer install` (one new package, Laravel Socialite) and `php artisan mig
 - Signing in with Google, for users who already have an account. Set it up under *Settings → Sign-in methods*; the README has the steps.
 - Owners can turn off signing in with a password, once their own Google account is connected. `php artisan app:password-login-on` turns it back on.
 - *Your account* connects and disconnects Google.
+- The Google photo as avatar. For users who already connected Google it appears the next time they sign in with it or confirm with it.
 - *Your account* opens after you confirm who you are, with your password or your connected Google account, and stays open for 15 minutes. Its forms no longer ask for the password.
 
 **Changed**
 
-- With Google on, the email and password form on the sign-in page opens with *Use email and password*.
+- With Google on, the email and password form on the sign-in page opens with *Use email and password*. *Keep me signed in* belongs to that form; signing in with Google always lasts 12 hours.
 
 ## 2026-12-27: account security
 

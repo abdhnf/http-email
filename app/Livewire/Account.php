@@ -56,7 +56,7 @@ class Account extends Component
     public function disconnectGoogle(SignInMethods $methods): void
     {
         abort_unless($methods->password(), 403);
-        $this->user()->forceFill(['google_id' => null, 'google_email' => null])->save();
+        $this->user()->withoutGoogle()->save();
         $this->dispatch('toast', message: 'Google is disconnected');
     }
 
