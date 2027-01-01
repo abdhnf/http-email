@@ -112,7 +112,7 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
   email is a normal email, so routing, quotas and failover still apply, and it carries a working
   `List-Unsubscribe` link.
 - **Inbox**: receive mail for any number of domains through a small Cloudflare Worker, read it in conversations,
-  and reply, reply all or forward. Only the members of a mailbox can open it, owners included. Remote images are
+  reply, reply all or forward, and write new emails. Only the members of a mailbox can open it, owners included. Remote images are
   blocked until you ask for them, and replies use the same routing and failover as everything else.
 - **Inbox health**: Worker status, received mail, storage, processing time, mail held back in R2, first reply time and
   conversations waiting over 24 hours. Numbers only, no subjects or senders. Optional Telegram alerts when receiving breaks.
@@ -250,7 +250,7 @@ is deleted here. Turn off *Include the text of the email* for a mailbox to annou
 ### The inbox in Telegram (optional)
 
 A Mini App shows the inbox inside Telegram. It uses the bot of the notifications, and the same roles and mailbox members as the
-dashboard: whoever may reply there may reply here. New emails and members are managed in the dashboard only.
+dashboard: whoever may reply or write new emails there may do so here. Members are managed in the dashboard only.
 
 1. `APP_URL` has to be the public `https` address of the dashboard.
 2. Save the bot token under *Settings, Inbox*.

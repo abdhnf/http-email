@@ -8,7 +8,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Layout('layouts::mini', ['bar' => 'New email'])]
+#[Layout('layouts::mini')]
 #[Title('New email')]
 class Compose extends Component
 {

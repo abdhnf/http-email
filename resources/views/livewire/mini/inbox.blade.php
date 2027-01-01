@@ -11,10 +11,10 @@
                 @endif
                 <div class="relative min-w-0 flex-1">
                     <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search sender, subject or text" aria-label="Search mail">
+                    <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search {{ $current === 'sent' ? 'recipient' : 'sender' }}, subject or text" aria-label="Search mail">
                 </div>
             </div>
-            <x-ui.segmented class="w-full *:flex-1" role="group" aria-label="Folder">
+            <x-ui.segmented class="w-full *:flex-auto max-[380px]:*:px-1.5!" role="group" aria-label="Folder">
                 @foreach (\App\Models\MailThread::FOLDERS as $value => $label)
                     <button type="button" wire:click="$set('folder', '{{ $value }}')" @if ($current === $value) aria-current="true" @endif @class(['is-active' => $current === $value])>
                         {{ $label }}

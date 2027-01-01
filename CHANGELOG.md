@@ -2,6 +2,17 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-02: new emails from the inbox
+
+Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.
+
+**Added**
+
+- *New email* in the inbox, in the dashboard and the Mini App. It leaves from a mailbox, and the answer joins the same conversation. It needs *Compose & send* and *Read and reply* in an active mailbox; answering still needs only the second.
+- A *Sent* folder with every conversation somebody wrote in from the inbox, including earlier replies.
+
+Emails nobody answered are kept as long as received mail, not as long as the send log.
+
 ## 2027-01-02: the inbox in a Telegram Mini App
 
 Run `php artisan migrate` and `npm run build`. Nothing changes until an owner turns it on under *Settings → Telegram Mini App*; the README has the steps.

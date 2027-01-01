@@ -1,5 +1,5 @@
 <div wire:poll.30s.visible>
-    <x-ui.page-header title="Inbox" description="Mail received for the mailboxes you belong to.">
+    <x-ui.page-header title="Inbox" description="Mail of the mailboxes you belong to.">
         <x-slot:actions>
             @if (\App\Events\InboxMailReceived::enabled())
                 {{-- Browsers only ask after a click, and only while nothing was decided yet. --}}
@@ -39,7 +39,7 @@
         <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <div class="relative sm:w-80">
                 <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search sender, subject or text" aria-label="Search mail">
+                <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search {{ $current === 'sent' ? 'recipient' : 'sender' }}, subject or text" aria-label="Search mail">
             </div>
             @if ($mailboxes->count() > 1)
                 <x-ui.select id="in-mailbox" wire:model.live="mailbox" label="Mailbox" class="sm:w-72"
