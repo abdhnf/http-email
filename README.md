@@ -247,6 +247,21 @@ Turning on Topics makes a normal group a supergroup, and that changes its chat I
 so use separate groups for different readers. The message holds the text of the email, which Telegram keeps even after the email
 is deleted here. Turn off *Include the text of the email* for a mailbox to announce only the sender and subject. When a topic is deleted, its notifications go to General.
 
+### Reading mail in Telegram (optional)
+
+A Mini App shows the inbox inside Telegram. It uses the bot of the notifications, and the same roles and mailbox members as the
+dashboard. People cannot reply in it yet.
+
+1. `APP_URL` has to be the public `https` address of the dashboard.
+2. Save the bot token under *Settings, Inbox*.
+3. At [@BotFather](https://t.me/BotFather), turn on the bot's **Main Mini App** with the address `APP_URL/miniapp`.
+4. As an owner, turn on *Settings, Telegram Mini App*.
+5. Everybody connects their own Telegram under *Your account*, by QR code or link.
+
+It works in Telegram for Android, iOS and desktop, not in Telegram Web. Whoever has the bot token can send people who open the
+bot to a page of their own and sign in with what they bring along, so keep it secret, ask for two-step verification, and replace
+the token if it leaks.
+
 ### Live notifications (optional)
 
 New mail appears in an open inbox within 30 seconds on its own. With [Laravel Reverb](https://laravel.com/docs/reverb)

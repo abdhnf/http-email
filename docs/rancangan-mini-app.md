@@ -1,7 +1,7 @@
 # Rancangan Mini App Telegram
 
-Status: rancangan, belum ada kode. Ditulis 1 Januari 2027, berdasarkan kode di branch `feat/telegram-content` dan dokumentasi
-[Telegram Mini Apps](https://core.telegram.org/bots/webapps) pada tanggal itu.
+Status: fase 1 (menghubungkan akun, masuk, membaca) dibuat 2 Januari 2027 dan belum dicoba di Telegram asli. Fase 2 sampai 4 masih
+rancangan. Ditulis 1 Januari 2027 berdasarkan dokumentasi [Telegram Mini Apps](https://core.telegram.org/bots/webapps) pada tanggal itu.
 
 ## 1. Ringkasan
 
@@ -73,7 +73,7 @@ Satu user punya satu akun Telegram, dan sebaliknya. Username tidak pernah dipaka
 ```
 Telegram            Browser di Telegram             mailroute
    |-- initData ---------->|                            |
-   |                       |-- POST /mini/session ----->| cek tanda tangan, umur, sekali pakai
+   |                       |-- buka /miniapp ---------->| cek tanda tangan, umur, sekali pakai
    |                       |                            | cari telegram_user_id, user aktif?
    |                       |                            | SignIn: perlu kode langkah kedua?
    |                       |<-- cookie sesi, tujuan ----|
@@ -82,17 +82,18 @@ Telegram            Browser di Telegram             mailroute
 **Pemeriksaan `initData`**
 - Tanda tangan Ed25519 di field `signature` diperiksa dengan kunci publik Telegram (`sodium` sudah ada di PHP), bukan HMAC dengan
   token bot. Dengan HMAC, siapa pun yang mengetahui token bot bisa membuat data masuk atas nama user lain, termasuk Owner. Dengan
-  Ed25519, token bot tetap hanya token bot.
+  Ed25519 data itu tidak bisa dipalsukan. Token yang bocor tetap berbahaya dengan cara lain, lihat bagian 9.
 - `auth_date` paling lama 5 menit, dan satu `initData` hanya diterima sekali. Memuat ulang halaman memakai cookie yang sudah ada.
 - `initDataUnsafe` hanya untuk tampilan. Data tanpa `signature` ditolak dengan saran memperbarui Telegram.
 
 **Sesi**
 - Berakhir lewat `SignIn` dan `DashboardGuard`, seperti cara masuk lain: 12 jam, berhenti saat akun dinonaktifkan atau
   `sign_in_generation` naik.
+- Dua akun Telegram di satu HP berbagi cookie, jadi setiap kali dibuka, akun Telegram-nya dicocokkan dengan sesi yang ada.
 - Sesi ditandai sebagai milik Mini App. Middleware menolaknya di `/dashboard/*`, jadi sesi dari Telegram tidak bisa membuka
   Settings, Users, atau Your account.
-- **Sign out other devices** saja tidak cukup, karena Telegram bisa langsung masuk lagi. Tombol itu perlu menawarkan
-  **Disconnect Telegram** juga.
+- **Sign out other devices** saja tidak cukup, karena Telegram bisa langsung masuk lagi. Teks di samping tombol itu menunjuk ke
+  **Disconnect**.
 
 **Verifikasi dua langkah**
 - User yang memakainya memasukkan kode saat pertama kali membuka Mini App di sebuah perangkat.
@@ -148,12 +149,12 @@ menyebutkan penyebab dan langkah berikutnya.
 
 | Bagian | Yang dibuat |
 | --- | --- |
-| Route | `/mini`, `/mini/session`, `/mini/t/{uuid}`, `/mini/new`, `/mini/mailboxes`, `/mini/link` |
-| Masuk | `App\Telegram\InitData` (tanda tangan dan umur), `App\Telegram\AccountLink` (kode dan pasangan), `MiniSessionController` |
-| Middleware | `EnsureMiniSession` untuk `/mini/*`, dan penolakan sesi Mini App di `/dashboard/*` |
-| Layar | `App\Livewire\Mini\{Inbox, Thread, Compose, Mailboxes, Link}` |
-| Dipakai bersama | Query daftar, aksi percakapan, dan form balasan dipindah dari `Livewire\Inbox\{Index, Show}` ke trait, dengan satu set aturan |
-| JavaScript | `resources/js/mini.js`: jembatan ke `Telegram.WebApp`, hanya dimuat di `/mini` |
+| Route | Ada: `/miniapp` (pintu masuk, juga untuk menghubungkan akun), `/miniapp/inbox`, `/miniapp/inbox/{uuid}`, `/miniapp/files/…`. Nanti: `/miniapp/new`, `/miniapp/mailboxes` |
+| Masuk | `App\MiniApp\InitData` (tanda tangan dan umur), `AccountLinks` (kode dan pasangan), `TrustedDevices` (kode dua langkah per perangkat), `MiniApp` (menyala atau tidak, dan sesinya) |
+| Middleware | `EnsureMiniAppSession` untuk `/miniapp/*`, `RefuseMiniAppSession` untuk `/dashboard/*` |
+| Layar | Ada: `App\Livewire\Mini\{Start, Inbox, Thread}`. Nanti: `Compose`, `Mailboxes` |
+| Dipakai bersama | Ada: query daftar dan membaca percakapan, di trait `ListsThreads` dan `ReadsThread`. Nanti: aksi percakapan dan form balasan |
+| JavaScript | `resources/js/mini.js`: jembatan ke `Telegram.WebApp`, hanya dimuat di `/miniapp` |
 
 `telegram-web-app.js` harus dimuat dari `telegram.org` di `<head>`. Skrip itu hanya ada di layout Mini App, tidak di dashboard.
 
@@ -168,9 +169,9 @@ cookie. Karena itu alamatnya bertanda tangan, berlaku 5 menit, memuat ID user, d
 
 | Tabel | Kolom |
 | --- | --- |
-| `telegram_accounts` | `user_id` unik, `telegram_user_id` bigint unik, `username`, `first_name`, `last_used_at` |
+| `telegram_accounts` | `user_id` unik, `telegram_user_id` bigint unik, `bot_id`, `name`, `username`, `last_used_at` |
 | `telegram_devices` | `user_id`, `token_hash`, `expires_at` |
-| `settings` | `mini_app_enabled` (default mati), `telegram_bot_username` |
+| `settings` | `mini_app_enabled` (default mati), `mini_app_bot` (ID, username, dan status Main Mini App dari `getMe`) |
 
 Kode penghubung dan `initData` yang sudah dipakai disimpan di cache, yang memakai database.
 
@@ -179,7 +180,8 @@ Kode penghubung dan `initData` yang sudah dipakai disimpan di cache, yang memaka
 | Risiko | Penanganan |
 | --- | --- |
 | HP atau sesi Telegram dicuri | Kode dua langkah per perangkat, **Disconnect** dari dashboard, akses terbatas pada Inbox |
-| Token bot bocor | Tidak bisa dipakai untuk masuk (bagian 5). Bot tetap bisa disalahgunakan untuk mengirim pesan, jadi token harus diganti |
+| Token bot bocor | Data masuk tidak bisa dipalsukan (bagian 5). Pemegang token masih bisa mengganti tombol menu bot dengan halamannya sendiri, lalu dalam 5 menit memakai data masuk orang yang membukanya. Kode dua langkah menahan itu. Ganti token begitu diketahui bocor |
+| Token diganti dengan bot milik orang lain | Setiap sambungan terikat pada ID bot. Bot lain tidak membuka sambungan lama |
 | Kode penghubung bocor | Sekali pakai, 10 menit, dan ada email pemberitahuan |
 | Dibujuk menghubungkan ke akun orang lain | Layar persetujuan menyebut nama kedua akun |
 | Isi email berbahaya | Iframe sandbox dan pemblokiran gambar yang sama dengan dashboard |
@@ -201,7 +203,9 @@ dipastikan dari dokumentasi.
 **Tes otomatis:** tanda tangan palsu, kedaluwarsa, dan dipakai ulang; setiap baris tabel di bagian 2; keanggotaan dicabut saat
 halaman terbuka; sesi Mini App di `/dashboard/*`; kode penghubung dipakai dua kali.
 
-## 11. Keputusan yang dibutuhkan
+## 11. Keputusan
+
+Semua saran disetujui 2 Januari 2027.
 
 | No. | Pertanyaan | Saran |
 | --- | --- | --- |
@@ -213,4 +217,5 @@ halaman terbuka; sesi Mini App di `/dashboard/*`; kode penghubung dipakai dua ka
 ## 12. Yang perlu disiapkan
 
 - Dashboard bisa dibuka dari internet lewat HTTPS, karena HP user yang memuat halamannya.
-- Bot yang sama dengan bot notifikasi. Di @BotFather, aktifkan Main Mini App dengan alamat `https://<dashboard>/mini`.
+- Bot yang sama dengan bot notifikasi. Di @BotFather, aktifkan Main Mini App dengan alamat `https://<dashboard>/miniapp`.
+- `APP_URL` di server berisi alamat HTTPS itu. Setelah Main Mini App aktif, nyalakan di Settings, bagian Telegram Mini App.

@@ -2,6 +2,18 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-02: reading the inbox in a Telegram Mini App
+
+Run `php artisan migrate` and `npm run build`. Nothing changes until an owner turns it on under *Settings → Telegram Mini App*; the README has the steps.
+
+**Added**
+
+- A Mini App at `/miniapp`: members of a mailbox list, search and read its mail inside Telegram, and download attachments. Replying is not in it yet.
+- *Your account → Telegram* connects and disconnects a Telegram account. Somebody who manages users disconnects it by changing that user's email address or password.
+- People with two-step verification enter a code once per device, then every 30 days.
+
+A sign-in from Telegram does not open the dashboard. Replacing the bot by another one ends all connections, and people connect again.
+
 ## 2027-01-01: the whole email in Telegram
 
 Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.
