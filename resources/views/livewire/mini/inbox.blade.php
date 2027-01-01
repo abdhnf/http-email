@@ -24,15 +24,19 @@
                     </button>
                 @endforeach
             </x-ui.segmented>
+            @if ($canCompose)
+                <x-ui.button size="lg" class="mini-main w-full" x-data="miniMain" wire:key="main-new" :href="route('mini.compose', array_filter(['mailbox' => $mailbox]))">New email</x-ui.button>
+            @endif
         </div>
 
         @if ($threads->isEmpty())
-            <x-ui.empty :title="$search !== '' ? 'No mail matches your search' : ['inbox' => 'Nothing in the inbox', 'starred' => 'No starred mail', 'archive' => 'The archive is empty', 'trash' => 'The trash is empty'][$current]"
+            <x-ui.empty :title="$search !== '' ? 'No mail matches your search' : ['inbox' => 'Nothing in the inbox', 'starred' => 'No starred mail', 'sent' => 'Nothing sent yet', 'archive' => 'The archive is empty', 'trash' => 'The trash is empty'][$current]"
                         :description="$search !== '' ? 'Try another word, or look in a different folder.' : null" />
         @else
             <ul class="mini-list mt-3 divide-y divide-border">
                 @foreach ($threads as $thread)
                     @php
+                        $sent = $current === 'sent' ? $thread->sentEmails->last() : null;
                         $last = $thread->inboundEmails->last();
                         $isUnread = $thread->inboundEmails->contains(fn ($e) => ! $e->is_read);
                         $total = $thread->inboundEmails->count() + $thread->sent_emails_count;
@@ -40,18 +44,19 @@
                     <li wire:key="t-{{ $thread->id }}">
                         <a href="{{ route('mini.thread', $thread) }}" wire:navigate class="block px-4 py-3 transition-colors hover:bg-accent active:bg-accent">
                             <span class="flex min-w-0 items-baseline gap-2">
-                                <span @class(['truncate', 'text-muted-foreground' => ! $isUnread])>{{ $last->senderLabel() }}</span>
+                                <span @class(['truncate', 'text-muted-foreground' => ! $isUnread])>{{ $sent ? 'To '.$sent->recipientLabel() : $last->senderLabel() }}</span>
                                 @if ($total > 1)<span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ $total }}<span class="sr-only"> messages</span></span>@endif
-                                <span class="ml-auto shrink-0 text-sm text-muted-foreground">{{ $thread->last_message_at->diffForHumans(short: true) }}</span>
+                                <span class="ml-auto shrink-0 text-sm text-muted-foreground">{{ ($sent ? $sent->created_at : $thread->last_message_at)->diffForHumans(short: true) }}</span>
                             </span>
                             <span class="mt-0.5 flex min-w-0 items-center gap-2">
                                 @if ($isUnread)<span class="size-2 shrink-0 rounded-full bg-primary"></span><span class="sr-only">Unread</span>@endif
-                                <span @class(['truncate', 'text-muted-foreground' => ! $isUnread])>{{ $thread->subject ?? ($last->status === 'failed' ? 'This email could not be read' : '(no subject)') }}</span>
-                                @if ($thread->inboundEmails->sum('attachments_count'))<x-ui.icon name="paperclip" class="size-4 shrink-0 text-muted-foreground" /><span class="sr-only">Has attachments</span>@endif
+                                <span @class(['truncate', 'text-muted-foreground' => ! $isUnread])>{{ $thread->subject ?? ($last?->status === 'failed' ? 'This email could not be read' : '(no subject)') }}</span>
+                                @if (($sent ? $thread->sentEmails : $thread->inboundEmails)->sum('attachments_count'))<x-ui.icon name="paperclip" class="size-4 shrink-0 text-muted-foreground" /><span class="sr-only">Has attachments</span>@endif
                                 @if ($thread->inboundEmails->contains(fn ($e) => $e->is_starred))<x-ui.icon name="star" class="ml-auto size-4 shrink-0 fill-current text-warn" /><span class="sr-only">Starred</span>@endif
                             </span>
-                            <span class="block truncate text-sm text-muted-foreground">{{ $last->snippet }}</span>
-                            @if ($mailboxes->count() > 1 && $mailbox === '')<span class="mt-0.5 block truncate text-xs text-muted-foreground">to {{ $thread->mailbox->address }}</span>@endif
+                            <span class="block truncate text-sm text-muted-foreground">{{ $sent ? Str::squish((string) $sent->text) : $last->snippet }}</span>
+                            @if ($sent && $sent->status !== 'sent')<span class="mt-1 block"><x-ui.status :status="$sent->status" /></span>@endif
+                            @if ($mailboxes->count() > 1 && $mailbox === '')<span class="mt-0.5 block truncate text-xs text-muted-foreground">{{ $sent ? 'from' : 'to' }} {{ $thread->mailbox->address }}</span>@endif
                         </a>
                     </li>
                 @endforeach

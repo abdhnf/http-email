@@ -4,16 +4,19 @@ namespace App\Inbound;
 
 use App\Models\Email;
 use App\Models\InboundEmail;
+use App\Models\Mailbox;
+use App\Models\MailThread;
 use App\Models\User;
 use App\Services\EmailIntake;
 use App\Support\Address;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Builds replies and forwards for received mail. They are ordinary `emails` rows, so routing,
+ * Builds replies and forwards for received mail, and new emails from a mailbox. They are ordinary `emails` rows, so routing,
  * quotas, failover and retries apply to them like to everything else.
  */
 class ReplyComposer
@@ -94,6 +97,46 @@ class ReplyComposer
         $email->thread?->touchLastMessage($sent->created_at);
 
         return $sent;
+    }
+
+    /**
+     * A new email, which starts a conversation. It also needs the permission to send: answering is only
+     * possible to somebody who wrote first, this reaches everybody.
+     *
+     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, files?: list<UploadedFile>}  $input  body is HTML
+     *
+     * @throws AuthorizationException when the user may not write from this mailbox
+     * @throws ValidationException
+     */
+    public function write(Mailbox $mailbox, User $user, array $input): Email
+    {
+        if (! $user->can('view_inbox') || ! $user->can('send_emails') || ! Mailbox::writableBy($user)->whereKey($mailbox->id)->exists()) {
+            throw new AuthorizationException('You cannot write from this mailbox.');
+        }
+
+        $body = MessageHtml::clean($input['body']);
+        $subject = trim($input['subject']);
+        $payload = $this->intake->normalize([
+            'from' => $mailbox->sender(),
+            'reply_to' => [$mailbox->address],
+            'to' => $input['to'],
+            'cc' => $input['cc'] ?: null,
+            'subject' => $subject !== '' ? $subject : '(no subject)',
+            'text' => MessageHtml::toText($body),
+            'html' => $body,
+            'tags' => [['name' => 'source', 'value' => 'inbox']],
+        ]);
+
+        return DB::transaction(function () use ($mailbox, $user, $input, $payload, $subject) {
+            $thread = MailThread::create(['mailbox_id' => $mailbox->id, 'subject' => $subject ?: null, 'last_message_at' => now(), 'sent_only' => true]);
+
+            return $this->intake->create($payload + ['headers' => ['References' => "<{$thread->reference()}>"]], mailbox: [
+                'mailbox_id' => $mailbox->id,
+                'thread_id' => $thread->id,
+                'sent_by_user_id' => $user->id,
+                'inbox_mode' => 'new',
+            ], uploads: $input['files'] ?? []);
+        });
     }
 
     /** @return array<string, string> */

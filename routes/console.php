@@ -97,7 +97,11 @@ Artisan::command('inbound:prune', function () {
         });
 
     // Replies of a removed conversation lose their thread_id and then follow the normal email retention.
-    $threads = MailThread::whereDoesntHave('inboundEmails')->delete();
+    // New emails nobody answered are kept as long as received mail is.
+    $threads = MailThread::whereDoesntHave('inboundEmails')
+        ->where(fn ($q) => $q->where('sent_only', false)
+            ->when((int) $days >= 1, fn ($q) => $q->orWhere('last_message_at', '<', now()->subDays((int) $days))))
+        ->delete();
 
     // Uploads that were interrupted.
     foreach (Storage::disk('local')->files('inbound/tmp') as $file) {

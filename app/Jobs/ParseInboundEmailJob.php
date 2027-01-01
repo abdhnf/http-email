@@ -61,6 +61,9 @@ class ParseInboundEmailJob implements ShouldQueue
                 'parse_error' => null,
             ])->save();
             $thread->touchLastMessage($email->received_at);
+            if ($thread->sent_only) {
+                $thread->update(['sent_only' => false]);
+            }
         });
 
         InboxMailReceived::announce($email);

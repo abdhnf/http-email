@@ -44,6 +44,12 @@ class Mailbox extends Model
         $query->whereHas('members', fn ($q) => $q->whereKey($user->id));
     }
 
+    /** Mailboxes the user may write new emails from. An inactive one would not receive the answer. */
+    public function scopeWritableBy(Builder $query, User $user): void
+    {
+        $query->where('is_active', true)->whereHas('members', fn ($q) => $q->whereKey($user->id)->where('mailbox_user.can_reply', true));
+    }
+
     public function hasMember(User $user): bool
     {
         return $this->members()->whereKey($user->id)->exists();

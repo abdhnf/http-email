@@ -87,6 +87,15 @@ class Email extends Model
         return $this->hasMany(EmailAttempt::class)->orderBy('id');
     }
 
+    /** "Budi +2", for lists. */
+    public function recipientLabel(): string
+    {
+        $first = (string) ($this->to[0] ?? '');
+        $more = count($this->to ?? []) + count($this->cc ?? []) - 1;
+
+        return (Address::displayName($first) ?: Address::emailOnly($first)).($more > 0 ? " +{$more}" : '');
+    }
+
     /** Recipient domains across to/cc/bcc, lowercased. */
     public function recipientDomains(): array
     {

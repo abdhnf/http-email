@@ -51,8 +51,17 @@ trait ListsThreads
         $term = trim($this->search);
 
         $threads = $this->threads($folder)
-            ->when($term !== '', function ($q) use ($term) {
+            ->when($term !== '', function ($q) use ($term, $folder) {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term).'%';
+                if ($folder === 'sent') {
+                    $q->whereHas('sentEmails', fn ($q) => $q->where(fn ($q) => $q
+                        ->where('subject', 'ilike', $like)
+                        ->orWhereRaw('emails."to"::text ilike ?', [$like])
+                        ->orWhereRaw('emails.cc::text ilike ?', [$like])
+                        ->orWhere('text', 'ilike', $like)));
+
+                    return;
+                }
                 $q->whereHas('inboundEmails', fn ($q) => $q->where(fn ($q) => $q
                     ->where('subject', 'ilike', $like)
                     ->orWhere('from_name', 'ilike', $like)
@@ -66,6 +75,13 @@ trait ListsThreads
                 ->withCount('attachments')
                 ->orderBy('received_at')])
             ->withCount('sentEmails')
+            // Sent shows what we wrote, the other folders what we received.
+            ->when($folder === 'sent', fn ($q) => $q
+                ->with(['sentEmails' => fn ($q) => $q
+                    ->select(['id', 'thread_id', 'to', 'cc', 'status', 'created_at'])->selectRaw('left("text", 200) as "text"')
+                    ->withCount('attachments')
+                    ->orderBy('created_at')])
+                ->withMax('sentEmails', 'created_at')->orderByDesc('sent_emails_max_created_at'))
             ->orderByDesc('last_message_at')->orderByDesc('id')
             ->paginate(25);
 
@@ -74,6 +90,7 @@ trait ListsThreads
             'mailboxes' => $mailboxes,
             'unread' => $this->threads('inbox')->unread()->count(),
             'current' => $folder,
+            'canCompose' => auth()->user()->can('send_emails') && Mailbox::writableBy(auth()->user())->exists(),
         ];
     }
 }

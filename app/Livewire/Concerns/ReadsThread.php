@@ -111,8 +111,9 @@ trait ReadsThread
             'thread' => $thread,
             'messages' => $timeline->map(fn ($m) => ['sent' => $m['sent'], 'email' => $m['sent'] ? $sent[$m['id']] : $received[$m['id']]]),
             'canReply' => $thread->mailbox->canReply(auth()->user()),
-            'inTrash' => $received->every(fn ($e) => $e->trashed_at !== null),
-            'inArchive' => $received->every(fn ($e) => $e->archived_at !== null),
+            'inTrash' => $received->isNotEmpty() && $received->every(fn ($e) => $e->trashed_at !== null),
+            'inArchive' => $received->isNotEmpty() && $received->every(fn ($e) => $e->archived_at !== null),
+            'unanswered' => $received->isEmpty(),
             'pending' => $sent->contains(fn ($e) => in_array($e->status, ['queued', 'sending'], true)),
         ];
     }

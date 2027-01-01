@@ -42,6 +42,7 @@ Route::prefix('miniapp')->group(function () {
     Route::get('/', Livewire\Mini\Start::class)->name('mini');
     Route::middleware(EnsureMiniAppSession::class)->group(function () {
         Route::get('/inbox', Livewire\Mini\Inbox::class)->name('mini.inbox');
+        Route::get('/new', Livewire\Mini\Compose::class)->name('mini.compose');
         Route::get('/inbox/{thread}', Livewire\Mini\Thread::class)->name('mini.thread')->whereUuid('thread');
     });
     // Telegram's own downloader fetches this, without the session.
@@ -77,6 +78,7 @@ Route::middleware(['auth', RefuseMiniAppSession::class, EnsureTwoFactorIsSetUp::
     // Permission opens the menu; membership of the mailbox is checked per query.
     Route::middleware('can:view_inbox')->group(function () {
         Route::get('/inbox', Livewire\Inbox\Index::class)->name('inbox');
+        Route::get('/inbox/new', Livewire\Inbox\Compose::class)->name('inbox.compose')->middleware('can:send_emails');
         Route::get('/inbox/{thread}', Livewire\Inbox\Show::class)->name('inbox.show')->whereUuid('thread');
         // Links from before conversations had a uuid, for example in Telegram messages.
         Route::get('/inbox/{id}', fn (Request $request, int $id) => redirect()->route('inbox.show', MailThread::accessibleBy($request->user())->findOrFail($id)))->where('id', '[0-9]{1,18}');

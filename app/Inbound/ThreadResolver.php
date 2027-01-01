@@ -23,6 +23,7 @@ class ThreadResolver
 
         return $this->fromInbound($email->mailbox_id, $ids)
             ?? $this->fromSent($email->mailbox_id, $ids)
+            ?? $this->fromReference($email->mailbox_id, $ids)
             ?? $this->create($email, $parsed->subject);
     }
 
@@ -52,8 +53,8 @@ class ThreadResolver
     }
 
     /**
-     * Some providers return an internal id instead of the Message-ID, so this can miss. The next reply
-     * usually carries the original Message-ID in References and matches above.
+     * Some providers return an internal id instead of the Message-ID, so this can miss. An answer to our answer
+     * usually carries the original Message-ID in References and matches above; for a new email, see fromReference().
      *
      * @param  list<string>  $ids
      */
@@ -70,6 +71,19 @@ class ThreadResolver
             ->mapWithKeys(fn (Email $e) => [trim($e->provider_message_id, '<>') => $e->thread_id]);
 
         return $this->first($ids, $threads->all());
+    }
+
+    /** The mark that MailThread::reference() left in a new email. @param  list<string>  $ids */
+    private function fromReference(int $mailboxId, array $ids): ?MailThread
+    {
+        foreach ($ids as $id) {
+            if (preg_match('/^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.thread@/i', $id, $m)
+                && $thread = MailThread::where('mailbox_id', $mailboxId)->where('uuid', strtolower($m[1]))->first()) {
+                return $thread;
+            }
+        }
+
+        return null;
     }
 
     private function first(array $ids, array $threads): ?MailThread

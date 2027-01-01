@@ -5,28 +5,7 @@
         <p class="mt-1 break-words text-sm text-muted-foreground">From {{ $thread->mailbox->sender() }}</p>
 
         <div class="mt-4 space-y-4">
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="m-to" class="ui-label">To</label>
-                    <input id="m-to" wire:model="to" @invalid('to') class="ui-field" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Separate addresses with a comma">
-                    <x-ui.error for="to" />
-                </div>
-                <div>
-                    <label for="m-cc" class="ui-label">Cc</label>
-                    <input id="m-cc" wire:model="cc" @invalid('cc') class="ui-field" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false">
-                    <x-ui.error for="cc" />
-                </div>
-            </div>
-            <div>
-                <label for="m-subject" class="ui-label">Subject</label>
-                <input id="m-subject" wire:model="subject" @invalid('subject') class="ui-field" autocomplete="off">
-                <x-ui.error for="subject" />
-            </div>
-            <div>
-                <x-ui.editor id="m-body" model="body" label="Message" hide-label :source="false" placeholder="Write your message" height="12rem" :autofocus="$composeMode !== 'forward'" />
-                <x-ui.error for="body" />
-            </div>
-            <x-ui.attachments :files="$files" :max-file="$this::maxAttachmentFileBytes()" :max-total="$this::maxAttachmentBytes()" />
+            @include('livewire.mini.fields', ['focus' => $composeMode !== 'forward'])
             @if ($composeMode === 'forward')
                 <p class="text-sm text-muted-foreground">The original message and its attachments are added below your text.</p>
             @else
@@ -49,6 +28,9 @@
     <h1 class="break-words text-xl leading-tight">{{ $thread->subject ?? '(no subject)' }}</h1>
     <p class="mt-1 break-all text-sm text-muted-foreground">{{ $thread->mailbox->address }}</p>
 
+    @if ($unanswered)
+        <p class="mt-3 text-sm text-muted-foreground">Nobody has answered yet. An answer appears here and in the inbox.</p>
+    @else
     <div class="mt-3 flex gap-2 *:flex-1" role="group" aria-label="Conversation">
         @if ($inTrash || $inArchive)
             <x-ui.button variant="secondary" wire:click="restore"><x-ui.icon name="inbox" /> To inbox</x-ui.button>
@@ -60,6 +42,7 @@
         @endunless
         <x-ui.button variant="secondary" wire:click="markUnread"><x-ui.icon name="mail" /> Unread</x-ui.button>
     </div>
+    @endif
     @if ($inTrash)
         <p class="ui-alert mt-3 bg-muted">This conversation is in the trash and will be deleted {{ \App\Models\InboundEmail::TRASH_DAYS }} days after it was put there.</p>
     @endif

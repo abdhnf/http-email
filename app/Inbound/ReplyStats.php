@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
  * - An answer is a reply from the inbox that did not fail and was not canceled. A forward is not an answer.
  * - Bounces and automated mail never wait for an answer, and a conversation that starts with automated mail
  *   is left out completely, also when somebody replied to it.
+ * - Conversations we started have no first reply of ours to measure. Their answers can still wait for us.
  */
 class ReplyStats
 {
@@ -52,6 +53,7 @@ class ReplyStats
                 ) as seconds
                 from firsts f
                 where f.received_at >= ? and f.is_automated is not true
+                    and not exists (select 1 from emails e where e.thread_id = f.thread_id and e.inbox_mode = 'new')
             )
             select coalesce(mailbox_id, 0) as mailbox_id,
                 percentile_cont(0.5) within group (order by seconds) as median,

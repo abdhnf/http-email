@@ -80,21 +80,22 @@ const main = () => ({
     },
 });
 
-/** The form that takes the place of the conversation while somebody writes. */
-const composer = () => {
+/** The form that takes the place of the conversation while somebody writes, or a page of its own for a new email. */
+const composer = (page = false) => {
     let wire; // kept, because $wire finds nothing once the form has left the page
     let before;
 
     return {
         init() {
             wire = this.$wire;
-            before = { scroll: window.scrollY, messages: wire.open.length, to: wire.to, cc: wire.cc, subject: wire.subject };
+            before = { scroll: window.scrollY, messages: wire.open?.length, to: wire.to, cc: wire.cc, subject: wire.subject };
             window.scrollTo(0, 0);
             if (has('6.2')) tg.enableClosingConfirmation();
         },
 
         destroy() {
             if (has('6.2')) tg.disableClosingConfirmation();
+            if (page) return;
             // After the page is complete: to the message just sent, or to where the reader was.
             requestAnimationFrame(() => {
                 if (wire.open.length > before.messages) document.querySelector('main ol > li:last-child')?.scrollIntoView({ block: 'start' });
@@ -106,7 +107,7 @@ const composer = () => {
             const { body, files, to, cc, subject } = wire;
             const changed = body !== '' || files.length > 0 || to !== before.to || cc !== before.cc || subject !== before.subject;
             const question = 'Discard this message?';
-            const answer = (yes) => { if (yes) wire.discard(); };
+            const answer = (yes) => { if (yes) page ? leave() : wire.discard(); };
             if (!changed) answer(true);
             else if (has('6.2')) tg.showConfirm(question, answer);
             else answer(window.confirm(question));
