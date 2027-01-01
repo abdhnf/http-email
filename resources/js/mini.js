@@ -81,31 +81,38 @@ const main = () => ({
 });
 
 /** The form that takes the place of the conversation while somebody writes. */
-const composer = () => ({
-    init() {
-        const wire = this.$wire;
-        this.before = { scroll: window.scrollY, messages: wire.open.length, to: wire.to, cc: wire.cc, subject: wire.subject };
-        window.scrollTo(0, 0);
-        if (has('6.2')) tg.enableClosingConfirmation();
-    },
+const composer = () => {
+    let wire; // kept, because $wire finds nothing once the form has left the page
+    let before;
 
-    destroy() {
-        if (has('6.2')) tg.disableClosingConfirmation();
-        const sent = this.$wire.open.length > this.before.messages;
-        const { scroll } = this.before;
-        requestAnimationFrame(() => window.scrollTo(0, sent ? document.body.scrollHeight : scroll));
-    },
+    return {
+        init() {
+            wire = this.$wire;
+            before = { scroll: window.scrollY, messages: wire.open.length, to: wire.to, cc: wire.cc, subject: wire.subject };
+            window.scrollTo(0, 0);
+            if (has('6.2')) tg.enableClosingConfirmation();
+        },
 
-    discard() {
-        const { body, files, to, cc, subject } = this.$wire;
-        const changed = body !== '' || files.length > 0 || to !== this.before.to || cc !== this.before.cc || subject !== this.before.subject;
-        const question = 'Discard this message?';
-        const answer = (yes) => { if (yes) this.$wire.discard(); };
-        if (!changed) answer(true);
-        else if (has('6.2')) tg.showConfirm(question, answer);
-        else answer(window.confirm(question));
-    },
-});
+        destroy() {
+            if (has('6.2')) tg.disableClosingConfirmation();
+            // After the page is complete: to the message just sent, or to where the reader was.
+            requestAnimationFrame(() => {
+                if (wire.open.length > before.messages) document.querySelector('main ol > li:last-child')?.scrollIntoView({ block: 'start' });
+                else window.scrollTo(0, before.scroll);
+            });
+        },
+
+        discard() {
+            const { body, files, to, cc, subject } = wire;
+            const changed = body !== '' || files.length > 0 || to !== before.to || cc !== before.cc || subject !== before.subject;
+            const question = 'Discard this message?';
+            const answer = (yes) => { if (yes) wire.discard(); };
+            if (!changed) answer(true);
+            else if (has('6.2')) tg.showConfirm(question, answer);
+            else answer(window.confirm(question));
+        },
+    };
+};
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('miniStart', start);

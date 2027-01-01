@@ -1,7 +1,7 @@
 # Rancangan Mini App Telegram
 
-Status: fase 1 (menghubungkan akun, masuk, membaca) dibuat 2 Januari 2027 dan belum dicoba di Telegram asli. Fase 2 sampai 4 masih
-rancangan. Ditulis 1 Januari 2027 berdasarkan dokumentasi [Telegram Mini Apps](https://core.telegram.org/bots/webapps) pada tanggal itu.
+Status: fase 1 (menghubungkan akun, masuk, membaca) dan fase 2 (balas, teruskan, lampiran, arsip, bintang, sampah) dibuat 2 Januari 2027.
+Fase 1 sudah berjalan di Telegram Android; fase 2 belum dicoba di sana. Fase 3 dan 4 masih rancangan. Ditulis 1 Januari 2027 berdasarkan dokumentasi [Telegram Mini Apps](https://core.telegram.org/bots/webapps) pada tanggal itu.
 
 ## 1. Ringkasan
 
@@ -128,7 +128,10 @@ menyebutkan penyebab dan langkah berikutnya.
 - `enableClosingConfirmation` dan `disableVerticalSwipes` saat ada tulisan yang belum dikirim.
 - Terang atau gelap mengikuti `colorScheme` Telegram. Warna komponen tetap milik mailroute, karena kontrasnya sudah diuji; tema
   buatan user di Telegram tidak menjamin itu.
-- Tautan dari isi email dibuka dengan `openLink`, di luar Mini App.
+- Tautan dari isi email dibuka di luar Mini App.
+- Mode peluncuran **Fullscreen** di @BotFather didukung. Di mode itu halaman berada di belakang status bar dan tombol Telegram, jadi
+  bagian atas diberi strip sewarna latar. Jarak dari Telegram disalin ke `--mini-*`, karena `wire:navigate` menghapus atribut `style`
+  di `<html>` tempat skrip Telegram menyimpannya.
 
 ## 7. Tata letak responsif
 
@@ -140,7 +143,7 @@ menyebutkan penyebab dan langkah berikutnya.
 | 700 sampai 1023px | Satu kolom, isi paling lebar 680px di tengah; form To dan Cc berdampingan |
 | Mulai 1024px | Daftar 380px di kiri, percakapan di kanan. Reply pindah ke dalam percakapan dan `MainButton` disembunyikan |
 
-- Tinggi memakai `--tg-viewport-stable-height`, jarak tepi memakai `--tg-safe-area-inset-*` dan `--tg-content-safe-area-inset-*`.
+- Tinggi memakai `viewportStableHeight`, jarak tepi memakai `safeAreaInset` ditambah `contentSafeAreaInset`.
 - Target sentuh minimal 44px dan teks kolom isian 16px, supaya iOS tidak memperbesar halaman.
 - Kolom yang sedang diisi tetap terlihat di atas keyboard.
 - Telegram Desktop membuka Mini App seukuran HP, jadi dua kolom baru muncul setelah diperbesar.
@@ -153,7 +156,7 @@ menyebutkan penyebab dan langkah berikutnya.
 | Masuk | `App\MiniApp\InitData` (tanda tangan dan umur), `AccountLinks` (kode dan pasangan), `TrustedDevices` (kode dua langkah per perangkat), `MiniApp` (menyala atau tidak, dan sesinya) |
 | Middleware | `EnsureMiniAppSession` untuk `/miniapp/*`, `RefuseMiniAppSession` untuk `/dashboard/*` |
 | Layar | Ada: `App\Livewire\Mini\{Start, Inbox, Thread}`. Nanti: `Compose`, `Mailboxes` |
-| Dipakai bersama | Ada: query daftar dan membaca percakapan, di trait `ListsThreads` dan `ReadsThread`. Nanti: aksi percakapan dan form balasan |
+| Dipakai bersama | Query daftar, membaca percakapan, aksi percakapan, dan balasan: trait `ListsThreads`, `ReadsThread`, `SortsThread`, `AnswersThread` |
 | JavaScript | `resources/js/mini.js`: jembatan ke `Telegram.WebApp`, hanya dimuat di `/miniapp` |
 
 `telegram-web-app.js` harus dimuat dari `telegram.org` di `<head>`. Skrip itu hanya ada di layout Mini App, tidak di dashboard.

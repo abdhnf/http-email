@@ -2,13 +2,14 @@
 
 What to know before updating. Newest first.
 
-## 2027-01-02: reading the inbox in a Telegram Mini App
+## 2027-01-02: the inbox in a Telegram Mini App
 
 Run `php artisan migrate` and `npm run build`. Nothing changes until an owner turns it on under *Settings → Telegram Mini App*; the README has the steps.
 
 **Added**
 
-- A Mini App at `/miniapp`: members of a mailbox list, search and read its mail inside Telegram, and download attachments. Replying is not in it yet.
+- A Mini App at `/miniapp`: members of a mailbox list, search and read its mail inside Telegram, and download attachments. Members with *Read and reply* answer and forward it, with files. Conversations can be starred, archived, trashed and marked as unread.
+- It can open in fullscreen, as set for the bot at @BotFather.
 - *Your account → Telegram* connects and disconnects a Telegram account. Somebody who manages users disconnects it by changing that user's email address or password.
 - People with two-step verification enter a code once per device, then every 30 days.
 
