@@ -244,7 +244,8 @@ that. After an update from a version without Inbox health, `inbound:classify` ma
    General. *Send test message* shows at once whether Telegram accepts it.
 
 Turning on Topics makes a normal group a supergroup, and that changes its chat ID. Everyone in the group sees every topic,
-so use separate groups for different readers. When a topic is deleted, its notifications go to General.
+so use separate groups for different readers. The message holds the text of the email, which Telegram keeps even after the email
+is deleted here. Turn off *Include the text of the email* for a mailbox to announce only the sender and subject. When a topic is deleted, its notifications go to General.
 
 ### Live notifications (optional)
 

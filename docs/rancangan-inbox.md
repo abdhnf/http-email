@@ -193,6 +193,7 @@ Semua tabel lewat migration baru. Migration lama tidak diubah.
 | `is_active` | boolean | Nonaktif = email ditolak, isi lama tetap ada |
 | `telegram_chat_id` | string, null | Tujuan notifikasi |
 | `telegram_topic_id` | bigint, null | Topik di grup itu; kosong = General |
+| `telegram_content` | boolean, default true | Isi email ikut di notifikasi |
 | timestamps | | |
 
 ### 4.2 `mailbox_user`
@@ -387,8 +388,10 @@ Kalau tidak ada provider aktif yang cocok, email langsung `failed` dengan penjel
 
 ### 6.5 Telegram
 
-Setelah parse, kalau `telegram_chat_id` terisi, dispatch `NotifyInboundTelegramJob`. Kirim nama pengirim, subjek, dan tautan ke
-dashboard saja, **tanpa isi email**. Pakai `parse_mode` HTML dengan `e()`; MarkdownV2 mudah salah escape. Token bot disimpan
+Setelah parse, kalau `telegram_chat_id` terisi, dispatch `NotifyInboundTelegramJob`. Kirim pengirim, subjek, nama lampiran, isi
+email, dan tautan ke dashboard. Isi bisa dimatikan per mailbox (`telegram_content`). `TelegramContent` mengubah HTML email menjadi
+format yang dikenal Telegram dan mengirimnya dengan `sendRichMessage`; kalau ditolak, dipakai `sendMessage` yang lebih sederhana,
+lalu pemberitahuan tanpa isi. Gambar tidak ikut, karena Telegram akan mengambilnya dari server pengirim. Pakai `parse_mode` HTML dengan `e()`; MarkdownV2 mudah salah escape. Token bot disimpan
 terenkripsi di `settings`, seperti `captcha_secret`. Kegagalan Telegram tidak boleh menggagalkan email.
 
 Satu grup bisa punya satu topik per mailbox (`telegram_topic_id`, dikirim sebagai `message_thread_id`). Kalau topiknya sudah
@@ -497,6 +500,7 @@ masuk ke percakapan yang sama di Gmail, dua domain tidak saling tercampur, dan b
 | 6.4 | `cid:` diberi ID baru saat diteruskan | Symfony Mailer menolak Content-ID tanpa `@` |
 | 7 | Alamat percakapan memakai `mail_threads.uuid`; alamat lama bernomor dialihkan setelah cek keanggotaan | Nomor urut memperlihatkan jumlah percakapan |
 | 7 | Email baru juga diumumkan lewat Reverb (opsional), satu channel privat per user; `wire:poll.30s` tetap ada | Langsung terlihat, dan penerimaan email tidak bergantung pada Reverb |
+| 6.5 | Isi email ikut di notifikasi Telegram, bisa dimatikan per mailbox | Diminta setelah dipakai. Semua orang di grup bisa membacanya, dan salinannya tetap ada di Telegram |
 | 7 | Balasan dan terusan bisa membawa lampiran baru, total 25 MB | Batas umum server penerima |
 | Baru | Halaman Inbox health dan kartu Receiving di Overview: hanya angka, izin `manage_mailboxes` | Pengelola mailbox belum tentu boleh membaca isinya |
 | Baru | Cron Worker melaporkan isi `pending/` dan `failed/` lewat header envelope di `GET /inbound/mailboxes` | Header itu sudah ikut ditandatangani, jadi tidak perlu endpoint baru |

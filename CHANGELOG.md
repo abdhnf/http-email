@@ -2,6 +2,15 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-01: the whole email in Telegram
+
+Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.
+
+**Changed**
+
+- Telegram notifications now hold the text of the email, for every mailbox with a chat. **Everyone in that chat can read it**, and Telegram keeps its copy. To go back to sender and subject only, open the mailbox in *Mailboxes* and turn off *Include the text of the email*.
+- Dialogs, lists and pages have one thin scrollbar that follows the light or dark theme.
+
 ## 2026-12-28: more than one inbound Worker
 
 Run `php artisan migrate`. The existing Worker keeps working without changes. Update mailroute first, then that Worker, and add Workers in other Cloudflare accounts last; the steps are in `workers/inbound/README.md`.
