@@ -122,10 +122,6 @@ textarea.ui-field {
     @apply h-auto py-2;
 }
 
-.dark input.ui-field {
-    color-scheme: dark;
-}
-
 .ui-check {
     @apply relative inline-block size-4 shrink-0 appearance-none rounded-sm bg-card;
     box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--foreground) 45%, transparent);
@@ -326,7 +322,6 @@ textarea.ui-field {
 
 .ui-options {
     @apply flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain;
-    scrollbar-width: thin;
 
     > [role='option'] {
         @apply min-h-8 flex-none cursor-pointer truncate rounded-sm px-2 py-1.5;
@@ -877,6 +872,26 @@ button.ui-chip:active {
 
 .ui-dialog--wide {
     @apply max-w-2xl;
+}
+
+/* The line under the title appears once something has scrolled behind it. */
+.ui-dialog-title {
+    @apply flex items-center justify-between gap-3 border-b border-transparent py-3 pl-5 pr-3;
+    transition: border-color 150ms var(--ease-out);
+
+    &[data-scrolled] {
+        border-color: var(--border);
+    }
+}
+
+/* The scrollbar lives in the padding, so fields keep the same width with and without it. */
+.ui-dialog-body {
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-2;
+
+    @media (pointer: fine) {
+        padding-right: 10px;
+        scrollbar-gutter: stable;
+    }
 }
 
 .ui-drawer {

@@ -19,6 +19,12 @@ final readonly class TelegramReply
         return ! $this->ok && $this->says('message thread not found');
     }
 
+    /** Telegram took the chat and topic, but not what the message says. */
+    public function contentRefused(): bool
+    {
+        return $this->status === 400 && $this->movedTo === null && ! $this->topicMissing() && ! $this->says('chat not found');
+    }
+
     /** The refusal in words that say what to change. */
     public function problem(): string
     {

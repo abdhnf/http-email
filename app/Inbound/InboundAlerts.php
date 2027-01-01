@@ -46,7 +46,7 @@ class InboundAlerts
                 'Worker: '.e($worker->name()),
                 $details,
                 '<a href="'.e(route('inbox-health')).'">Open Inbox health</a>',
-            ])));
+            ])))->ok;
             $sent += (int) $ok;
 
             return $ok;

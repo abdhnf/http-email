@@ -93,7 +93,7 @@
 
                 <fieldset class="min-w-0">
                     <legend class="ui-label">Telegram notifications <span class="text-muted-foreground">(optional)</span></legend>
-                    <p class="text-sm text-muted-foreground">The sender, subject and a link for every new email, never the content.</p>
+                    <p class="text-sm text-muted-foreground">A message for every new email, with a link to open it here.</p>
                     @unless ($hasBot)
                         <p class="mt-3 ui-alert bg-warn-soft text-warn">There is no bot token yet, so nothing is sent. Add it under Settings, Inbox.</p>
                     @endunless
@@ -116,8 +116,16 @@
                         <p>Everyone in a group can see all of its topics. For different readers, use separate groups.</p>
                     </div>
 
+                    <div class="mt-4 flex items-start gap-2.5">
+                        <input id="mb-content" type="checkbox" wire:model="telegram_content" aria-describedby="mb-content-help" class="ui-check mt-0.5">
+                        <div class="min-w-0">
+                            <label for="mb-content" class="cursor-pointer text-sm">Include the text of the email</label>
+                            <p id="mb-content-help" class="mt-0.5 text-sm text-muted-foreground">Everyone in the chat can read it, also without access to this mailbox. Telegram keeps its copy when the email is deleted here.</p>
+                        </div>
+                    </div>
+
                     @if ($hasBot)
-                        <div class="mt-3 flex flex-wrap gap-2">
+                        <div class="mt-4 flex flex-wrap gap-2">
                             @if (trim($telegram_topic_id) === '')
                                 <x-ui.button variant="secondary" size="sm" wire:key="create-topic" wire:click="createTopic" wire:loading.attr="disabled" wire:target="createTopic, testTelegram">
                                     <span wire:loading.remove wire:target="createTopic">Create topic</span>

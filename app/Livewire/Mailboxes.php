@@ -32,6 +32,9 @@ class Mailboxes extends Component
     /** Empty is General. A topic ID only means something in the group it comes from. */
     public string $telegram_topic_id = '';
 
+    /** The text of each email goes along, not only who wrote and about what. */
+    public bool $telegram_content = true;
+
     /** The chat and topic as last seen together, to notice a topic left over from another chat. @var array{0: string, 1: string} */
     #[Locked]
     public array $topicSeen = ['', ''];
@@ -53,7 +56,7 @@ class Mailboxes extends Component
 
     public function create(): void
     {
-        $this->reset('editingId', 'address', 'display_name', 'telegram_chat_id', 'telegram_topic_id', 'topicSeen', 'telegramResult', 'is_active', 'access');
+        $this->reset('editingId', 'address', 'display_name', 'telegram_chat_id', 'telegram_topic_id', 'telegram_content', 'topicSeen', 'telegramResult', 'is_active', 'access');
         $this->resetErrorBag();
         $this->showForm = true;
     }
@@ -66,6 +69,7 @@ class Mailboxes extends Component
         $this->display_name = (string) $mailbox->display_name;
         $this->telegram_chat_id = (string) $mailbox->telegram_chat_id;
         $this->telegram_topic_id = (string) $mailbox->telegram_topic_id;
+        $this->telegram_content = $mailbox->telegram_content;
         $this->topicSeen = [$this->telegram_chat_id, $this->telegram_topic_id];
         $this->telegramResult = null;
         $this->is_active = $mailbox->is_active;
@@ -86,6 +90,7 @@ class Mailboxes extends Component
             'address' => $this->addressRules(),
             'display_name' => ['nullable', 'string', 'max:80', 'regex:/\A[^\r\n<>]*\z/'],
             'is_active' => ['boolean'],
+            'telegram_content' => ['boolean'],
             'access.*' => [Rule::in(['none', 'read', 'reply'])],
         ] + $this->telegramRules());
 
@@ -98,6 +103,7 @@ class Mailboxes extends Component
                 'display_name' => trim($this->display_name) ?: null,
                 'telegram_chat_id' => trim($this->telegram_chat_id) ?: null,
                 'telegram_topic_id' => $this->topicId(),
+                'telegram_content' => $this->telegram_content,
                 'is_active' => $this->is_active,
             ])->save();
             $mailbox->members()->sync($members->only($known)->map(fn ($level) => ['can_reply' => $level === 'reply'])->all());

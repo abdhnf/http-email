@@ -62,8 +62,8 @@ class TelegramTopicsTest extends TestCase
 
         $sent = array_column($this->requests(), 1);
         $this->assertSame([[self::GROUP, 11], [self::GROUP, 22]], array_map(fn ($d) => [$d['chat_id'], $d['message_thread_id']], $sent));
-        $this->assertStringContainsString('info@uns.test', $sent[0]['text']);
-        $this->assertStringContainsString('sales@uns.test', $sent[1]['text']);
+        $this->assertStringContainsString('info@uns.test', $sent[0]['rich_message']['html']);
+        $this->assertStringContainsString('sales@uns.test', $sent[1]['rich_message']['html']);
     }
 
     public function test_without_a_topic_the_parameter_is_left_out(): void
@@ -85,7 +85,7 @@ class TelegramTopicsTest extends TestCase
 
         $sent = array_column($this->requests(), 1);
         $this->assertSame([11, null], array_map(fn ($d) => $d['message_thread_id'] ?? null, $sent));
-        $this->assertSame($sent[0]['text'], $sent[1]['text']);
+        $this->assertSame($sent[0]['rich_message'], $sent[1]['rich_message']);
         $this->assertSame(11, $box->fresh()->telegram_topic_id);
         Log::shouldHaveReceived('warning')->withArgs(fn ($m) => str_contains($m, 'sending to General'))->once();
     }

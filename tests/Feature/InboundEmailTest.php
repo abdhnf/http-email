@@ -156,11 +156,11 @@ class InboundEmailTest extends TestCase
         Queue::assertPushed(ParseInboundEmailJob::class, 2);
     }
 
-    public function test_telegram_gets_sender_subject_and_link_but_no_content(): void
+    public function test_telegram_gets_no_content_when_the_mailbox_keeps_it_out(): void
     {
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
         Telegram::storeToken('123:abc');
-        $this->mailbox('info@uns.test', attrs: ['telegram_chat_id' => '42']);
+        $this->mailbox('info@uns.test', attrs: ['telegram_chat_id' => '42', 'telegram_content' => false]);
 
         $email = $this->received(str_replace('Pertanyaan jadwal', 'A <b>& B', $this->fixture('sederhana')));
 

@@ -30,6 +30,8 @@
     --border: #d9d9d9;
     --ring: #838383;
     --backdrop: rgb(0 0 0 / 0.3);
+    --scrollbar: #8d8d8d;
+    --scrollbar-active: #646464;
 
     --ok: var(--color-green-700);
     --ok-soft: var(--color-green-50);
@@ -83,6 +85,8 @@
     --border: #313131;
     --ring: #7b7b7b;
     --backdrop: rgb(0 0 0 / 0.9);
+    --scrollbar: #6e6e6e;
+    --scrollbar-active: #9a9a9a;
 
     --ok: var(--color-green-300);
     --ok-soft: var(--color-green-950);
@@ -202,8 +206,46 @@
     }
 
     html {
+        color-scheme: light;
         font-synthesis: none;
         -webkit-font-smoothing: antialiased;
+
+        &.dark {
+            color-scheme: dark;
+        }
+    }
+
+    /* One scrollbar everywhere: a thin rounded thumb without track or arrows, as in the ScrollArea of Shadcn. */
+    @supports selector(::-webkit-scrollbar) {
+        @media (pointer: fine) {
+            ::-webkit-scrollbar {
+                width: 10px;
+                height: 10px;
+            }
+
+            ::-webkit-scrollbar-track,
+            ::-webkit-scrollbar-corner {
+                background: transparent;
+            }
+
+            ::-webkit-scrollbar-thumb {
+                border: 2px solid transparent;
+                border-radius: 999px;
+                background: var(--scrollbar) content-box;
+
+                &:hover,
+                &:active {
+                    background-color: var(--scrollbar-active);
+                }
+            }
+        }
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--scrollbar) transparent;
+        }
     }
 
     /* One weight everywhere; size and ink make the hierarchy. */

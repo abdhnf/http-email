@@ -3,6 +3,7 @@
 namespace App\Inbound;
 
 use App\Models\Setting;
+use Closure;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -31,16 +32,19 @@ class Telegram
     }
 
     /** Without a topic, or when the topic is gone, the message lands in General. */
-    public function send(string $chatId, string $html, ?int $topicId = null): bool
+    public function send(string $chatId, string $html, ?int $topicId = null): TelegramReply
     {
-        $reply = $this->message($chatId, $html, $topicId);
+        return $this->orGeneral($chatId, $topicId, fn (?int $topic) => $this->message($chatId, $html, $topic));
+    }
 
-        if ($topicId !== null && $reply->topicMissing()) {
-            Log::warning('Telegram topic not found, sending to General instead', ['chat' => $chatId, 'topic' => $topicId]);
-            $reply = $this->message($chatId, $html);
-        }
-
-        return $reply->ok;
+    /** A message with headings, lists and tables, up to 32768 characters. Goes to General like send(). */
+    public function sendRich(string $chatId, string $html, ?int $topicId = null): TelegramReply
+    {
+        return $this->orGeneral($chatId, $topicId, fn (?int $topic) => $this->request('sendRichMessage', [
+            'chat_id' => $chatId,
+            // Without detection, a stranger's email cannot mention people in the group by their @name.
+            'rich_message' => ['html' => $html, 'skip_entity_detection' => true],
+        ] + self::topic($topic)));
     }
 
     /** One attempt at exactly this place, for whoever wants to see the answer. */
@@ -51,7 +55,26 @@ class Telegram
             'text' => $html,
             'parse_mode' => 'HTML',
             'link_preview_options' => ['is_disabled' => true],
-        ] + ($topicId === null ? [] : ['message_thread_id' => $topicId]));
+        ] + self::topic($topicId));
+    }
+
+    /** @param Closure(?int): TelegramReply $send */
+    private function orGeneral(string $chatId, ?int $topicId, Closure $send): TelegramReply
+    {
+        $reply = $send($topicId);
+
+        if ($topicId !== null && $reply->topicMissing()) {
+            Log::warning('Telegram topic not found, sending to General instead', ['chat' => $chatId, 'topic' => $topicId]);
+            $reply = $send(null);
+        }
+
+        return $reply;
+    }
+
+    /** @return array<string, int> */
+    private static function topic(?int $id): array
+    {
+        return $id === null ? [] : ['message_thread_id' => $id];
     }
 
     /** The new topic's ID is in result['message_thread_id']. */
