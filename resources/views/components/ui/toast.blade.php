@@ -15,7 +15,7 @@
      }"
      @if (session('toast')) x-init="$nextTick(() => $dispatch('toast', { message: @js(session('toast')) }))" @endif
      x-on:toast.window="add($event.detail)"
-     class="pointer-events-none fixed inset-x-4 bottom-24 z-[1090] flex flex-col items-center gap-2 lg:bottom-6"
+     class="pointer-events-none fixed inset-x-4 bottom-[var(--toast-bottom,6rem)] z-[1090] flex flex-col items-center gap-2 lg:bottom-[var(--toast-bottom,1.5rem)]"
      aria-live="polite">
     <template x-for="item in items" :key="item.id">
         <div class="ui-toast" :class="item.leaving && 'is-leaving'" :role="item.type === 'error' ? 'alert' : null">

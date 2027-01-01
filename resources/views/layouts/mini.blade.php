@@ -8,24 +8,39 @@
     {{-- Telegram requires this file from its own server, before any other script. --}}
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
-        // The theme is the one of Telegram, not the one chosen in the dashboard.
+        // What the page takes from Telegram: light or dark, and the room its own buttons and the status bar need,
+        // which is a lot in fullscreen. wire:navigate removes all attributes of <html> the new page does not have,
+        // also the ones of Telegram's script, so they are put back before the next frame is drawn.
         (() => {
-            const tg = window.Telegram?.WebApp;
-            const inTelegram = Boolean(tg?.initData);
+            const root = document.documentElement;
+            const tg = window.Telegram?.WebApp?.initData ? window.Telegram.WebApp : null;
             const system = matchMedia('(prefers-color-scheme: dark)');
-            const paint = () => document.documentElement.classList.toggle('dark', inTelegram ? tg.colorScheme === 'dark' : system.matches);
-            paint();
-            document.addEventListener('livewire:navigated', paint);
-            if (!inTelegram) return;
+            const set = (name, value) => root.style.getPropertyValue(name) === value || root.style.setProperty(name, value);
+
+            const keep = () => {
+                root.classList.toggle('dark', tg ? tg.colorScheme === 'dark' : system.matches);
+                if (!tg) return;
+                root.classList.toggle('has-tg-back', tg.isVersionAtLeast('6.1'));
+                root.classList.toggle('has-tg-main', Boolean(tg.MainButton));
+                for (const side of ['top', 'right', 'bottom', 'left']) {
+                    set(`--mini-${side}`, `${(tg.safeAreaInset?.[side] ?? 0) + (tg.contentSafeAreaInset?.[side] ?? 0)}px`);
+                }
+                if (tg.viewportStableHeight) set('--mini-height', `${tg.viewportStableHeight}px`);
+            };
+            keep();
+            new MutationObserver(keep).observe(root, { attributes: true, attributeFilter: ['class', 'style'] });
+            if (!tg) return;
+            ['themeChanged', 'viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged'].forEach((name) => tg.onEvent(name, keep));
             tg.ready();
             tg.expand();
-            tg.onEvent('themeChanged', paint);
         })();
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/mini.js'])
     @livewireStyles
 </head>
 <body class="mini">
+    {{-- In fullscreen the page scrolls behind Telegram's buttons. This keeps that strip readable. --}}
+    <div class="mini-bar" aria-hidden="true"><span>{{ $bar ?? '' }}</span></div>
     <main class="mini-page">{{ $slot }}</main>
     <x-ui.loading />
     <x-ui.toast />

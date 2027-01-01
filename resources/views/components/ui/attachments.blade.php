@@ -5,7 +5,7 @@
     <div class="ui-attach" :class="over && 'is-over'">
         <x-ui.button variant="secondary" size="sm" x-on:click="$refs.input.click()" x-bind:disabled="uploading !== ''"><x-ui.icon name="paperclip" /> Attach files</x-ui.button>
         <input type="file" multiple hidden x-ref="input" x-on:change="add($el.files)" aria-label="Attach files">
-        <span class="text-xs text-muted-foreground" x-show="!over">or drop them here. {{ $maxFile < $maxTotal ? 'Up to '.Number::fileSize($maxFile).' each, '.Number::fileSize($maxTotal).' together.' : 'Up to '.Number::fileSize($maxTotal).' together.' }}</span>
+        <span class="text-xs text-muted-foreground" x-show="!over"><span class="pointer-coarse:hidden">or drop them here. </span>{{ $maxFile < $maxTotal ? 'Up to '.Number::fileSize($maxFile).' each, '.Number::fileSize($maxTotal).' together.' : 'Up to '.Number::fileSize($maxTotal).' together.' }}</span>
         <span class="text-xs" x-show="over" x-cloak>Drop to attach</span>
     </div>
 

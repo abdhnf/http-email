@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Mini;
 
+use App\Livewire\Concerns\AnswersThread;
 use App\Livewire\Concerns\ReadsThread;
+use App\Livewire\Concerns\SortsThread;
 use App\MiniApp\MiniApp;
 use Illuminate\Support\Facades\URL;
 use Livewire\Attributes\Layout;
@@ -12,7 +14,7 @@ use Livewire\Component;
 #[Layout('layouts::mini')]
 class Thread extends Component
 {
-    use ReadsThread;
+    use AnswersThread, ReadsThread, SortsThread;
 
     private const FILE_MINUTES = 5;
 
@@ -30,6 +32,12 @@ class Thread extends Component
 
         return MiniApp::url(URL::temporarySignedRoute('mini.attachment', now()->addMinutes(self::FILE_MINUTES),
             ['user' => auth()->id(), 'email' => $email, 'attachment' => $file->id], absolute: false));
+    }
+
+    /** Done by resources/js/mini.js, which goes back in the history to the folder and search the user came from. */
+    private function leave(string $message): void
+    {
+        $this->dispatch('mini-leave', message: $message);
     }
 
     public function render()

@@ -1188,20 +1188,42 @@ button.ui-chip:active {
     }
 }
 
-/* ---- Telegram Mini App: one narrow column between Telegram's own bars ---- */
+/* ---- Telegram Mini App: one narrow column between Telegram's own bars. --mini-* come from layouts/mini. ---- */
 .mini {
+    --toast-bottom: calc(1rem + var(--mini-bottom, 0px));
     font-size: 0.9375rem;
+}
+
+html:has(> .mini) {
+    scroll-padding-top: calc(0.75rem + var(--mini-top, 0px));
+}
+
+.mini .loading-cue {
+    top: var(--mini-top, 0px);
+}
+
+/* Telegram's buttons stand left and right in the lower part of this strip. Without fullscreen it has no height. */
+.mini-bar {
+    @apply pointer-events-none fixed inset-x-0 top-0 flex items-end justify-center overflow-hidden bg-background;
+    z-index: 40;
+    height: var(--mini-top, 0px);
+
+    span {
+        @apply truncate text-base;
+        max-width: 40%;
+        line-height: 2.875rem;
+    }
 }
 
 .mini-page {
     max-width: 42.5rem;
-    min-height: var(--tg-viewport-stable-height, 100dvh);
+    min-height: var(--mini-height, 100dvh);
     margin-inline: auto;
     padding:
-        calc(0.75rem + var(--tg-content-safe-area-inset-top, 0px) + var(--tg-safe-area-inset-top, 0px))
-        calc(0.75rem + var(--tg-safe-area-inset-right, env(safe-area-inset-right, 0px)))
-        calc(1rem + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
-        calc(0.75rem + var(--tg-safe-area-inset-left, env(safe-area-inset-left, 0px)));
+        calc(0.75rem + var(--mini-top, 0px))
+        calc(0.75rem + var(--mini-right, env(safe-area-inset-right, 0px)))
+        calc(1rem + var(--mini-bottom, env(safe-area-inset-bottom, 0px)))
+        calc(0.75rem + var(--mini-left, env(safe-area-inset-left, 0px)));
 }
 
 /* A question or an explanation, in the middle of the screen. */
@@ -1210,7 +1232,7 @@ button.ui-chip:active {
     flex-direction: column;
     justify-content: center;
     max-width: 24rem;
-    min-height: calc(var(--tg-viewport-stable-height, 100dvh) - 4rem);
+    min-height: calc(var(--mini-height, 100dvh) - var(--mini-top, 0px) - var(--mini-bottom, 0px) - 1.75rem);
     margin-inline: auto;
 }
 
@@ -1229,12 +1251,17 @@ button.ui-chip:active {
     }
 }
 
-/* An email scrolls inside its own frame, because nobody outside it may measure its height. */
+/* An email scrolls inside its own frame, because nobody outside it may measure its height. One email fills the screen. */
 .mini-body {
     display: block;
     width: 100%;
-    height: clamp(18rem, 62dvh, 40rem);
+    height: max(20rem, calc(var(--mini-height, 100dvh) - var(--mini-top, 0px) - var(--mini-bottom, 0px) - 20rem));
     background: white;
+}
+
+/* Telegram draws the main button itself, below the page and above the keyboard. See miniMain in resources/js/mini.js. */
+.has-tg-main .mini-main {
+    display: none;
 }
 
 /* ---- Request feedback, driven by resources/js/app.js ---- */

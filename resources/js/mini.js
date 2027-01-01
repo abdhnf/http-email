@@ -47,16 +47,79 @@ const thread = () => ({
     },
 });
 
+/**
+ * Gives a button of the page to Telegram's main button, which presses it. The page keeps its own button for
+ * labels, states and clients without a main button.
+ */
+let mainOwner = null;
+const pressMain = () => mainOwner?.click();
+if (tg?.MainButton) tg.MainButton.onClick(pressMain);
+
+const main = () => ({
+    watcher: null,
+
+    init() {
+        if (!tg?.MainButton) return;
+        const button = this.$el;
+        const show = () => {
+            if (mainOwner !== button) return;
+            tg.MainButton.setParams({ text: button.textContent.trim(), is_visible: true, is_active: !button.disabled });
+            button.disabled ? tg.MainButton.showProgress(false) : tg.MainButton.hideProgress();
+        };
+        mainOwner = button;
+        show();
+        this.watcher = new MutationObserver(show);
+        this.watcher.observe(button, { attributes: true, attributeFilter: ['disabled'] });
+    },
+
+    destroy() {
+        this.watcher?.disconnect();
+        if (mainOwner !== this.$el) return; // the next button took over already
+        mainOwner = null;
+        tg?.MainButton?.hideProgress().hide();
+    },
+});
+
+/** The form that takes the place of the conversation while somebody writes. */
+const composer = () => ({
+    init() {
+        const wire = this.$wire;
+        this.before = { scroll: window.scrollY, messages: wire.open.length, to: wire.to, cc: wire.cc, subject: wire.subject };
+        window.scrollTo(0, 0);
+        if (has('6.2')) tg.enableClosingConfirmation();
+    },
+
+    destroy() {
+        if (has('6.2')) tg.disableClosingConfirmation();
+        const sent = this.$wire.open.length > this.before.messages;
+        const { scroll } = this.before;
+        requestAnimationFrame(() => window.scrollTo(0, sent ? document.body.scrollHeight : scroll));
+    },
+
+    discard() {
+        const { body, files, to, cc, subject } = this.$wire;
+        const changed = body !== '' || files.length > 0 || to !== this.before.to || cc !== this.before.cc || subject !== this.before.subject;
+        const question = 'Discard this message?';
+        const answer = (yes) => { if (yes) this.$wire.discard(); };
+        if (!changed) answer(true);
+        else if (has('6.2')) tg.showConfirm(question, answer);
+        else answer(window.confirm(question));
+    },
+});
+
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('miniStart', start);
     window.Alpine.data('miniThread', thread);
+    window.Alpine.data('miniMain', main);
+    window.Alpine.data('miniComposer', composer);
 });
 
 // Telegram's own back button. Going back in the history keeps the folder, the search and the scroll position.
 let opened = 0;
 let goingBack = false;
+let parting = null; // what the list has to say about the conversation that was left
 
-const back = () => {
+const leave = () => {
     const target = document.querySelector('[data-mini-back]')?.dataset.miniBack;
     if (!target) return;
     goingBack = true;
@@ -64,22 +127,38 @@ const back = () => {
     else window.Livewire.navigate(target);
 };
 
-if (has('6.1')) {
-    document.documentElement.classList.add('has-tg-back');
-    tg.BackButton.onClick(back);
-}
+const back = () => {
+    const writing = document.querySelector('[data-mini-discard]');
+    writing ? writing.click() : leave();
+};
+
+if (has('6.1')) tg.BackButton.onClick(back);
+
+window.addEventListener('mini-leave', (e) => {
+    parting = e.detail.message;
+    leave();
+});
+
+/** Telegram picks a readable colour for the clock and its own buttons from these. */
+const colours = () => {
+    const ground = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+    if (!/^#[0-9a-f]{6}$/i.test(ground)) return;
+    if (has('6.9')) tg.setHeaderColor(ground);
+    if (has('6.1')) tg.setBackgroundColor(ground);
+    if (has('7.10')) tg.setBottomBarColor(ground);
+};
+colours();
+tg?.onEvent('themeChanged', colours);
 
 document.addEventListener('livewire:navigated', () => {
     const deeper = document.querySelector('[data-mini-back]') !== null;
     opened += goingBack ? -1 : 1;
-    if (has('6.1')) {
-        // wire:navigate may bring the class list of the new page.
-        document.documentElement.classList.add('has-tg-back');
-        deeper ? tg.BackButton.show() : tg.BackButton.hide();
-    }
+    if (has('6.1')) deeper ? tg.BackButton.show() : tg.BackButton.hide();
     // Scrolling inside an email must not pull the Mini App down.
     if (has('7.7')) deeper ? tg.disableVerticalSwipes() : tg.enableVerticalSwipes();
-    // The list comes back as it was left, with the email just read still marked as unread.
+    // The list comes back as it was left, before the conversation was read, archived or answered.
     if (goingBack && !deeper) window.Livewire.dispatch('inbox-mail');
+    if (parting) window.dispatchEvent(new CustomEvent('toast', { detail: { message: parting } }));
+    parting = null;
     goingBack = false;
 });

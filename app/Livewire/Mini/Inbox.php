@@ -7,7 +7,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Layout('layouts::mini')]
+#[Layout('layouts::mini', ['bar' => 'Inbox'])]
 #[Title('Inbox')]
 class Inbox extends Component
 {
