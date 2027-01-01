@@ -1,0 +1,62 @@
+<div wire:poll.30s.visible>
+    <h1 class="sr-only">Inbox</h1>
+    @if ($mailboxes->isEmpty())
+        <x-ui.empty title="You are not in any mailbox yet" description="Mail is only visible to the members of a mailbox. That includes owners. Somebody who manages mailboxes can add you in mailroute." />
+    @else
+        <div class="space-y-3">
+            <div class="flex flex-col gap-2 min-[560px]:flex-row">
+                @if ($mailboxes->count() > 1)
+                    <x-ui.select id="m-mailbox" wire:model.live="mailbox" label="Mailbox" class="min-w-0 flex-1"
+                                 :options="['' => 'All my mailboxes'] + $mailboxes->mapWithKeys(fn ($m) => [$m->id => $m->address.($m->is_active ? '' : ' (inactive)')])->all()" />
+                @endif
+                <div class="relative min-w-0 flex-1">
+                    <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search sender, subject or text" aria-label="Search mail">
+                </div>
+            </div>
+            <x-ui.segmented class="w-full *:flex-1" role="group" aria-label="Folder">
+                @foreach (\App\Models\MailThread::FOLDERS as $value => $label)
+                    <button type="button" wire:click="$set('folder', '{{ $value }}')" @if ($current === $value) aria-current="true" @endif @class(['is-active' => $current === $value])>
+                        {{ $label }}
+                        @if ($value === 'inbox' && $unread)
+                            <span class="rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{{ $unread > 99 ? '99+' : $unread }}<span class="sr-only"> unread</span></span>
+                        @endif
+                    </button>
+                @endforeach
+            </x-ui.segmented>
+        </div>
+
+        @if ($threads->isEmpty())
+            <x-ui.empty :title="$search !== '' ? 'No mail matches your search' : ['inbox' => 'Nothing in the inbox', 'starred' => 'No starred mail', 'archive' => 'The archive is empty', 'trash' => 'The trash is empty'][$current]"
+                        :description="$search !== '' ? 'Try another word, or look in a different folder.' : null" />
+        @else
+            <ul class="mini-list mt-3 divide-y divide-border">
+                @foreach ($threads as $thread)
+                    @php
+                        $last = $thread->inboundEmails->last();
+                        $isUnread = $thread->inboundEmails->contains(fn ($e) => ! $e->is_read);
+                        $total = $thread->inboundEmails->count() + $thread->sent_emails_count;
+                    @endphp
+                    <li wire:key="t-{{ $thread->id }}">
+                        <a href="{{ route('mini.thread', $thread) }}" wire:navigate class="block px-4 py-3 transition-colors hover:bg-accent active:bg-accent">
+                            <span class="flex min-w-0 items-baseline gap-2">
+                                <span @class(['truncate', 'text-muted-foreground' => ! $isUnread])>{{ $last->senderLabel() }}</span>
+                                @if ($total > 1)<span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ $total }}<span class="sr-only"> messages</span></span>@endif
+                                <span class="ml-auto shrink-0 text-sm text-muted-foreground">{{ $thread->last_message_at->diffForHumans(short: true) }}</span>
+                            </span>
+                            <span class="mt-0.5 flex min-w-0 items-center gap-2">
+                                @if ($isUnread)<span class="size-2 shrink-0 rounded-full bg-primary"></span><span class="sr-only">Unread</span>@endif
+                                <span @class(['truncate', 'text-muted-foreground' => ! $isUnread])>{{ $thread->subject ?? ($last->status === 'failed' ? 'This email could not be read' : '(no subject)') }}</span>
+                                @if ($thread->inboundEmails->sum('attachments_count'))<x-ui.icon name="paperclip" class="size-4 shrink-0 text-muted-foreground" /><span class="sr-only">Has attachments</span>@endif
+                                @if ($thread->inboundEmails->contains(fn ($e) => $e->is_starred))<x-ui.icon name="star" class="ml-auto size-4 shrink-0 fill-current text-warn" /><span class="sr-only">Starred</span>@endif
+                            </span>
+                            <span class="block truncate text-sm text-muted-foreground">{{ $last->snippet }}</span>
+                            @if ($mailboxes->count() > 1 && $mailbox === '')<span class="mt-0.5 block truncate text-xs text-muted-foreground">to {{ $thread->mailbox->address }}</span>@endif
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="mt-4">{{ $threads->links() }}</div>
+        @endif
+    @endif
+</div>

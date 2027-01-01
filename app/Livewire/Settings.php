@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Auth\Captcha;
 use App\Auth\SignInMethods;
 use App\Inbound\Telegram;
+use App\MiniApp\MiniApp;
 use App\Models\Setting;
 use App\Models\User;
 use App\Rules\TelegramChatId;
@@ -79,6 +80,9 @@ class Settings extends Component
     /** Chat for messages about receiving itself; empty turns them off. */
     public string $alert_telegram_chat_id = '';
 
+    /** The Telegram Mini App, for owners. */
+    public bool $mini_app_enabled = false;
+
     /** Outcome of the last test message. @var array{ok: bool, text: string}|null */
     #[Locked]
     public ?array $alertTest = null;
@@ -96,6 +100,7 @@ class Settings extends Component
 
         $this->require_owner_two_factor = (bool) Setting::get('require_owner_two_factor');
         if (auth()->user()->isOwner()) {
+            $this->mini_app_enabled = app(MiniApp::class)->enabled();
             $this->password_login = $methods->password();
             $this->google_login = $methods->google();
             $this->google_client_id = $methods->googleClientId();
@@ -243,7 +248,20 @@ class Settings extends Component
         $this->dispatch('toast', message: 'Broadcast settings saved');
     }
 
-    public function saveInbox(): void
+    public function saveMiniApp(MiniApp $miniApp): void
+    {
+        abort_unless(auth()->user()->isOwner(), 403);
+        $this->validate(['mini_app_enabled' => 'boolean']);
+
+        // Also when it was on already: this is how somebody checks again after a change at @BotFather.
+        if ($this->mini_app_enabled && $problem = $miniApp->readBot()) {
+            throw ValidationException::withMessages(['mini_app_enabled' => $problem]);
+        }
+        Setting::put('mini_app_enabled', $this->mini_app_enabled);
+        $this->dispatch('toast', message: $this->mini_app_enabled ? 'The Mini App is on' : 'The Mini App is off');
+    }
+
+    public function saveInbox(MiniApp $miniApp): void
     {
         $this->alertTest = null;
         $data = $this->validate([
@@ -259,6 +277,9 @@ class Settings extends Component
         Setting::put('alert_telegram_chat_id', trim($this->alert_telegram_chat_id) ?: null);
         if (trim($this->telegram_bot_token) !== '') {
             Telegram::storeToken(trim($this->telegram_bot_token));
+            if ($miniApp->enabled()) {
+                $miniApp->readBot(); // a failure shows at the Mini App, which stays closed until it is solved
+            }
         }
 
         $this->telegram_bot_token = '';
@@ -322,6 +343,8 @@ class Settings extends Component
             'googleCallback' => SignInMethods::googleCallbackUrl(),
             'activeUsers' => User::where('is_active', true)->count(),
             'googleUsers' => User::where('is_active', true)->whereNotNull('google_id')->count(),
+            'miniApp' => app(MiniApp::class),
+            'miniAppUrl' => MiniApp::url(),
             'hasTelegramToken' => $telegram->configured(),
             'hasSecret' => $captcha->hasSecret(),
             'captchaActive' => $captcha->enabled(),

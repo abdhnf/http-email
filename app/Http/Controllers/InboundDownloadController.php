@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\MiniApp\MiniApp;
 use App\Models\InboundEmail;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -22,6 +24,16 @@ class InboundDownloadController extends Controller
     public function attachment(Request $request, string $email, int $attachment): StreamedResponse
     {
         $found = $this->find($request, $email)->attachments()->findOrFail($attachment);
+
+        return $this->download($found->path, $found->filename);
+    }
+
+    /** The address is signed and short-lived, but the rights are looked up again when it is opened. */
+    public function forMiniApp(MiniApp $miniApp, int $user, string $email, int $attachment): StreamedResponse
+    {
+        $user = User::with('telegramAccount')->findOrFail($user);
+        abort_unless($miniApp->available() && $user->can('view_inbox') && $user->telegramAccount?->bot_id === $miniApp->botId(), 404);
+        $found = InboundEmail::accessibleBy($user)->findOrFail($email)->attachments()->findOrFail($attachment);
 
         return $this->download($found->path, $found->filename);
     }

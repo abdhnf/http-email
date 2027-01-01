@@ -45,6 +45,44 @@
             </section>
         @endif
 
+        {{-- A connection stays visible while the Mini App is off, so that it can always be removed. --}}
+        @if ($miniApp || $telegram)
+            <section id="telegram" class="border-t border-border pt-6" @if ($telegramLink) wire:poll.5s @endif>
+                <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+                    <div class="min-w-0 flex-1 basis-72">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h2 class="text-base">Telegram</h2>
+                            <x-ui.badge :tone="$telegram && $telegramWorks ? 'ok' : 'neutral'"><span class="ui-dot" aria-hidden="true"></span>{{ $telegram && $telegramWorks ? 'Connected' : 'Not connected' }}</x-ui.badge>
+                        </div>
+                        @if ($telegram && ! $telegramWorks)
+                            <p class="mt-1 text-sm text-muted-foreground"><span class="break-words text-foreground">{{ $telegram->label() }}</span> was connected through a bot that is no longer used here. Connect again.</p>
+                        @elseif ($telegram)
+                            <p class="mt-1 text-sm text-muted-foreground"><span class="break-words text-foreground">{{ $telegram->label() }}</span> can read your mail in the Mini App. {{ $telegram->last_used_at ? 'Last opened '.$telegram->last_used_at->diffForHumans().'.' : 'Not opened yet.' }}</p>
+                        @else
+                            <p class="mt-1 text-sm text-muted-foreground">Read your mail in Telegram, in a Mini App that opens without a password.</p>
+                        @endif
+                    </div>
+                    @if ($telegram)
+                        <x-ui.button variant="danger" wire:click="disconnectTelegram" wire:confirm="Disconnect this Telegram account? It can then no longer open your mail." class="max-sm:w-full">Disconnect</x-ui.button>
+                    @endif
+                    @if ($miniApp && ! ($telegram && $telegramWorks) && ! $telegramLink)
+                        <x-ui.button variant="secondary" wire:click="connectTelegram" wire:loading.attr="disabled" wire:target="connectTelegram" class="max-sm:w-full">Connect Telegram</x-ui.button>
+                    @endif
+                </div>
+
+                @if ($telegramLink)
+                    <div class="mt-5 grid gap-6 sm:grid-cols-[auto_1fr]" x-data x-init="$el.scrollIntoView({ block: 'nearest' })">
+                        <div class="w-fit rounded-lg border border-border bg-white p-2 *:size-44" role="img" aria-label="QR code that opens the Mini App. The button beside it does the same.">{!! $telegramQr !!}</div>
+                        <div class="min-w-0 space-y-4 self-center text-sm">
+                            <p>Scan the code with the camera of the phone that has Telegram, or open it on this device. Telegram then asks you to confirm.</p>
+                            <a href="{{ $telegramLink }}" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn--primary max-sm:w-full">Open Telegram</a>
+                            <p class="text-muted-foreground">Works once, until {{ \Illuminate\Support\Carbon::createFromTimestamp($telegramLinkUntil, config('app.timezone'))->format('H:i') }} {{ config('app.timezone') }}. Do not share it: whoever opens it gets your inbox.</p>
+                        </div>
+                    </div>
+                @endif
+            </section>
+        @endif
+
         <section id="two-step" class="border-t border-border pt-6">
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
                 <div class="min-w-0 flex-1 basis-72">
@@ -116,7 +154,7 @@
         <section class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-border pt-6">
             <div class="min-w-0 flex-1 basis-72">
                 <h2 class="text-base">Other devices</h2>
-                <p class="mt-1 text-sm text-muted-foreground">Ends your sign-in on every device but this one, for example after using a shared computer.</p>
+                <p class="mt-1 text-sm text-muted-foreground">Ends your sign-in on every device but this one, for example after using a shared computer.{{ $telegram ? ' The connected Telegram account can still open your mail; disconnect it above to stop that.' : '' }}</p>
             </div>
             <x-ui.button variant="secondary" wire:click="signOutOthers" wire:confirm="Sign out on every other device?" class="max-sm:w-full">Sign out other devices</x-ui.button>
         </section>

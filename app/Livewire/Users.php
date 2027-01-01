@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\MiniApp\AccountLinks;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -100,6 +101,11 @@ class Users extends Component
         // Another address may be another person, whose Google account is not the one connected before.
         if ($user && strcasecmp($user->email, $data['email']) !== 0) {
             $user->withoutGoogle();
+            app(AccountLinks::class)->disconnect($user);
+        }
+        // Somebody else sets a password when the account is lost or taken over, so nothing connected before may stay.
+        if ($user && isset($data['password']) && ! $user->is(auth()->user())) {
+            app(AccountLinks::class)->disconnect($user);
         }
 
         $user ? $user->update($data) : User::create($data);

@@ -33,6 +33,9 @@ return [
     // dashboard itself, with /app/ passed on to Reverb by the web server.
     'websocket_url' => env('MAILROUTE_WEBSOCKET_URL'),
 
+    // Telegram signs who opened the Mini App with this key. Only the test environment of Telegram has another one.
+    'telegram_public_key' => env('MAILROUTE_TELEGRAM_PUBLIC_KEY', 'e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d'),
+
     // attachments[].path may only fetch public hosts on ports 80/443; set true to allow private/internal URLs.
     'allow_private_attachment_urls' => (bool) env('MAILROUTE_ALLOW_PRIVATE_ATTACHMENT_URLS', false),
 ];

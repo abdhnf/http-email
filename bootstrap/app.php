@@ -4,6 +4,7 @@ use App\Http\ApiError;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\SecurityHeaders;
+use App\MiniApp\MiniApp;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['api.key' => AuthenticateApiKey::class]);
-        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectGuestsTo(fn (Request $request) => MiniApp::isRequest($request) ? '/miniapp' : '/login');
         $middleware->redirectUsersTo('/dashboard/start');
         $middleware->append(SecurityHeaders::class);
         // A changed password ends every other session of that user.

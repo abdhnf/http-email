@@ -1188,6 +1188,55 @@ button.ui-chip:active {
     }
 }
 
+/* ---- Telegram Mini App: one narrow column between Telegram's own bars ---- */
+.mini {
+    font-size: 0.9375rem;
+}
+
+.mini-page {
+    max-width: 42.5rem;
+    min-height: var(--tg-viewport-stable-height, 100dvh);
+    margin-inline: auto;
+    padding:
+        calc(0.75rem + var(--tg-content-safe-area-inset-top, 0px) + var(--tg-safe-area-inset-top, 0px))
+        calc(0.75rem + var(--tg-safe-area-inset-right, env(safe-area-inset-right, 0px)))
+        calc(1rem + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+        calc(0.75rem + var(--tg-safe-area-inset-left, env(safe-area-inset-left, 0px)));
+}
+
+/* A question or an explanation, in the middle of the screen. */
+.mini-center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 24rem;
+    min-height: calc(var(--tg-viewport-stable-height, 100dvh) - 4rem);
+    margin-inline: auto;
+}
+
+/* From edge to edge on a phone, a card where there is room around it. */
+.mini-list {
+    margin-inline: -0.75rem;
+    background: var(--card);
+    border-block: 1px solid var(--border);
+
+    @media (width >= 44rem) {
+        margin-inline: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--radius-xl);
+        box-shadow: var(--elevation-card);
+    }
+}
+
+/* An email scrolls inside its own frame, because nobody outside it may measure its height. */
+.mini-body {
+    display: block;
+    width: 100%;
+    height: clamp(18rem, 62dvh, 40rem);
+    background: white;
+}
+
 /* ---- Request feedback, driven by resources/js/app.js ---- */
 .loading-cue {
     @apply pointer-events-none fixed inset-x-0 top-0 flex justify-center;

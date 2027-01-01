@@ -3,10 +3,7 @@
 namespace App\Auth;
 
 use App\Models\User;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
+use App\Support\QrCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -90,9 +87,8 @@ class TwoFactor
     public function qrCode(User $user): string
     {
         $link = $this->totp->getQRCodeUrl((string) config('app.name'), $user->email, $user->two_factor_secret);
-        $svg = (new Writer(new ImageRenderer(new RendererStyle(192, 2), new SvgImageBackEnd)))->writeString($link);
 
-        return substr($svg, (int) strpos($svg, '<svg'));
+        return QrCode::svg($link);
     }
 
     private function locked(User $user): User

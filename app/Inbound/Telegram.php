@@ -31,6 +31,12 @@ class Telegram
         return strstr($this->token(), ':', true) ?: '';
     }
 
+    /** The bot itself: its username, and has_main_web_app. */
+    public function me(): TelegramReply
+    {
+        return $this->request('getMe', []);
+    }
+
     /** Without a topic, or when the topic is gone, the message lands in General. */
     public function send(string $chatId, string $html, ?int $topicId = null): TelegramReply
     {

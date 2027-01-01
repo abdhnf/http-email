@@ -7,7 +7,9 @@ use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\InboundDownloadController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Middleware\EnsureIdentityIsConfirmed;
+use App\Http\Middleware\EnsureMiniAppSession;
 use App\Http\Middleware\EnsureTwoFactorIsSetUp;
+use App\Http\Middleware\RefuseMiniAppSession;
 use App\Livewire;
 use App\Models\MailThread;
 use Illuminate\Http\Request;
@@ -35,7 +37,19 @@ Route::post('/logout', function (Request $request) {
     return redirect('/login');
 })->middleware('auth')->name('logout');
 
-Route::middleware(['auth', EnsureTwoFactorIsSetUp::class])->prefix('dashboard')->group(function () {
+// The Telegram Mini App. Its entrance is public: it checks what Telegram signed and then signs in.
+Route::prefix('miniapp')->group(function () {
+    Route::get('/', Livewire\Mini\Start::class)->name('mini');
+    Route::middleware(EnsureMiniAppSession::class)->group(function () {
+        Route::get('/inbox', Livewire\Mini\Inbox::class)->name('mini.inbox');
+        Route::get('/inbox/{thread}', Livewire\Mini\Thread::class)->name('mini.thread')->whereUuid('thread');
+    });
+    // Telegram's own downloader fetches this, without the session.
+    Route::get('/files/{user}/{email}/{attachment}', [InboundDownloadController::class, 'forMiniApp'])->name('mini.attachment')
+        ->middleware('signed:relative')->whereNumber('user')->whereUuid('email')->whereNumber('attachment');
+});
+
+Route::middleware(['auth', RefuseMiniAppSession::class, EnsureTwoFactorIsSetUp::class])->prefix('dashboard')->group(function () {
     // Landing page: the first section this user's role can open.
     Route::get('/start', function (Request $request) {
         foreach (['view_dashboard' => 'dashboard', 'view_emails' => 'emails', 'view_inbox' => 'inbox', 'send_emails' => 'compose', 'view_contacts' => 'contacts', 'view_templates' => 'templates', 'view_broadcasts' => 'broadcasts', 'manage_providers' => 'providers', 'manage_api_keys' => 'keys'] as $permission => $route) {

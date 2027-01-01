@@ -31,6 +31,9 @@ class Setting extends Model
     /** Only an owner can change these. */
     public const SECURITY_DEFAULTS = [
         'require_owner_two_factor' => false,
+        // The Telegram Mini App, see App\MiniApp\MiniApp. The bot is what Telegram said about it.
+        'mini_app_enabled' => false,
+        'mini_app_bot' => null,
         // Ways to sign in, see App\Auth\SignInMethods. The secret is stored encrypted.
         'password_login' => true,
         'google_login' => false,

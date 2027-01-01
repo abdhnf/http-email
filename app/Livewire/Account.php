@@ -5,7 +5,11 @@ namespace App\Livewire;
 use App\Auth\SignInMethods;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\GoogleLoginController;
+use App\MiniApp\AccountLinks;
+use App\MiniApp\MiniApp;
+use App\MiniApp\TrustedDevices;
 use App\Models\User;
+use App\Support\QrCode;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -29,20 +33,29 @@ class Account extends Component
     #[Locked]
     public array $recoveryCodes = [];
 
-    public function changePassword(): void
+    /** Opens the Mini App, which asks to connect. Shown while it is valid. */
+    #[Locked]
+    public ?string $telegramLink = null;
+
+    #[Locked]
+    public int $telegramLinkUntil = 0;
+
+    public function changePassword(TrustedDevices $devices): void
     {
         $this->validate(['new_password' => ['required', Password::min(10)]]);
 
         $this->user()->update(['password' => $this->new_password]);
         Auth::guard()->keepThisDevice();
+        $devices->forget($this->user());
 
         $this->reset('new_password');
         $this->dispatch('toast', message: 'Password changed. Other devices are signed out.');
     }
 
-    public function signOutOthers(): void
+    public function signOutOthers(TrustedDevices $devices): void
     {
         Auth::guard()->signOutOtherDevices();
+        $devices->forget($this->user());
         $this->dispatch('toast', message: 'Other devices are signed out');
     }
 
@@ -58,6 +71,20 @@ class Account extends Component
         abort_unless($methods->password(), 403);
         $this->user()->withoutGoogle()->save();
         $this->dispatch('toast', message: 'Google is disconnected');
+    }
+
+    public function connectTelegram(MiniApp $miniApp, AccountLinks $links): void
+    {
+        abort_unless($miniApp->available() && $this->user()->can('view_inbox'), 403);
+        $this->telegramLink = $miniApp->link($links->start($this->user()));
+        $this->telegramLinkUntil = now()->addMinutes(AccountLinks::MINUTES)->timestamp;
+    }
+
+    public function disconnectTelegram(AccountLinks $links): void
+    {
+        $links->disconnect($this->user());
+        $this->reset('telegramLink', 'telegramLinkUntil');
+        $this->dispatch('toast', message: 'Telegram is disconnected');
     }
 
     public function startTwoFactor(TwoFactor $twoFactor): void
@@ -125,14 +152,23 @@ class Account extends Component
         return Auth::user();
     }
 
-    public function render(TwoFactor $twoFactor, SignInMethods $methods)
+    public function render(TwoFactor $twoFactor, SignInMethods $methods, MiniApp $miniApp)
     {
         $user = $this->user();
+        $telegram = $user->telegramAccount()->first();
+        // The phone answered, or nobody did in time.
+        if ($this->telegramLink !== null && ($telegram?->bot_id === $miniApp->botId() || $this->telegramLinkUntil <= now()->timestamp)) {
+            $this->reset('telegramLink', 'telegramLinkUntil');
+        }
 
         return view('livewire.account', [
             'user' => $user,
             'googleLogin' => $methods->google(),
             'passwordLogin' => $methods->password(),
+            'miniApp' => $miniApp->available() && $user->can('view_inbox'),
+            'telegram' => $telegram,
+            'telegramWorks' => $telegram?->bot_id === $miniApp->botId(),
+            'telegramQr' => $this->telegramLink === null ? null : QrCode::svg($this->telegramLink),
             'qrCode' => $this->settingUp ? $twoFactor->qrCode($user) : null,
         ]);
     }

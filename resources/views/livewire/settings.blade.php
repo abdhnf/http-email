@@ -231,6 +231,42 @@
             </x-ui.card>
         </form>
 
+        <form wire:submit="saveMiniApp" class="mt-4">
+            <x-ui.card id="mini-app">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1 basis-72">
+                        <h2 class="text-base">Telegram Mini App</h2>
+                        <p class="mt-1 text-sm text-muted-foreground">Members of a mailbox read its mail inside Telegram. Roles and membership count there as they do here.</p>
+                    </div>
+                    <x-ui.badge :tone="$miniApp->available() ? 'ok' : 'neutral'"><span class="ui-dot" aria-hidden="true"></span>{{ $miniApp->available() ? 'On' : 'Off' }}</x-ui.badge>
+                </div>
+                <label class="ui-choice mt-5 items-start gap-2.5 p-3">
+                    <input type="checkbox" wire:model="mini_app_enabled" @invalid('mini_app_enabled') class="mt-0.5 ui-check">
+                    <span>Let people open it<br><span class="text-sm text-muted-foreground">Each person first connects their own Telegram account under Your account. Being in a group with the bot is not enough.</span></span>
+                </label>
+                <x-ui.error for="mini_app_enabled" class="mt-2 text-sm" />
+
+                <div class="ui-well mt-4 text-sm text-muted-foreground">
+                    <p>At <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" class="link-underline">@BotFather</a>, open the settings of {{ $miniApp->botUsername() ? '@'.$miniApp->botUsername() : 'the bot' }} and turn on its <strong class="text-foreground">Main Mini App</strong> with this address:</p>
+                    <div class="mt-2 flex items-center gap-2">
+                        <code class="min-w-0 flex-1 break-all font-mono text-foreground">{{ $miniAppUrl }}</code>
+                        <x-ui.copy js="{{ Js::from($miniAppUrl) }}" />
+                    </div>
+                </div>
+                @if (! str_starts_with($miniAppUrl, 'https://'))
+                    <p class="ui-alert mt-4 bg-warn-soft text-warn">Telegram only opens addresses that start with https. This one comes from <code class="font-mono">APP_URL</code> on the server.</p>
+                @endif
+                @if ($miniApp->enabled() && ! $miniApp->available())
+                    <p class="ui-alert mt-4 bg-warn-soft text-warn">The bot changed and Telegram has not said yet who it is. The Mini App stays closed until you save this again.</p>
+                @elseif ($miniApp->enabled() && $miniApp->registered() === false)
+                    <p class="ui-alert mt-4 bg-warn-soft text-warn">When this was last saved, the bot had no Main Mini App yet. Turn it on at @BotFather, then save again to check.</p>
+                @endif
+                <div class="mt-5 flex justify-end border-t border-border pt-4">
+                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="saveMiniApp">Save Mini App</x-ui.button>
+                </div>
+            </x-ui.card>
+        </form>
+
         <form wire:submit="saveTwoFactor" class="mt-4">
             <x-ui.card>
                 <h2 class="text-base">Two-step verification for owners</h2>
