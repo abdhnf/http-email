@@ -246,6 +246,8 @@ dan kiriman dari Inbox. Tiga tempat **wajib** ikut diubah:
    Tambahkan `whereNull('mailbox_id')` pada `index`, pencarian cursor, dan pencarian per id.
 3. **Send log dan `.eml`**: pemegang `view_email_content` bisa membaca semua isi email. Untuk baris dengan `mailbox_id`,
    isi dan lampirannya hanya boleh dibuka oleh anggota mailbox. Berlaku juga untuk *duplicate* di `Compose`.
+   Sejak 2 Januari 2027 barisnya sendiri juga hanya tampil untuk anggota (`Email::visibleTo()`), termasuk di pencarian, hitungan,
+   dan ekspor CSV, karena subjek dan penerimanya sama rahasianya.
 
 ## 5. Laravel: menerima
 

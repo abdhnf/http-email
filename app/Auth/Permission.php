@@ -10,7 +10,7 @@ final class Permission
 {
     public const ALL = [
         'view_dashboard' => ['Overview', 'See the overview page and traffic charts.', 'General'],
-        'view_emails' => ['View send log', 'See emails, recipients, status and delivery attempts.', 'Emails'],
+        'view_emails' => ['View send log', 'See emails, recipients, status and delivery attempts. Mail from the inbox only as a member of its mailbox.', 'Emails'],
         'view_email_content' => ['Read email content', 'Open email bodies, attachments list and download .eml files.', 'Emails'],
         'send_emails' => ['Compose & send', 'Send emails from the dashboard.', 'Emails'],
         'manage_emails' => ['Retry & cancel', 'Retry failed emails and cancel scheduled ones.', 'Emails'],

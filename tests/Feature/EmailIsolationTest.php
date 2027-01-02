@@ -4,9 +4,12 @@ namespace Tests\Feature;
 
 use App\Inbound\ReplyComposer;
 use App\Livewire\Compose;
+use App\Livewire\Emails\Index;
+use App\Livewire\Emails\Show;
 use App\Models\Email;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\Support\SendsInbound;
 use Tests\TestCase;
@@ -41,7 +44,7 @@ class EmailIsolationTest extends TestCase
         $api->postJson("/emails/{$this->reply->id}/cancel")->assertNotFound();
     }
 
-    public function test_the_send_log_shows_the_content_to_members_only(): void
+    public function test_the_send_log_shows_it_to_members_only(): void
     {
         $url = "/dashboard/emails/{$this->reply->id}";
         $attachment = $this->reply->attachments()->first();
@@ -51,11 +54,39 @@ class EmailIsolationTest extends TestCase
         $this->get("{$url}/attachments/{$attachment->id}")->assertOk();
 
         $this->actingAs($this->owner());
-        $this->get($url)->assertOk()->assertDontSee('ISI-RAHASIA');
-        $this->get("/dashboard/emails?view={$this->reply->id}")->assertOk()->assertDontSee('ISI-RAHASIA');
+        $this->get($url)->assertNotFound();
+        foreach (['', "?view={$this->reply->id}", '?search=Rahasia', '?search=x@y.test'] as $query) {
+            $this->get("/dashboard/emails{$query}")->assertOk()->assertDontSee('ISI-RAHASIA')
+                ->assertSee('No emails found')->assertDontSee('role="dialog" aria-modal="true" aria-label="Email', false)->assertSee('mailboxes you are not a member of');
+        }
+        $this->assertStringNotContainsString('x@y.test', $this->get('/dashboard/emails-export')->assertOk()->streamedContent());
+        $this->actingAs($this->member)->get('/dashboard/emails')->assertSee('x@y.test')->assertDontSee('mailboxes you are not a member of');
+        $this->assertStringContainsString('x@y.test', $this->get('/dashboard/emails-export')->streamedContent());
+        $this->actingAs($this->owner());
         $this->get("{$url}/eml")->assertNotFound();
         $this->get("{$url}/attachments/{$attachment->id}")->assertNotFound();
         Livewire::withQueryParams(['from_email' => $this->reply->id])->test(Compose::class)->assertSet('subject', '');
+    }
+
+    public function test_only_members_can_retry_it_from_the_send_log(): void
+    {
+        $other = Email::create(['from' => 'a@b.test', 'to' => ['c@d.test'], 'subject' => 'Umum', 'status' => 'failed']);
+        $this->reply->forceFill(['status' => 'failed'])->save();
+        Queue::fake();
+
+        $log = Livewire::actingAs($this->owner())->test(Index::class)->assertViewHas('counts', fn ($counts) => (int) $counts['failed'] === 1);
+        $log->call('retryFailed')->assertDispatched('toast', message: '1 failed email queued again');
+        $this->assertSame(['failed', 'queued'], [$this->reply->fresh()->status, $other->fresh()->status]);
+        $log->call('retry', $this->reply->id)->assertNotFound();
+
+        $page = Livewire::actingAs($this->member)->test(Show::class, ['email' => $this->reply])->assertSee('Rahasia');
+        $this->reply->mailbox->members()->detach($this->member);
+        $page->call('retry')->assertNotFound();
+        $this->assertSame('failed', $this->reply->fresh()->status);
+
+        $this->reply->mailbox->members()->attach($this->member);
+        Livewire::test(Index::class)->call('retry', $this->reply->id);
+        $this->assertSame('queued', $this->reply->fresh()->status);
     }
 
     public function test_it_is_kept_as_long_as_its_conversation(): void

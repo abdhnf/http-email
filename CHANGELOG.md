@@ -2,6 +2,15 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-02: inbox mail in the send log
+
+Run `php artisan view:clear` and `npm run build`. No migration.
+
+**Changed**
+
+- The send log, its search, its counts and the CSV export leave out mail sent from a mailbox you are not a member of, for owners too. Before, everybody with *View send log* saw its subject and recipients. Retrying or canceling it from the log needs the same membership.
+- The counts on the overview still include it, so they can be higher than those of the log.
+
 ## 2027-01-02: times in WIB
 
 Run `npm run build`, `php artisan view:clear` and `php artisan config:cache`, then `php artisan queue:restart`. No migration: stored times stay UTC.

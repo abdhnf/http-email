@@ -53,7 +53,7 @@ class EmailDownloadController extends Controller
     /** The send log with the same filters as the Emails page, as CSV. */
     public function export(Request $request): StreamedResponse
     {
-        $query = Index::applyFilters(Email::query()->with('provider'), $request->only('search', 'status', 'provider', 'range'))
+        $query = Index::applyFilters(Email::visibleTo($request->user())->with('provider'), $request->only('search', 'status', 'provider', 'range'))
             ->orderByDesc('created_at');
 
         return response()->streamDownload(function () use ($query) {

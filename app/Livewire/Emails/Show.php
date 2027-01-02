@@ -13,6 +13,13 @@ class Show extends Component
     public function mount(): void
     {
         $this->authorize('view_emails');
+        $this->hydrate();
+    }
+
+    /** On every request: somebody can lose their mailbox while the page is open. */
+    public function hydrate(): void
+    {
+        abort_unless(Email::visibleTo(auth()->user())->whereKey($this->email->id)->exists(), 404);
     }
 
     public function retry(EmailIntake $intake): void

@@ -63,7 +63,7 @@ class Index extends Component
     public function retry(string $id, EmailIntake $intake): void
     {
         $this->authorize('manage_emails');
-        $email = Email::findOrFail($id);
+        $email = Email::visibleTo(auth()->user())->findOrFail($id);
         if (in_array($email->status, ['failed', 'canceled'], true)) {
             $email->forceFill(['status' => 'queued', 'failed_reason' => null, 'scheduled_at' => null])->save();
             $intake->dispatch($email);
@@ -91,7 +91,7 @@ class Index extends Component
     /** Query with the active filters, shared by the table, export and bulk retry. */
     public function filtered(): Builder
     {
-        return self::applyFilters(Email::query(), [
+        return self::applyFilters(Email::visibleTo(auth()->user()), [
             'search' => $this->search,
             'status' => $this->status,
             'provider' => $this->provider,
@@ -122,16 +122,18 @@ class Index extends Component
     public function render()
     {
         $preview = $this->previewId && preg_match('/^[0-9a-f-]{36}$/i', $this->previewId)
-            ? Email::with(['provider', 'attachments', 'attemptLogs.provider', 'routingRule'])->find($this->previewId)
+            ? Email::visibleTo(auth()->user())->with(['provider', 'attachments', 'attemptLogs.provider', 'routingRule'])->find($this->previewId)
             : null;
 
-        $counts = Email::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $counts = Email::visibleTo(auth()->user())->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
         return view('livewire.emails.index', [
             'emails' => $this->filtered()->with('provider')->withCount('attachments')->latest()->paginate(25),
             'providers' => Provider::orderBy('name')->get(),
             'preview' => $preview,
             'counts' => $counts,
+            // Whatever the filters: a hint that follows the search would tell what the hidden mail says.
+            'hasPrivate' => Email::whereNotNull('mailbox_id')->whereDoesntHave('mailbox', fn ($q) => $q->accessibleBy(auth()->user()))->exists(),
             'exportUrl' => route('emails.export', array_filter([
                 'search' => $this->search, 'status' => $this->status, 'provider' => $this->provider, 'range' => $this->range,
             ])),

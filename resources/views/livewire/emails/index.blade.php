@@ -109,6 +109,9 @@
     </x-ui.card>
 
     <div class="mt-4">{{ $emails->links() }}</div>
+    @if ($hasPrivate)
+        <p class="mt-3 text-sm text-muted-foreground">Mail sent from mailboxes you are not a member of is not listed here.</p>
+    @endif
 
     {{-- Drawer --}}
     @if ($preview)
@@ -145,7 +148,7 @@
                         <div class="flex flex-col items-center px-6 py-12 text-center">
                             <x-ui.icon name="shield" class="size-6 text-muted-foreground" />
                             <p class="mt-2 text-sm">Content hidden</p>
-                            <p class="mt-1 text-sm text-muted-foreground">{{ $preview->mailbox_id ? 'This was sent from the inbox. Only members of that mailbox can read it.' : 'Your role can see delivery details but not email content.' }}</p>
+                            <p class="mt-1 text-sm text-muted-foreground">Your role can see delivery details but not email content.</p>
                         </div>
                     @endif
                 </div>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Address;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,6 +67,15 @@ class Email extends Model
     public function sentBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sent_by_user_id');
+    }
+
+    /**
+     * The send log of one user. Mail sent from the inbox is left out for everybody who is not a member of its
+     * mailbox, owners too: its subject and recipients are as private as its text.
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        $query->where(fn ($q) => $q->whereNull('mailbox_id')->orWhereHas('mailbox', fn ($q) => $q->accessibleBy($user)));
     }
 
     /**

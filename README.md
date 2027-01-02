@@ -105,7 +105,7 @@ Add teammates and give each a role. Roles are yours to create: tick exactly whic
 - **API for the audience too**: templates (`POST /emails` accepts `template: {id, variables}`), contacts, segments and broadcasts, plus `POST /emails/{id}/retry` and `GET /emails/{id}/attempts`. The reference with a request and response for every endpoint is at `/dashboard/docs`, which also offers an OpenAPI file. API keys have three levels: sending, email and full access.
 - **Smart retries**: connection and auth problems fail over to the next provider at once; rejected recipients (550-553) stop immediately; when every provider fails the email is retried after 1, 5 and 30 minutes.
 - **Overview** with animated charts: daily volume for 7/14/30 days, status donut, provider share, top recipient domains, success rate and average delivery time.
-- **Send log** with status tabs, search, filters, bulk retry of failed mail and CSV export.
+- **Send log** with status tabs, search, filters, bulk retry of failed mail and CSV export. Mail sent from a mailbox is listed for its members only.
 - **Contacts, templates and broadcasts**: import an `.xlsx`/`.csv` (with a styled template to
   download), keep lists, write templates with `{{ name }}`/`{{ company }}` variables, then send a
   campaign with a queue window, pause/resume/cancel and a per-recipient delivery log. Every broadcast
