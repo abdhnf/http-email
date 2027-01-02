@@ -2,6 +2,15 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-02: members are told who joins their mailbox
+
+Run `php artisan migrate`, `npm run build` and `php artisan view:clear`.
+
+**Added**
+
+- When somebody is added to a mailbox, its members see in their inbox who it was and who did it, also in the Mini App. Anybody who manages mailboxes can add themself, and until now nobody heard about it. The notice stays until each member dismisses it, even if the new member is removed again.
+- Somebody removed from a mailbox is told as well.
+
 ## 2027-01-02: inbox mail in the send log
 
 Run `php artisan view:clear` and `npm run build`. No migration.

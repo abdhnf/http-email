@@ -88,6 +88,7 @@
                             </li>
                         @endforeach
                     </ul>
+                    @if ($editingId)<p class="mt-1.5 text-sm text-muted-foreground">Members see in their inbox who was added and by whom. Somebody you remove is told too.</p>@endif
                     <x-ui.error for="access.*" />
                 </fieldset>
 

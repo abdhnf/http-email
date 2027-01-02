@@ -1,12 +1,14 @@
 <div wire:poll.30s.visible @class(['mini-split' => ! $aside && $mailboxes->isNotEmpty()])>
     @unless ($aside)<h1 class="sr-only">Inbox</h1>@endunless
     @if ($mailboxes->isEmpty())
+        <x-ui.member-notices :notices="$notices" class="mb-3" />
         <x-ui.empty title="You are not in any mailbox yet" description="Mail is only visible to the members of a mailbox. That includes owners. {{ $managesMailboxes ? 'You can add yourself under Mailboxes.' : 'Somebody who manages mailboxes can add you.' }}" />
         @if ($managesMailboxes)
             <x-ui.button size="lg" variant="secondary" class="w-full" :href="route('mini.mailboxes')">Open Mailboxes</x-ui.button>
         @endif
     @else
     <div class="min-w-0">
+        @unless ($aside)<x-ui.member-notices :notices="$notices" class="mb-3" />@endunless
         <div class="space-y-3">
             <div class="flex flex-col gap-2 min-[560px]:max-lg:flex-row">
                 @if ($mailboxes->count() > 1)

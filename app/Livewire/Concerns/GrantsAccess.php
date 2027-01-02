@@ -3,8 +3,10 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\Mailbox;
+use App\Models\MemberNotice;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** Who may open a mailbox, for the dashboard and the Mini App. Needs the permission manage_mailboxes, not membership. */
@@ -31,7 +33,13 @@ trait GrantsAccess
         $members = collect($this->access)->filter(fn ($level) => $level !== 'none');
         $known = User::whereIn('id', $members->keys())->pluck('id');
 
-        $mailbox->members()->sync($members->only($known)->map(fn ($level) => ['can_reply' => $level === 'reply'])->all());
+        // Together, so that nobody gets access without the other members being told.
+        DB::transaction(function () use ($mailbox, $members, $known) {
+            Mailbox::whereKey($mailbox->id)->lockForUpdate()->first();
+            $before = $mailbox->members()->pluck('users.id')->all();
+            $changes = $mailbox->members()->sync($members->only($known)->map(fn ($level) => ['can_reply' => $level === 'reply'])->all());
+            MemberNotice::membersChanged($mailbox, $before, $changes['attached'], $changes['detached'], auth()->user());
+        });
     }
 
     /** @return Collection<int, User> */

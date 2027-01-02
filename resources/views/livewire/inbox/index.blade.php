@@ -13,6 +13,8 @@
         </x-slot:actions>
     </x-ui.page-header>
 
+    <x-ui.member-notices :notices="$notices" class="mb-4" />
+
     @if ($mailboxes->isEmpty())
         <x-ui.card :padding="false">
             <x-ui.empty title="You are not in any mailbox yet" description="Mail is only visible to the members of a mailbox. That includes owners.">

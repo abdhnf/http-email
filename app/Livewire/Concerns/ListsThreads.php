@@ -4,6 +4,7 @@ namespace App\Livewire\Concerns;
 
 use App\Models\Mailbox;
 use App\Models\MailThread;
+use App\Models\MemberNotice;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -34,6 +35,12 @@ trait ListsThreads
     public function mailArrived(): void
     {
         // Rendering again is all it takes.
+    }
+
+    /** Up to and including this one. */
+    public function dismissNotices(int $last): void
+    {
+        MemberNotice::where('user_id', auth()->id())->where('id', '<=', $last)->delete();
     }
 
     private function threads(string $folder): Builder
@@ -90,6 +97,8 @@ trait ListsThreads
             'mailboxes' => $mailboxes,
             'unread' => $this->threads('inbox')->unread()->count(),
             'current' => $folder,
+            // Oldest first and a few at a time: dismissing them brings up the next.
+            'notices' => MemberNotice::where('user_id', auth()->id())->orderBy('id')->limit(5)->get(),
             'canCompose' => auth()->user()->can('send_emails') && Mailbox::writableBy(auth()->user())->exists(),
         ];
     }

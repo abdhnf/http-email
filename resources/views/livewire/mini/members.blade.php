@@ -1,7 +1,7 @@
 <div data-mini-back="{{ route('mini.mailboxes') }}">
     <form wire:submit="save" x-data="miniAccess">
         <h1 class="break-all text-xl leading-tight">{{ $mailbox->address }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">A change counts at once, also for an inbox that is open.</p>
+        <p class="mt-1 text-sm text-muted-foreground">A change counts at once, also for an inbox that is open. Members see in their inbox who was added and by whom. Somebody you remove is told too.</p>
 
         <ul class="mini-list mt-4 divide-y divide-border">
             @foreach ($people as $person)
