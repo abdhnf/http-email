@@ -5,8 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Tells one user that the members of their mailbox changed. Whoever manages mailboxes can add themself to any of
- * them, and this is what keeps that from going unnoticed. It stays until the user dismisses it.
+ * Tells one user that more people can read the mail of their mailbox. Whoever manages mailboxes can add themself to any
+ * of them, or send its mail to a Telegram chat of their own, and this is what keeps that from going unnoticed. It stays
+ * until the user dismisses it.
+ *
+ * Kinds: "added" and "removed" are about members; "chat" and "chat_text" about Telegram, with the chat ID in `person`.
  */
 class MemberNotice extends Model
 {
@@ -43,10 +46,32 @@ class MemberNotice extends Model
         }
     }
 
+    /**
+     * Call after saving the mailbox and before changing its members. Another topic is the same group, and less than
+     * before needs no notice.
+     */
+    public static function telegramChanged(Mailbox $mailbox, User $actor): void
+    {
+        $shared = $mailbox->telegram_chat_id !== null
+            && ($mailbox->wasChanged('telegram_chat_id') || ($mailbox->wasChanged('telegram_content') && $mailbox->telegram_content));
+        if (! $shared) {
+            return;
+        }
+
+        foreach ($mailbox->members()->whereKeyNot($actor->id)->pluck('users.id') as $recipient) {
+            self::create([
+                'user_id' => $recipient, 'kind' => $mailbox->telegram_content ? 'chat_text' : 'chat',
+                'mailbox' => $mailbox->address, 'person' => $mailbox->telegram_chat_id, 'actor' => $actor->name,
+            ]);
+        }
+    }
+
     public function sentence(): string
     {
         return match (true) {
             $this->kind === 'removed' => "{$this->actor} removed you from {$this->mailbox}.",
+            $this->kind === 'chat_text' => "{$this->actor} set up Telegram for {$this->mailbox}: new mail goes to chat {$this->person}, with its text.",
+            $this->kind === 'chat' => "{$this->actor} set up Telegram for {$this->mailbox}: the sender and subject of new mail go to chat {$this->person}.",
             $this->by_self => "{$this->actor} added themself to {$this->mailbox} and can read its mail.",
             default => "{$this->actor} added {$this->person} to {$this->mailbox}, who can now read its mail.",
         };

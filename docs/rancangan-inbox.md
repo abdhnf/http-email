@@ -338,7 +338,8 @@ unduhan, dan aksi wajib melewati scope itu.
 
 Owner tidak otomatis bisa membaca semua inbox. Ia bisa menambahkan dirinya sebagai anggota, dan itu terlihat di daftar
 anggota (lihat keputusan 1 di bagian 10). Sejak 2 Januari 2027 anggota lama juga diberi tahu di Inbox siapa yang ditambahkan
-dan oleh siapa, dan orang yang dikeluarkan ikut diberi tahu (`MemberNotice`). Pemberitahuannya tetap ada sampai ditutup.
+dan oleh siapa, dan orang yang dikeluarkan ikut diberi tahu (`MemberNotice`). Hal yang sama berlaku kalau notifikasi Telegram mailbox dialihkan ke chat lain
+atau isi emailnya dinyalakan. Pemberitahuannya tetap ada sampai ditutup.
 
 ### 6.2 Halaman
 

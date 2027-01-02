@@ -115,6 +115,7 @@
                     <div id="mb-telegram-help" class="mt-3 space-y-1.5 text-sm text-muted-foreground">
                         <p>A group ID starts with a minus sign. It changes when the group becomes a supergroup, for example when you turn on Topics. A new chat ID clears the topic ID.</p>
                         <p>Everyone in a group can see all of its topics. For different readers, use separate groups.</p>
+                        @if ($editingId)<p>Members see in their inbox when mail goes to another chat.</p>@endif
                     </div>
 
                     <div class="mt-4 flex items-start gap-2.5">

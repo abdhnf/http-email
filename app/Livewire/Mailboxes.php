@@ -7,6 +7,7 @@ use App\Inbound\WorkerRegistry;
 use App\Livewire\Concerns\GrantsAccess;
 use App\Models\Email;
 use App\Models\Mailbox;
+use App\Models\MemberNotice;
 use App\Rules\TelegramChatId;
 use App\Support\Address;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +102,7 @@ class Mailboxes extends Component
                 'telegram_content' => $this->telegram_content,
                 'is_active' => $this->is_active,
             ])->save();
+            MemberNotice::telegramChanged($mailbox, auth()->user());
             $this->saveAccess($mailbox);
         });
 
@@ -162,7 +164,12 @@ class Mailboxes extends Component
 
         $this->telegram_topic_id = (string) $topic;
         $this->topicSeen = [$chat, $this->telegram_topic_id];
-        $mailbox?->update(['telegram_chat_id' => $chat, 'telegram_topic_id' => $topic]);
+        if ($mailbox) {
+            DB::transaction(function () use ($mailbox, $chat, $topic) {
+                $mailbox->update(['telegram_chat_id' => $chat, 'telegram_topic_id' => $topic]);
+                MemberNotice::telegramChanged($mailbox, auth()->user());
+            });
+        }
         $this->telegramResult = ['ok' => true, 'text' => $mailbox
             ? "Topic {$this->address} created and saved."
             : "Topic {$this->address} created. Add the mailbox to keep it."];

@@ -10,6 +10,7 @@ Run `php artisan migrate`, `npm run build` and `php artisan view:clear`.
 
 - When somebody is added to a mailbox, its members see in their inbox who it was and who did it, also in the Mini App. Anybody who manages mailboxes can add themself, and until now nobody heard about it. The notice stays until each member dismisses it, even if the new member is removed again.
 - Somebody removed from a mailbox is told as well.
+- Members are also told when somebody sends the mailbox's Telegram notifications to another chat, or turns on the text of emails in them. No further migration.
 
 ## 2027-01-02: inbox mail in the send log
 

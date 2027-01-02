@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Inbound\Telegram;
 use App\Livewire\Inbox\Index;
 use App\Livewire\Mailboxes;
 use App\Livewire\Mini\Inbox;
@@ -11,6 +12,7 @@ use App\Models\MemberNotice;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\Support\SendsInbound;
 use Tests\TestCase;
@@ -109,6 +111,62 @@ class MemberNoticeTest extends TestCase
             ->set('address', 'baru@uns.test')->set("access.{$this->budi->id}", 'reply')->call('save')->assertHasNoErrors();
 
         $this->assertSame(0, MemberNotice::count());
+    }
+
+    /** @param array<string, mixed> $fields */
+    private function telegram(array $fields): void
+    {
+        $page = Livewire::actingAs($this->andi)->test(Mailboxes::class)->call('edit', $this->box->id);
+        foreach ($fields as $name => $value) {
+            $page->set($name, $value);
+        }
+        $page->call('save')->assertHasNoErrors();
+    }
+
+    public function test_members_hear_about_mail_going_to_another_telegram_chat(): void
+    {
+        $text = 'Andi set up Telegram for keuangan@uns.test: new mail goes to chat -1009, with its text.';
+        $this->telegram(['telegram_chat_id' => '-1009']);
+        $this->assertSame([$text], $this->told($this->budi));
+        $this->assertSame([$text], $this->told($this->sari));
+
+        // Less than before, or the same group: nothing to tell.
+        $this->telegram(['telegram_content' => false]);
+        $this->telegram(['telegram_topic_id' => '7']);
+        $this->telegram(['display_name' => 'Keuangan']);
+        $this->assertCount(1, $this->told($this->budi));
+
+        $this->telegram(['telegram_chat_id' => '-1008']);
+        $this->telegram(['telegram_content' => true]);
+        $this->telegram(['telegram_chat_id' => '', 'telegram_topic_id' => '']);
+        $this->assertSame([
+            $text,
+            'Andi set up Telegram for keuangan@uns.test: the sender and subject of new mail go to chat -1008.',
+            'Andi set up Telegram for keuangan@uns.test: new mail goes to chat -1008, with its text.',
+        ], $this->told($this->budi));
+        Livewire::actingAs($this->budi)->test(Index::class)->assertSee($text);
+    }
+
+    public function test_telegram_for_members_removed_in_the_same_step_and_for_the_manager(): void
+    {
+        $this->box->members()->attach($this->andi, ['can_reply' => true]);
+        $this->telegram(['telegram_chat_id' => '-1009', "access.{$this->budi->id}" => 'none']);
+
+        $this->assertSame(['Andi set up Telegram for keuangan@uns.test: new mail goes to chat -1009, with its text.', 'Andi removed you from keuangan@uns.test.'], $this->told($this->budi));
+        $this->assertSame([], $this->told($this->andi));
+    }
+
+    public function test_creating_a_topic_in_another_chat_is_told_at_once(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true, 'result' => ['message_thread_id' => 77]])]);
+        Telegram::storeToken('123:abc');
+        $form = Livewire::actingAs($this->andi)->test(Mailboxes::class)->call('edit', $this->box->id)->set('telegram_chat_id', '-1009')
+            ->call('createTopic')->assertSee('created and saved');
+        $this->assertCount(1, $this->told($this->budi));
+
+        // Saving the form afterwards does not repeat it.
+        $form->call('save')->assertHasNoErrors();
+        $this->assertCount(1, $this->told($this->budi));
     }
 
     public function test_dismissing_covers_only_what_was_shown_and_only_ones_own(): void
