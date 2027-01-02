@@ -19,7 +19,7 @@
                     <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search {{ $current === 'sent' ? 'recipient' : 'sender' }}, subject or text" aria-label="Search mail">
                 </div>
                 @if ($managesMailboxes)
-                    <x-ui.button variant="secondary" class="w-11 shrink-0 px-0!" :href="route('mini.mailboxes')" aria-label="Manage mailboxes" data-tip="Manage mailboxes"><x-ui.icon name="users" /></x-ui.button>
+                    <x-ui.button variant="secondary" class="h-auto! w-11 shrink-0 px-0!" :href="route('mini.mailboxes')" aria-label="Manage mailboxes" data-tip="Manage mailboxes"><x-ui.icon name="users" /></x-ui.button>
                 @endif
                 </div>
             </div>

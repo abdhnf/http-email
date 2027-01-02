@@ -250,13 +250,15 @@ is deleted here. Turn off *Include the text of the email* for a mailbox to annou
 ### The inbox in Telegram (optional)
 
 A Mini App shows the inbox inside Telegram. It uses the bot of the notifications, and the same roles and mailbox members as the
-dashboard: whoever may reply or write new emails there may do so here. Members are managed in the dashboard only.
+dashboard: whoever may reply or write new emails there may do so here. People with *Manage mailboxes* set the members of each
+mailbox; addresses, Telegram and Workers stay in the dashboard.
 
 1. `APP_URL` has to be the public `https` address of the dashboard.
 2. Save the bot token under *Settings, Inbox*.
 3. At [@BotFather](https://t.me/BotFather), turn on the bot's **Main Mini App** with the address `APP_URL/miniapp`. Any
    launch mode works, fullscreen too.
-4. As an owner, turn on *Settings, Telegram Mini App*.
+4. As an owner, turn on *Settings, Inbox, Telegram Mini App*. Notifications of new mail then also have a link that opens the
+   conversation in Telegram. If the Main Mini App was turned on later, save this setting again, so mailroute knows.
 5. Everybody connects their own Telegram under *Your account*, by QR code or link.
 
 It works in Telegram for Android, iOS and desktop, not in Telegram Web. Whoever has the bot token can send people who open the

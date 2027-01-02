@@ -18,6 +18,16 @@ Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.
 
 Mail from the inbox still skips providers whose *Default sender* is on another domain. A provider somebody chooses is used all the same, and refuses the email if the domain is not verified there.
 
+## 2027-01-02: more in the Telegram Mini App
+
+Run `npm run build`, then `php artisan queue:restart`. No migration.
+
+**Added**
+
+- Notifications of new mail have two links: *Open in Telegram* opens the conversation in the Mini App, *Open in mailroute* the dashboard. The first one needs the Mini App to be on and a Main Mini App at @BotFather.
+- People with *Manage mailboxes* set who can open each mailbox, also without access to the inbox. They still see no mail of mailboxes they are not in.
+- From 1024px wide, the list stays beside the conversation.
+
 ## 2027-01-02: new emails from the inbox
 
 Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.

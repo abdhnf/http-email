@@ -1,8 +1,9 @@
 # Rancangan Mini App Telegram
 
-Status: fase 1 (menghubungkan akun, masuk, membaca) fase 2 (balas, teruskan, lampiran, arsip, bintang, sampah),
-dan fase 3 (email baru dan folder Sent) dibuat 2 Januari 2027.
-Fase 1 sudah berjalan di Telegram Android; fase 2 dan 3 belum dicoba di sana. Fase 4 masih rancangan. Ditulis 1 Januari 2027 berdasarkan dokumentasi [Telegram Mini Apps](https://core.telegram.org/bots/webapps) pada tanggal itu.
+Status: keempat fase dibuat 2 Januari 2027: menghubungkan akun, masuk, dan membaca (1); balas, teruskan, lampiran, arsip,
+bintang, sampah (2); email baru dan folder Sent (3); anggota mailbox, tautan di notifikasi, dan dua kolom (4).
+Fase 1 dan layar tulis email sudah dibuka di Telegram Android. Tautan notifikasi dan fase 4 belum dicoba di sana.
+Ditulis 1 Januari 2027 berdasarkan dokumentasi [Telegram Mini Apps](https://core.telegram.org/bots/webapps) pada tanggal itu.
 
 ## 1. Ringkasan
 
@@ -153,11 +154,11 @@ menyebutkan penyebab dan langkah berikutnya.
 
 | Bagian | Yang dibuat |
 | --- | --- |
-| Route | Ada: `/miniapp` (pintu masuk, juga untuk menghubungkan akun), `/miniapp/inbox`, `/miniapp/inbox/{uuid}`, `/miniapp/new`, `/miniapp/files/…`. Nanti: `/miniapp/mailboxes` |
+| Route | Ada: `/miniapp` (pintu masuk, juga untuk menghubungkan akun), `/miniapp/inbox`, `/miniapp/inbox/{uuid}`, `/miniapp/new`, `/miniapp/mailboxes`, `/miniapp/mailboxes/{id}`, `/miniapp/files/…` |
 | Masuk | `App\MiniApp\InitData` (tanda tangan dan umur), `AccountLinks` (kode dan pasangan), `TrustedDevices` (kode dua langkah per perangkat), `MiniApp` (menyala atau tidak, dan sesinya) |
 | Middleware | `EnsureMiniAppSession` untuk `/miniapp/*`, `RefuseMiniAppSession` untuk `/dashboard/*` |
-| Layar | Ada: `App\Livewire\Mini\{Start, Inbox, Thread, Compose}`. Nanti: `Mailboxes` |
-| Dipakai bersama | Query daftar, membaca percakapan, aksi percakapan, balasan, dan email baru: trait `ListsThreads`, `ReadsThread`, `SortsThread`, `AnswersThread`, `ComposesMail` |
+| Layar | `App\Livewire\Mini\{Start, Inbox, Thread, Compose, Mailboxes, Members}` |
+| Dipakai bersama | Query daftar, membaca percakapan, aksi percakapan, balasan, dan email baru: trait `ListsThreads`, `ReadsThread`, `SortsThread`, `AnswersThread`, `ComposesMail`; anggota mailbox: `GrantsAccess` |
 | JavaScript | `resources/js/mini.js`: jembatan ke `Telegram.WebApp`, hanya dimuat di `/miniapp` |
 
 `telegram-web-app.js` harus dimuat dari `telegram.org` di `<head>`. Skrip itu hanya ada di layout Mini App, tidak di dashboard.
@@ -170,6 +171,15 @@ jawaban, lalu `ThreadResolver` menemukannya lagi, hanya di dalam mailbox yang sa
 Folder **Sent** berisi semua percakapan yang pernah kita kirimi, kecuali yang ada di sampah. `mail_threads.sent_only` menandai yang
 belum dijawab: percakapan itu tidak punya arsip, bintang, atau sampah, dan disimpan selama email masuk disimpan
 (`inbound_retention_days`). Percakapan yang kita mulai tidak dihitung di median balasan pertama.
+
+**Kirim lewat.** Email baru, balasan, dan terusan punya pilihan **Send via**: aturan routing, satu route, atau langsung satu provider.
+Hanya untuk role dengan `send_emails`. Pesan yang gagal bisa dikirim lagi dari percakapannya dengan pilihan yang sama.
+
+**Tautan notifikasi.** **Open in Telegram** hanya muncul kalau Mini App menyala dan bot punya Main Mini App saat Settings terakhir
+disimpan. Pengelola tanpa `view_inbox` yang membukanya sampai di Mailboxes.
+
+**Dua kolom.** Daftar di kiri adalah komponen `Mini\Inbox` yang dimuat hanya kalau terlihat, jadi HP tidak memuatnya. Folder dan
+pencarian ikut di alamat percakapan. Pindah percakapan saat ada tulisan yang belum dikirim bertanya dulu.
 
 **Lampiran.** Mengunggah memakai `<x-ui.attachments>`. Mengunduh memakai `downloadFile` (Bot API 8.0), yang mungkin tidak membawa
 cookie. Karena itu alamatnya bertanda tangan, berlaku 5 menit, memuat ID user, dan memeriksa keanggotaan lagi saat dibuka.
