@@ -100,7 +100,7 @@
                                     <span class="inline-flex items-center gap-1.5"><x-ui.provider-icon :type="$e->provider->type" class="size-5 text-xs" /><span class="max-w-40 truncate">{{ $e->provider->name }}</span></span>
                                 @else None yet @endif
                             </td>
-                            <td class="whitespace-nowrap text-right text-muted-foreground" data-tip="{{ $e->created_at }}">{{ $e->created_at->diffForHumans() }}</td>
+                            <td class="whitespace-nowrap text-right text-muted-foreground" data-tip="{{ \App\Support\Clock::show($e->created_at) }}">{{ $e->created_at->diffForHumans() }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -118,7 +118,7 @@
         <aside class="ui-drawer ui-drawer--right w-full max-w-2xl overflow-hidden sm:rounded-l-lg" role="dialog" aria-modal="true" aria-label="Email {{ $preview->subject }}">
             <div class="flex items-start gap-3 border-b border-border px-6 py-4">
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2"><x-ui.status :status="$preview->status" /><span class="text-xs text-muted-foreground">{{ $preview->created_at->format('j M Y, H:i') }}</span></div>
+                    <div class="flex items-center gap-2"><x-ui.status :status="$preview->status" /><span class="text-xs text-muted-foreground">{{ \App\Support\Clock::show($preview->created_at) }}</span></div>
                     <h2 class="mt-1.5 text-lg leading-snug">{{ $preview->subject }}</h2>
                 </div>
                 <button type="button" wire:click="close" class="ui-icon-btn" aria-label="Close"><x-ui.icon name="x" /></button>
@@ -173,7 +173,7 @@
                         <div class="flex gap-3 pb-3 text-sm">
                             <span @class(['mt-1.5 size-2 shrink-0 rounded-full', 'bg-ok' => $a->status === 'sent', 'bg-bad' => $a->status === 'failed', 'bg-muted-foreground/60' => $a->status === 'skipped'])></span>
                             <div class="min-w-0">
-                                <p><span>{{ ucfirst($a->status) }}</span> via {{ $a->provider?->name ?? 'deleted provider' }} <span class="text-muted-foreground">· {{ $a->created_at->format('H:i:s') }} · {{ $a->duration_ms }} ms</span></p>
+                                <p><span>{{ ucfirst($a->status) }}</span> via {{ $a->provider?->name ?? 'deleted provider' }} <span class="text-muted-foreground">· {{ \App\Support\Clock::show($a->created_at, 'H:i:s') }} · {{ $a->duration_ms }} ms</span></p>
                                 @if ($a->error_message)<p class="break-words text-bad">{{ Str::limit($a->error_message, 240) }}</p>@endif
                             </div>
                         </div>

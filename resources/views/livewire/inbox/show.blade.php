@@ -60,7 +60,7 @@
                         </button>
                         <div class="flex shrink-0 items-center gap-1 pt-1.5">
                             @if ($sent)<x-ui.status :status="$email->status" />@endif
-                            <span class="hidden whitespace-nowrap px-1 text-sm text-muted-foreground sm:inline" data-tip="{{ $at }} UTC">{{ $at->format('j M Y, H:i') }}</span>
+                            <span class="hidden whitespace-nowrap px-1 text-sm text-muted-foreground sm:inline" data-tip="{{ $at->diffForHumans() }}">{{ \App\Support\Clock::show($at) }}</span>
                             @unless ($sent)
                                 <button type="button" wire:click="toggleStar('{{ $email->id }}')" aria-pressed="{{ $email->is_starred ? 'true' : 'false' }}" aria-label="{{ $email->is_starred ? 'Remove star' : 'Star this message' }}"
                                         @class(['ui-icon-btn hover:text-warn!', 'text-warn!' => $email->is_starred])>
@@ -72,7 +72,7 @@
 
                     @if ($isOpen)
                         <div id="body-{{ $email->id }}" class="border-t border-border">
-                            <p class="px-5 pt-3 text-sm text-muted-foreground sm:hidden">{{ $at->format('j M Y, H:i') }} UTC</p>
+                            <p class="px-5 pt-3 text-sm text-muted-foreground sm:hidden">{{ \App\Support\Clock::show($at) }}</p>
 
                             @if ($sent)
                                 @if ($email->failed_reason && $email->status !== 'sent')

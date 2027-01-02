@@ -292,7 +292,7 @@ export const readTime = (text) => {
     return hour < 24 && minute < 60 ? clock(hour * 60 + minute) : null;
 };
 
-/** `now` is the server's clock in the app's time zone, which need not be the browser's. */
+/** `now` is the server's clock in the time zone of the dashboard, which need not be the browser's. */
 export const dateTime = ({ now }) => {
     const loaded = performance.now();
     const calendar = floating({ match: false, max: 520 });

@@ -189,7 +189,7 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap text-right text-muted-foreground" data-tip="{{ $c->created_at }}">{{ $c->created_at->diffForHumans() }}</td>
+                            <td class="whitespace-nowrap text-right text-muted-foreground" data-tip="{{ \App\Support\Clock::show($c->created_at) }}">{{ $c->created_at->diffForHumans() }}</td>
                             @can('manage_contacts')
                                 <td class="whitespace-nowrap text-right">
                                     <div class="flex items-center justify-end gap-1">

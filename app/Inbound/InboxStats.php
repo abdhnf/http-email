@@ -4,6 +4,7 @@ namespace App\Inbound;
 
 use App\Models\InboundEmail;
 use App\Models\Mailbox;
+use App\Support\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,12 +18,13 @@ class InboxStats
     /** From the Worker to the database, for 95 of 100 emails. Slower than this is worth a warning. */
     public const SLOW_SECONDS = 120;
 
+    /** Midnight on the clock people see, in UTC for the queries. */
     public readonly CarbonImmutable $since;
 
     /** @param  int  $days  1 is today, counted per hour */
     public function __construct(private readonly int $days)
     {
-        $this->since = CarbonImmutable::today()->subDays($days - 1);
+        $this->since = Clock::now()->startOfDay()->subDays($days - 1)->utc();
     }
 
     public function received(): int
@@ -53,12 +55,14 @@ class InboxStats
     {
         $hourly = $this->days === 1;
         $counts = InboundEmail::where('received_at', '>=', $this->since)
-            ->selectRaw("to_char(received_at, '".($hourly ? 'YYYY-MM-DD HH24' : 'YYYY-MM-DD')."') as bucket, count(*) as n")
+            ->selectRaw('to_char('.Clock::sql('received_at').", '".($hourly ? 'YYYY-MM-DD HH24' : 'YYYY-MM-DD')."') as bucket, count(*) as n")
             ->groupBy('bucket')
             ->pluck('n', 'bucket');
 
-        return array_map(function (int $i) use ($hourly, $counts) {
-            $at = $hourly ? $this->since->addHours($i) : $this->since->addDays($i);
+        $start = Clock::local($this->since);
+
+        return array_map(function (int $i) use ($hourly, $counts, $start) {
+            $at = $hourly ? $start->addHours($i) : $start->addDays($i);
 
             return [
                 'label' => $at->format($hourly ? 'H' : ($this->days > 7 ? 'j' : 'D')),

@@ -334,6 +334,7 @@ A Gmail or Google Workspace address that matches a user under *Users* is connect
 
 | Variable | Default | |
 | --- | --- | --- |
+| `MAILROUTE_TIMEZONE` | `Asia/Jakarta` | Time zone of the times people see and type in the dashboard and the Mini App. Storage, the API and daily provider limits stay in UTC |
 | `MAILROUTE_API_RATE_LIMIT` | `600` | API requests per minute per key |
 | `MAILROUTE_QUEUE_VIA_SCHEDULER` | `false` | Start the queue workers from cron (shared hosting) |
 | `MAILROUTE_QUEUE_MAX_WORKERS` | `8` | Most workers "auto" starts (one per CPU core up to this); a fixed number can be set under Settings |

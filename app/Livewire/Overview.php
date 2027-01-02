@@ -7,6 +7,7 @@ use App\Inbound\WorkerRegistry;
 use App\Models\Email;
 use App\Models\Provider;
 use App\Routing\QuotaManager;
+use App\Support\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Title;
@@ -38,13 +39,14 @@ class Overview extends Component
     public function render(WorkerRegistry $workers)
     {
         $range = array_key_exists($this->range, self::RANGES) ? $this->range : 7;
-        $today = CarbonImmutable::today();
-        $since = $today->subDays($range - 1);
+        // Days and hours are those of the clock people see; queries get the same moments in UTC.
+        $start = Clock::now()->startOfDay()->subDays($range - 1);
+        $since = $start->utc();
         $inRange = fn () => Email::where('created_at', '>=', $since);
 
         // "Today" is charted per hour, every other range per day.
         $hourly = $range === 1;
-        $bucket = $hourly ? "to_char(date_trunc('hour', created_at), 'YYYY-MM-DD HH24')" : "date_trunc('day', created_at)::date";
+        $bucket = 'to_char('.Clock::sql('created_at').", '".($hourly ? 'YYYY-MM-DD HH24' : 'YYYY-MM-DD')."')";
 
         $daily = $inRange()
             ->whereIn('status', ['sent', 'failed'])
@@ -71,8 +73,8 @@ class Overview extends Component
         $capacity = (int) $active->sum(fn ($p) => $p->capacity($unit) ?? 0);
         $unlimited = $active->filter(fn ($p) => $p->capacity($unit) === null)->count();
 
-        $days = collect(range(0, ($hourly ? 24 : $range) - 1))->map(function ($i) use ($since, $daily, $hourly, $byProviderPerBucket) {
-            $d = $hourly ? $since->addHours($i) : $since->addDays($i);
+        $days = collect(range(0, ($hourly ? 24 : $range) - 1))->map(function ($i) use ($start, $daily, $hourly, $byProviderPerBucket) {
+            $d = $hourly ? $start->addHours($i) : $start->addDays($i);
             $key = $hourly ? $d->format('Y-m-d H') : $d->toDateString();
             $rows = $daily->get($key, collect());
 
@@ -95,8 +97,8 @@ class Overview extends Component
         // Today is compared with yesterday up to the same time of day, so an early morning is not a false drop.
         $prevSent = Email::where('status', 'sent')
             ->whereBetween('created_at', $range === 1
-                ? [$since->subDay(), CarbonImmutable::now()->subDay()]
-                : [$since->subDays($range), $since])
+                ? [$start->subDay()->utc(), CarbonImmutable::now()->subDay()]
+                : [$start->subDays($range)->utc(), $since])
             ->count();
 
         $avgSeconds = $inRange()->where('status', 'sent')->whereNull('scheduled_at')

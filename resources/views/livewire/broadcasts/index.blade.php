@@ -51,7 +51,7 @@
                         <p class="mt-0.5 truncate text-sm text-muted-foreground">{{ $b->subject }}</p>
                         <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                             @if ($b->list)<span class="rounded-sm bg-muted px-1.5">{{ $b->list->name }}</span>@else<span>All subscribed contacts</span>@endif
-                            @if ($b->scheduled_at)<span>scheduled for {{ $b->scheduled_at->format('d M Y H:i') }}</span>@endif
+                            @if ($b->scheduled_at)<span>scheduled for {{ \App\Support\Clock::show($b->scheduled_at) }}</span>@endif
                             <span>{{ $b->from }}</span>
                         </p>
                     </div>

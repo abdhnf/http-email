@@ -13,6 +13,6 @@
 <span {{ $attributes->class('inline-flex flex-wrap items-center gap-x-2 gap-y-1') }}>
     <x-ui.badge :$tone><span class="ui-dot" aria-hidden="true"></span>{{ $label }}</x-ui.badge>
     @if ($lastSeen && ! in_array($state, ['off', 'disabled'], true))
-        <span class="text-sm text-muted-foreground">Last contact <time datetime="{{ $lastSeen->toIso8601String() }}" title="{{ $lastSeen->format('j M Y, H:i') }} UTC">{{ $lastSeen->diffForHumans() }}</time></span>
+        <span class="text-sm text-muted-foreground">Last contact <time datetime="{{ $lastSeen->toIso8601String() }}" title="{{ \App\Support\Clock::show($lastSeen) }}">{{ $lastSeen->diffForHumans() }}</time></span>
     @endif
 </span>

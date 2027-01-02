@@ -14,6 +14,7 @@ use App\Models\Setting;
 use App\Models\Template;
 use App\Routing\SendVia;
 use App\Support\Address;
+use App\Support\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
@@ -55,7 +56,7 @@ class Wizard extends Component
 
     public function mount(): void
     {
-        $this->form['name'] = 'Broadcast '.now()->format('d M Y');
+        $this->form['name'] = 'Broadcast '.Clock::now()->format('d M Y');
         $this->form['from'] = (string) Setting::get('default_from');
         $this->form['html'] = "<h1>Halo {{ name }}</h1>\n<p>Write your message here.</p>\n"
             .'<p><a href="{{ unsubscribe_url }}">Berhenti berlangganan</a></p>';
@@ -156,7 +157,7 @@ class Wizard extends Component
         app(BroadcastLauncher::class)->start($broadcast);
 
         session()->flash('toast', $broadcast->status === 'scheduled'
-            ? "Broadcast scheduled for {$broadcast->scheduled_at->format('d M Y H:i')}"
+            ? 'Broadcast scheduled for '.Clock::show($broadcast->scheduled_at)
             : 'Broadcast started');
 
         return $this->redirectRoute('broadcasts.show', $broadcast, navigate: true);
@@ -196,14 +197,14 @@ class Wizard extends Component
         }
 
         try {
-            $at = CarbonImmutable::parse($raw);
+            $at = Clock::read($raw);
         } catch (Throwable) {
             return ['scheduled' => true, 'label' => $raw, 'hint' => 'Date not recognized'];
         }
 
         return [
             'scheduled' => true,
-            'label' => $at->format('d M Y, H:i'),
+            'label' => Clock::show($at, 'd M Y, H:i'),
             'hint' => $at->isFuture() ? 'Waiting for its date' : 'This date has passed',
         ];
     }
@@ -327,7 +328,7 @@ class Wizard extends Component
         }
 
         try {
-            $at = CarbonImmutable::parse((string) $this->form['scheduled_at']);
+            $at = Clock::read((string) $this->form['scheduled_at']);
         } catch (Throwable) {
             return null;
         }

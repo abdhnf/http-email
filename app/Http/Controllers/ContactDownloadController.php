@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Contacts\ContactTemplateWriter;
 use App\Models\Contact;
 use App\Models\ContactImport;
+use App\Support\Clock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -67,15 +68,15 @@ class ContactDownloadController extends Controller
                         $contact->lists->pluck('name')->implode(', '),
                         collect($contact->custom ?? [])->map(fn ($v, $k) => "{$k}={$v}")->implode('; '),
                         $contact->source,
-                        $contact->subscribed_at?->toIso8601String(),
-                        $contact->unsubscribed_at?->toIso8601String(),
-                        $contact->created_at?->toIso8601String(),
+                        Clock::local($contact->subscribed_at)?->toIso8601String(),
+                        Clock::local($contact->unsubscribed_at)?->toIso8601String(),
+                        Clock::local($contact->created_at)?->toIso8601String(),
                     ]));
                 }
             });
 
             fclose($out);
-        }, 'contacts-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+        }, 'contacts-'.Clock::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
     }
 
     /** Rows that failed during one import, so they can be fixed and re-uploaded. */

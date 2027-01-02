@@ -2,6 +2,22 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-02: times in WIB
+
+Run `npm run build`, `php artisan view:clear` and `php artisan config:cache`, then `php artisan queue:restart`. No migration: stored times stay UTC.
+
+**Changed**
+
+- The dashboard, the Mini App, exports and quoted mail show times in Asia/Jakarta. Set `MAILROUTE_TIMEZONE` for another zone.
+- A time typed into *Send email* or a broadcast is read in that zone. It was UTC before. Emails and broadcasts already scheduled keep their moment.
+- "Today" and the days in the charts start at midnight in that zone. Daily provider limits still reset at 00:00 UTC (07:00 WIB).
+- The API still answers in UTC, and reads a `scheduled_at` without an offset as UTC.
+
+**Fixed**
+
+- `scheduled_at` with an offset, such as `2027-01-05T09:00:00+07:00`, lost that offset: the email left 7 hours late.
+- The database session is now always UTC. On a server set to another zone, two timestamps were written in local time.
+
 ## 2027-01-02: default sender for inbox mail through a chosen provider
 
 Run `npm run build` and `php artisan view:clear`, then `php artisan queue:restart`. No migration.

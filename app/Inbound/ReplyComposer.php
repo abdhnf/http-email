@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Routing\SendVia;
 use App\Services\EmailIntake;
 use App\Support\Address;
+use App\Support\Clock;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -203,7 +204,7 @@ class ReplyComposer
         }
 
         // The quote is the text of the original in both parts: its own HTML could restyle or break the reply.
-        $intro = "On {$email->received_at->format('j M Y, H:i')} UTC, {$this->from($email)} wrote:";
+        $intro = 'On '.Clock::withOffset($email->received_at).", {$this->from($email)} wrote:";
         $original = $this->plainText($email);
         $lines = array_map(fn ($line) => rtrim('> '.$line), preg_split('/\r\n|\r|\n/', $original));
 
@@ -220,7 +221,7 @@ class ReplyComposer
         $header = implode("\n", array_filter([
             '---------- Forwarded message ----------',
             'From: '.$this->from($email),
-            'Date: '.$email->received_at->format('j M Y, H:i').' UTC',
+            'Date: '.Clock::withOffset($email->received_at),
             'Subject: '.($email->subject ?? '(no subject)'),
             'To: '.implode(', ', $email->to ?? [$email->envelope_to]),
             $email->cc ? 'Cc: '.implode(', ', $email->cc) : null,

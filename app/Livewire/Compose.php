@@ -7,10 +7,12 @@ use App\Models\Email;
 use App\Models\Setting;
 use App\Routing\SendVia;
 use App\Services\EmailIntake;
+use App\Support\Clock;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Throwable;
 
 #[Title('Send email')]
 class Compose extends Component
@@ -94,7 +96,7 @@ class Compose extends Component
             'html' => $this->format === 'html' && trim($this->html) !== '' ? $this->html : null,
             'text' => trim($this->text) !== '' ? $this->text : null,
             'tags' => $tags ?: null,
-            'scheduled_at' => $this->scheduleAt !== '' ? $this->scheduleAt : null,
+            'scheduled_at' => $this->schedule(),
         ], fn ($v) => $v !== null && $v !== '' && $v !== []);
 
         try {
@@ -115,6 +117,16 @@ class Compose extends Component
         session()->flash('toast', $email->status === 'scheduled' ? 'Email scheduled' : 'Email queued for delivery');
 
         return $this->redirectRoute('emails.show', $email, navigate: true);
+    }
+
+    /** The chosen time as UTC. What is not a date goes on as it is, and is refused with the other fields. */
+    private function schedule(): ?string
+    {
+        try {
+            return $this->scheduleAt !== '' ? Clock::read($this->scheduleAt)->toIso8601String() : null;
+        } catch (Throwable) {
+            return $this->scheduleAt;
+        }
     }
 
     public function render()

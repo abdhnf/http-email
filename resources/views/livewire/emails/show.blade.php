@@ -70,8 +70,8 @@
                         <span class="mt-1.5 size-[11px] shrink-0 rounded-full border-2 border-foreground bg-card"></span>
                         <div class="text-sm">
                             <p>Accepted</p>
-                            <p class="text-sm text-muted-foreground">{{ $email->created_at->format('j M Y, H:i:s') }}{{ $email->apiKey ? ' · key '.$email->apiKey->name : '' }}</p>
-                            @if ($email->scheduled_at)<p class="text-sm text-muted-foreground">Scheduled for {{ $email->scheduled_at->format('j M Y, H:i') }}</p>@endif
+                            <p class="text-sm text-muted-foreground">{{ \App\Support\Clock::show($email->created_at, 'j M Y, H:i:s') }}{{ $email->apiKey ? ' · key '.$email->apiKey->name : '' }}</p>
+                            @if ($email->scheduled_at)<p class="text-sm text-muted-foreground">Scheduled for {{ \App\Support\Clock::show($email->scheduled_at) }}</p>@endif
                             <p class="text-sm text-muted-foreground">{{ $email->forced_provider_id ? 'Chosen provider: '.($email->chosenProvider?->name ?? 'deleted') : 'Route: '.($email->routingRule?->name ?? ($email->attempts ? 'none (all providers)' : 'pending')) }}</p>
                         </div>
                     </li>
@@ -81,7 +81,7 @@
                             <span @class(['mt-1.5 size-[11px] shrink-0 rounded-full', 'bg-ok' => $a->status === 'sent', 'bg-bad' => $a->status === 'failed', 'bg-muted-foreground/60' => $a->status === 'skipped'])></span>
                             <div class="min-w-0 text-sm">
                                 <p>{{ ucfirst($a->status) }} via {{ $a->provider?->name ?? 'deleted provider' }}</p>
-                                <p class="text-sm text-muted-foreground">{{ $a->created_at->format('H:i:s') }} · {{ $a->duration_ms }} ms{{ $a->error_code ? ' · '.$a->error_code : '' }}</p>
+                                <p class="text-sm text-muted-foreground">{{ \App\Support\Clock::show($a->created_at, 'H:i:s') }} · {{ $a->duration_ms }} ms{{ $a->error_code ? ' · '.$a->error_code : '' }}</p>
                                 @if ($a->error_message)
                                     <p class="mt-1 break-words text-sm text-bad">{{ \Illuminate\Support\Str::limit($a->error_message, 300) }}</p>
                                 @endif

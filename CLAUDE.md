@@ -20,6 +20,7 @@ Self-hosted email router: Resend-compatible HTTP API in front of many SMTP/HTTP 
 
 ## Conventions
 - PostgreSQL only (jsonb, `ON CONFLICT`, `ilike`). No Redis: queue, cache and rate limiter use the database.
+- Times are stored and calculated in UTC, also in the database session. `App\Support\Clock` is the only way to show a time (`show()`, with its zone), to read one from a form (`read()`) or to group by day (`sql()`). Call `->utc()` on a local time before it goes into a query. Tests run with `MAILROUTE_TIMEZONE=UTC`; `DisplayTimezoneTest` covers WIB.
 - API routes have no `/api` prefix (they mirror api.resend.com); the dashboard lives under `/dashboard`.
 - Tests use the `testing` schema (`DB_SEARCH_PATH` in phpunit.xml) and `Tests\Support\FakeDriverFactory` instead of real providers.
 - Commit and push to GitHub after each completed change.

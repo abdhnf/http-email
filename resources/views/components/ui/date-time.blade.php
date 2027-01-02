@@ -1,9 +1,9 @@
 @props(['id', 'placeholder' => 'Pick a date'])
 
-{{-- A date and a time as one value, "2026-12-27T09:00" or empty, in the app's time zone. Days gone by cannot be chosen. --}}
+{{-- A date and a time as one value, "2026-12-27T09:00" or empty, in the time zone people see (App\Support\Clock). Days gone by cannot be chosen. --}}
 @php($field = $attributes->wire('model')->value())
 
-<div x-data="uiDateTime({ now: '{{ now()->format('Y-m-d\TH:i') }}' })" x-modelable="value" {{ $attributes->class('ui-date-time') }}>
+<div x-data="uiDateTime({ now: '{{ \App\Support\Clock::now()->format('Y-m-d\TH:i') }}' })" x-modelable="value" {{ $attributes->class('ui-date-time') }}>
     <button type="button" id="{{ $id }}" x-ref="date" class="ui-field ui-date-trigger" x-on:click="openCalendar()"
             aria-haspopup="dialog" aria-expanded="false" x-bind:aria-expanded="calendar.open" @invalid($field, $id.'-value')>
         <x-ui.icon name="calendar" class="text-muted-foreground" />

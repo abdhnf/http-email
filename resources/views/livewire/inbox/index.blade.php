@@ -93,7 +93,7 @@
                                     @if ($sent && $sent->status !== 'sent')<span class="mt-1 block"><x-ui.status :status="$sent->status" /></span>@endif
                                     @if ($mailboxes->count() > 1 && $mailbox === '')<span class="block truncate text-xs text-muted-foreground">{{ $sent ? 'from' : 'to' }} {{ $thread->mailbox->address }}</span>@endif
                                 </span>
-                                <span class="hidden whitespace-nowrap text-sm text-muted-foreground md:block" data-tip="{{ $at }} UTC">{{ $at->diffForHumans(short: true) }}</span>
+                                <span class="hidden whitespace-nowrap text-sm text-muted-foreground md:block" data-tip="{{ \App\Support\Clock::show($at) }}">{{ $at->diffForHumans(short: true) }}</span>
                             </a>
                         </li>
                     @endforeach

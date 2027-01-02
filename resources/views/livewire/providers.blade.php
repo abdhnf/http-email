@@ -6,7 +6,7 @@
         </x-slot:actions>
     </x-ui.page-header>
 
-    <p class="mb-3 text-sm text-muted-foreground">Hourly limits reset on the hour and daily limits at 00:00 UTC (07:00 WIB). "Sent 24h" is a rolling 24 hours, so it can be higher than the daily count.</p>
+    <p class="mb-3 text-sm text-muted-foreground">Hourly limits reset on the hour and daily limits at {{ \App\Routing\QuotaManager::dailyReset() }}. "Sent 24h" is a rolling 24 hours, so it can be higher than the daily count.</p>
 
     <x-ui.card :padding="false">
         @forelse ($providers as $p)
@@ -36,12 +36,12 @@
 
                 @php $cells = count($usage[$p->id]) + 1; @endphp
                 <div class="grid w-full max-w-md grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] xl:w-[22rem] xl:shrink-0 xl:grid-cols-4" style="--cols: {{ max(2, $cells) }}">
-                    <div class="min-w-0 text-sm" data-tip="Emails sent in the last 24 hours (rolling). Not the same as the per-day limit, which counts the current UTC day.">
+                    <div class="min-w-0 text-sm" data-tip="Emails sent in the last 24 hours (rolling). Not the same as the per-day limit, which counts since the last daily reset.">
                         <p class="truncate text-muted-foreground">Sent 24h</p>
                         <p class="tabular-nums">{{ number_format($p->sent_24h) }}</p>
                     </div>
                     @forelse ($usage[$p->id] as $window => $u)
-                        <div @class(['min-w-0 text-sm', 'xl:col-start-2' => $window === 'minute', 'xl:col-start-3' => $window === 'hour', 'xl:col-start-4' => $window === 'day']) data-tip="{{ $window === 'minute' ? 'Resets every minute' : ($window === 'hour' ? 'Resets on the hour (UTC)' : 'Resets at 00:00 UTC') }}">
+                        <div @class(['min-w-0 text-sm', 'xl:col-start-2' => $window === 'minute', 'xl:col-start-3' => $window === 'hour', 'xl:col-start-4' => $window === 'day']) data-tip="{{ $window === 'minute' ? 'Resets every minute' : ($window === 'hour' ? 'Resets on the hour' : 'Resets at '.\App\Routing\QuotaManager::dailyReset()) }}">
                             <p class="truncate text-muted-foreground">Per {{ $window }}</p>
                             <p class="tabular-nums">{{ $u['used'] }}<span class="text-muted-foreground">/{{ $u['limit'] }}</span></p>
                             <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">

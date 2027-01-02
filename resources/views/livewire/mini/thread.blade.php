@@ -64,7 +64,7 @@
                         <span class="flex items-baseline gap-2">
                             @if (! $sent && ! $email->is_read)<span class="size-2 shrink-0 self-center rounded-full bg-primary"></span><span class="sr-only">Unread</span>@endif
                             <span class="min-w-0 break-words">{{ $name }}</span>
-                            <span class="ml-auto shrink-0 text-sm text-muted-foreground">{{ $at->format($at->isCurrentYear() ? 'j M, H:i' : 'j M Y, H:i') }}</span>
+                            <span class="ml-auto shrink-0 text-sm text-muted-foreground">{{ \App\Support\Clock::local($at)->format(\App\Support\Clock::local($at)->isCurrentYear() ? 'j M, H:i' : 'j M Y, H:i') }}</span>
                         </span>
                         @if ($isOpen)
                             <span class="mt-0.5 block break-words text-sm text-muted-foreground">
@@ -151,7 +151,7 @@
             </li>
         @endforeach
     </ol>
-    <p class="mt-4 text-sm text-muted-foreground">Times are in {{ config('app.timezone') }}.{{ $canReply ? '' : ' You can read this mailbox but not answer from it.' }}</p>
+    <p class="mt-4 text-sm text-muted-foreground">Times are in {{ \App\Support\Clock::label() }}.{{ $canReply ? '' : ' You can read this mailbox but not answer from it.' }}</p>
     @if ($canReply && $latest)
         <x-ui.button size="lg" class="mini-main mt-4 w-full" x-data="miniMain" wire:key="main-reply" wire:click="compose('{{ $latest->id }}', 'reply')" wire:loading.attr="disabled" wire:target="compose">Reply</x-ui.button>
     @endif

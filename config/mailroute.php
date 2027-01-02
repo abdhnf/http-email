@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // The time zone of every time in the dashboard, the Mini App and quoted mail. Storage stays UTC.
+    'display_timezone' => env('MAILROUTE_TIMEZONE') ?: 'Asia/Jakarta',
+
     // Requests per minute per API key on the public email API.
     'api_rate_limit' => (int) env('MAILROUTE_API_RATE_LIMIT', 600),
 

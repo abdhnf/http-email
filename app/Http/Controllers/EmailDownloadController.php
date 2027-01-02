@@ -8,6 +8,7 @@ use App\Mail\OutgoingMessage;
 use App\Models\Email;
 use App\Models\EmailAttachment;
 use App\Support\Address;
+use App\Support\Clock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -62,7 +63,7 @@ class EmailDownloadController extends Controller
                 foreach ($emails as $e) {
                     fputcsv($out, array_map([self::class, 'safeCell'], [
                         $e->id,
-                        $e->created_at?->toIso8601String(),
+                        Clock::local($e->created_at)?->toIso8601String(),
                         $e->status,
                         $e->from,
                         implode(', ', $e->to ?? []),
@@ -72,14 +73,14 @@ class EmailDownloadController extends Controller
                         $e->provider?->name,
                         $e->provider_message_id,
                         $e->attempts,
-                        $e->sent_at?->toIso8601String(),
+                        Clock::local($e->sent_at)?->toIso8601String(),
                         $e->failed_reason,
                         collect($e->tags ?? [])->map(fn ($t) => $t['name'].':'.($t['value'] ?? ''))->implode(' '),
                     ]));
                 }
             });
             fclose($out);
-        }, 'emails-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+        }, 'emails-'.Clock::now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
     }
 
     /** Stop spreadsheet apps from treating a cell as a formula. */

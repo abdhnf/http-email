@@ -63,6 +63,10 @@ return [
     | will be used by the PHP date and date-time functions. The timezone
     | is set to "UTC" by default as it is suitable for most use cases.
     |
+    | Not configurable on purpose: every stored time is UTC without an offset, so
+    | another value would shift all of them. For the time people see, set
+    | MAILROUTE_TIMEZONE (config/mailroute.php).
+    |
     */
 
     'timezone' => 'UTC',

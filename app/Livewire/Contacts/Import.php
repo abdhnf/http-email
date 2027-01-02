@@ -7,6 +7,7 @@ use App\Contacts\XlsxContactReader;
 use App\Jobs\ImportContactsJob;
 use App\Models\ContactImport;
 use App\Models\ContactList;
+use App\Support\Clock;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -286,7 +287,7 @@ class Import extends Component
             return ContactList::findOrFail($this->listId)->id;
         }
 
-        $name = trim($this->listName) !== '' ? trim($this->listName) : 'Import '.now()->format('d M Y H:i');
+        $name = trim($this->listName) !== '' ? trim($this->listName) : 'Import '.Clock::now()->format('d M Y H:i');
 
         return ContactList::firstOrCreate(['name' => Str::limit($name, 80, '')])->id;
     }

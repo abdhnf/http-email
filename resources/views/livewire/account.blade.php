@@ -76,7 +76,7 @@
                         <div class="min-w-0 space-y-4 self-center text-sm">
                             <p>Scan the code with the camera of the phone that has Telegram, or open it on this device. Telegram then asks you to confirm.</p>
                             <a href="{{ $telegramLink }}" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn--primary max-sm:w-full">Open Telegram</a>
-                            <p class="text-muted-foreground">Works once, until {{ \Illuminate\Support\Carbon::createFromTimestamp($telegramLinkUntil, config('app.timezone'))->format('H:i') }} {{ config('app.timezone') }}. Do not share it: whoever opens it gets your inbox.</p>
+                            <p class="text-muted-foreground">Works once, until {{ \App\Support\Clock::show(\Illuminate\Support\Carbon::createFromTimestamp($telegramLinkUntil), 'H:i') }}. Do not share it: whoever opens it gets your inbox.</p>
                         </div>
                     </div>
                 @endif

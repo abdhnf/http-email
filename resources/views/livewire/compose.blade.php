@@ -76,7 +76,7 @@
                         <label for="c-schedule" class="ui-label">Send at</label>
                         <x-ui.date-time id="c-schedule" wire:model="scheduleAt" placeholder="Now" />
                         <x-ui.error for="scheduleAt" />
-                        <p class="mt-1.5 text-xs text-muted-foreground">Times are in {{ config('app.timezone') }}, where it is {{ now()->format('H:i') }} now.</p>
+                        <p class="mt-1.5 text-xs text-muted-foreground">It is now {{ \App\Support\Clock::show(now(), 'H:i') }}.</p>
                     </div>
                     <div>
                         <label for="c-via" class="ui-label">Send via</label>

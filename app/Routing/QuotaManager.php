@@ -3,6 +3,7 @@
 namespace App\Routing;
 
 use App\Models\Provider;
+use App\Support\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -123,5 +124,13 @@ class QuotaManager
     public function prune(): int
     {
         return DB::table('provider_usage')->where('bucket_start', '<', now('UTC')->subDays(2))->delete();
+    }
+
+    /** When the daily limits start again, on the clock people see: "07:00 WIB (00:00 UTC)". */
+    public static function dailyReset(): string
+    {
+        $reset = Clock::show(CarbonImmutable::now('UTC')->startOfDay(), 'H:i');
+
+        return $reset === '00:00 UTC' ? $reset : "{$reset} (00:00 UTC)";
     }
 }

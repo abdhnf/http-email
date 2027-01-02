@@ -210,6 +210,7 @@
                         <div class="mt-3 sm:w-80">
                             <label for="wz-when" class="sr-only">Date</label>
                             <x-ui.date-time id="wz-when" wire:model="form.scheduled_at" />
+                            <p class="mt-1.5 text-xs text-muted-foreground">It is now {{ \App\Support\Clock::show(now(), 'H:i') }}.</p>
                             <x-ui.error for="form.scheduled_at" />
                         </div>
                     @endif

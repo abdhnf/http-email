@@ -22,7 +22,7 @@
         <x-ui.status :status="$broadcast->status" />
         @if ($broadcast->list)<span class="rounded-sm bg-muted px-1.5 text-xs text-muted-foreground">{{ $broadcast->list->name }}</span>@endif
         @if ($broadcast->scheduled_at && $broadcast->status === 'scheduled')
-            <span class="text-sm text-muted-foreground">scheduled for {{ $broadcast->scheduled_at->format('d M Y H:i') }}</span>
+            <span class="text-sm text-muted-foreground">scheduled for {{ \App\Support\Clock::show($broadcast->scheduled_at) }}</span>
         @endif
         @if ($broadcast->started_at)<span class="text-sm text-muted-foreground">started {{ $broadcast->started_at->diffForHumans() }}</span>@endif
         @if ($broadcast->finished_at)<span class="text-sm text-muted-foreground">finished {{ $broadcast->finished_at->diffForHumans() }}</span>@endif

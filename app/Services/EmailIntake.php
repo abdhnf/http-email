@@ -333,6 +333,7 @@ class EmailIntake
         dispatch($job)->afterCommit();
     }
 
+    /** Always UTC: the offset of a date such as 09:00+07:00 would be lost when it is stored. */
     public function parseSchedule(string $value): ?CarbonImmutable
     {
         $value = trim($value);
@@ -341,7 +342,7 @@ class EmailIntake
         }
 
         try {
-            return CarbonImmutable::parse($value);
+            return CarbonImmutable::parse($value)->utc();
         } catch (Throwable) {
             return null;
         }

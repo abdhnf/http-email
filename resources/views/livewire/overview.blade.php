@@ -1,6 +1,6 @@
 <div wire:poll.30s.visible>
     @php
-        $hour = now()->hour;
+        $hour = \App\Support\Clock::now()->hour;
         $greeting = $hour < 11 ? 'Good morning' : ($hour < 15 ? 'Good afternoon' : ($hour < 19 ? 'Good evening' : 'Good night'));
         $statusMeta = [
             'sent' => ['Delivered', 'var(--chart-1)'],
@@ -222,7 +222,7 @@
                 <div class="mt-6 border-t border-border pt-4">
                     <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                         <h3 class="text-sm">Quota right now</h3>
-                        <p class="text-xs text-muted-foreground">Hourly limits reset on the hour, daily limits at 00:00 UTC.</p>
+                        <p class="text-xs text-muted-foreground">Hourly limits reset on the hour, daily limits at {{ \App\Routing\QuotaManager::dailyReset() }}.</p>
                     </div>
                     <ul class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
                         @foreach ($quotaRows as $q)

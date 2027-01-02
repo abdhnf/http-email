@@ -11,6 +11,7 @@ use App\Models\Provider;
 use App\Routing\CircuitBreaker;
 use App\Routing\EmailRouter;
 use App\Routing\QuotaManager;
+use App\Support\Clock;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -196,7 +197,7 @@ class SendEmailJob implements ShouldQueue
 
         $email->forceFill([
             'status' => 'queued',
-            'failed_reason' => mb_substr('Waiting for sending capacity until '.$at->copy()->utc()->format('H:i').' UTC. '.$reason, 0, 2000),
+            'failed_reason' => mb_substr('Waiting for sending capacity until '.Clock::show($at, 'H:i').'. '.$reason, 0, 2000),
         ])->save();
 
         self::dispatch($email->id)->delay(now()->addSeconds($delay));
