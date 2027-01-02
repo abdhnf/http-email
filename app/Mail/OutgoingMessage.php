@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Email;
 use App\Models\Provider;
+use App\Support\Address as MailAddress;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Mime\Address;
 
@@ -68,13 +69,14 @@ final class OutgoingMessage
      * (keeping the display name of the original when the default has none) and the original sender
      * becomes the Reply-To, so replies still reach whoever the email was written for.
      *
-     * Mail from an inbox always keeps the mailbox address: EmailRouter::canSend() has already left out the
-     * providers whose default sender is on another domain, or somebody chose this one knowingly.
+     * Mail from an inbox keeps the mailbox address when the default sender is on the same domain. One on another
+     * domain gets here only when somebody chose that provider (see EmailRouter::canSend()), and then replaces it
+     * like for any other mail: the provider may not know the mailbox domain, and can drop the email after accepting it.
      */
     public function forProvider(Provider $provider): self
     {
         $default = trim((string) $provider->from_address);
-        if ($default === '' || $this->fromMailbox) {
+        if ($default === '' || ($this->fromMailbox && MailAddress::domainOf($default) === MailAddress::domainOf($this->from))) {
             return $this;
         }
 
@@ -102,6 +104,7 @@ final class OutgoingMessage
             headers: $this->headers,
             tags: $this->tags,
             attachments: $this->attachments,
+            fromMailbox: $this->fromMailbox,
         );
     }
 

@@ -112,7 +112,7 @@
                 <div>
                     <label for="p-from" class="ui-label">Default sender (From)</label>
                     <input id="p-from" wire:model="form.from_address" @invalid('form.from_address') class="ui-field" placeholder="Acme <noreply@your-verified-domain.com>" autocomplete="off">
-                    <p class="mt-1.5 text-sm text-muted-foreground">Mail sent through this provider uses this From, and the original sender becomes the Reply-To. Use an address on a domain verified with this provider. Leave blank to send with each email's own From. Inbox replies keep their mailbox address and skip this provider when it is on another domain.</p>
+                    <p class="mt-1.5 text-sm text-muted-foreground">Mail sent through this provider uses this From, and the original sender becomes the Reply-To. Use an address on a domain verified with this provider. Leave blank to send with each email's own From. Inbox mail keeps its mailbox address and skips this provider when it is on another domain, unless somebody chooses it under Send via. Then it uses this From too.</p>
                     <x-ui.error for="form.from_address" />
                 </div>
 

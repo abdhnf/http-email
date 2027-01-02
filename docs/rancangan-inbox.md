@@ -381,10 +381,14 @@ Email masuk adalah konten tidak tepercaya, berbeda dari email keluar yang dituli
 - Kutipan email asli di balasan selalu berupa teks, juga di bagian HTML, supaya markup pengirim tidak ikut masuk.
 - Meneruskan menyertakan lampiran asli, dengan batas 40 MB yang sudah ada.
 
-**Perhatian pada provider:** email dari Inbox selalu berangkat dengan alamat mailbox. *Default sender* provider tidak
+**Perhatian pada provider:** email dari Inbox berangkat dengan alamat mailbox. *Default sender* di domain yang sama tidak
 menggantinya, dan provider yang *Default sender*-nya di domain lain dilewati, juga sebagai cadangan terakhir. Provider
 tanpa *Default sender* tetap dicoba, jadi pastikan domain mailbox (misalnya `uns.web.id`) sudah terverifikasi di sana.
 Kalau tidak ada provider aktif yang cocok, email langsung `failed` dengan penjelasannya.
+
+Pengecualian: provider yang dipilih sendiri lewat **Send via**. Kalau *Default sender*-nya di domain lain, email berangkat dengan
+alamat itu dan mailbox menjadi Reply-To, sama seperti halaman Send. Provider seperti Brevo menerima pengirim yang tidak terdaftar
+lewat SMTP lalu membuangnya, jadi mailroute tidak akan tahu kalau alamat mailbox dipertahankan.
 
 ### 6.5 Telegram
 

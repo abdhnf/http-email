@@ -25,7 +25,7 @@
     <div>
         <label for="m-via" class="ui-label">Send via</label>
         <x-ui.select id="m-via" wire:model="via" :options="$viaOptions" />
-        <p class="mt-1.5 text-sm text-muted-foreground">A provider you choose is the only one used. One that usually sends for another domain works only if this domain is verified there too.</p>
+        <p class="mt-1.5 text-sm text-muted-foreground">A provider you choose is the only one used. One marked “sends as” uses that address as From, and answers still come to this mailbox.</p>
         <x-ui.error for="via" />
     </div>
 @endif

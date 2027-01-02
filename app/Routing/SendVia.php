@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 final class SendVia
 {
     /**
-     * @param  string|null  $mailboxDomain  for mail from an inbox, to mark providers that usually send for another domain
+     * @param  string|null  $mailboxDomain  for mail from an inbox, to mark providers that replace the mailbox address by their default sender
      * @return array<string, string> value => label
      */
     public static function options(?string $mailboxDomain = null): array
@@ -27,7 +27,7 @@ final class SendVia
         foreach (Provider::where('is_active', true)->orderBy('priority')->orderBy('id')->get() as $provider) {
             $default = Address::domainOf((string) $provider->from_address);
             $other = $mailboxDomain !== null && $default !== '' && $default !== $mailboxDomain;
-            $options["provider:{$provider->id}"] = "Provider: {$provider->name}".($other ? " (usually @{$default})" : '');
+            $options["provider:{$provider->id}"] = "Provider: {$provider->name}".($other ? ' (sends as '.Address::emailOnly($provider->from_address).')' : '');
         }
 
         return $options;

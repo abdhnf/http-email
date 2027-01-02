@@ -129,8 +129,8 @@ class EmailRouter
 
     /**
      * Mail from an inbox has to leave with the address of its mailbox, so it skips every provider whose default
-     * sender is on another domain, unless somebody chose that provider for it. Then it keeps its address all the
-     * same, and the provider refuses it when the domain is not verified there. All other mail may use any provider.
+     * sender is on another domain, unless somebody chose that provider for it. Then it leaves from that default
+     * sender, with the mailbox as Reply-To. All other mail may use any provider.
      */
     public function canSend(Provider $provider, Email $email): bool
     {

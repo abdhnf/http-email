@@ -257,18 +257,34 @@ class InboxReplyTest extends TestCase
         $page = Livewire::actingAs($sender)->test(Show::class, ['thread' => $email->thread->uuid]);
         in_array($failed->id, $page->get('open'), true) || $page->call('toggle', $failed->id);
 
-        $page->assertSee('No active provider can send from @uns.test')->assertSee('Provider: Other (usually @other.test)')->assertSee('Send again')
+        $page->assertSee('No active provider can send from @uns.test')->assertSee('Provider: Other (sends as noreply@other.test)')->assertSee('Send again')
             ->set("again.{$failed->id}", 'provider:999999')->call('sendAgain', $failed->id)->assertDispatched('toast', type: 'error');
         $this->assertSame('failed', $failed->fresh()->status);
 
         $page->set("again.{$failed->id}", $choice)->call('sendAgain', $failed->id)->assertDispatched('toast', message: 'Queued for delivery');
         $this->assertSame('sent', $failed->fresh()->status);
-        // Still from the mailbox, never from the default sender of the provider.
-        $this->assertSame('info@uns.test', Address::emailOnly($this->drivers->messages[0]->from));
+        // The provider may not know the mailbox domain, so its default sender is used and answers go to the mailbox.
+        $this->assertSame('"Other" <noreply@other.test>', $this->drivers->messages[0]->from);
+        $this->assertSame(['info@uns.test'], $this->drivers->messages[0]->replyTo);
+        $this->assertSame('info@uns.test', Address::emailOnly($failed->fresh()->from));
 
         // A message that left cannot be sent twice.
         $page->call('sendAgain', $failed->id)->assertDispatched('toast', message: 'This message is already on its way');
         $this->assertCount(1, $this->drivers->sent);
+    }
+
+    public function test_a_chosen_provider_keeps_the_mailbox_address_unless_its_default_sender_is_on_another_domain(): void
+    {
+        $this->providers(['Same' => 'noreply@uns.test', 'Open' => null, 'Other' => 'noreply@other.test']);
+        $sent = $this->send($this->received($this->fixture('sederhana')));
+
+        foreach (['Same' => 'info@uns.test', 'Open' => 'info@uns.test', 'Other' => 'noreply@other.test'] as $name => $from) {
+            Email::query()->update(['status' => 'queued', 'forced_provider_id' => Provider::where('name', $name)->value('id')]);
+            dispatch_sync(new SendEmailJob($sent->id));
+            $message = collect($this->drivers->messages)->last();
+            $this->assertSame([$from, 'Info UNS'], [Address::emailOnly($message->from), Address::displayName($message->from)], $name);
+            $this->assertSame(['info@uns.test'], $message->replyTo);
+        }
     }
 
     public function test_choosing_a_provider_needs_the_right_to_send(): void

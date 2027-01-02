@@ -2,6 +2,14 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-02: default sender for inbox mail through a chosen provider
+
+Run `npm run build` and `php artisan view:clear`, then `php artisan queue:restart`. No migration.
+
+**Fixed**
+
+- Inbox mail sent through a provider you choose now leaves from the *Default sender* of that provider when it is on another domain, with the mailbox as Reply-To, like mail from Send email. Before, it kept the mailbox address, and a provider such as Brevo accepted the email and then dropped it. *Send via* shows the address that will be used.
+
 ## 2027-01-02: choose how an email is sent
 
 Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.
@@ -16,7 +24,7 @@ Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.
 
 - *Router settings* has tabs: Sending, Broadcasts, Inbox and Sign-in. A link such as `/dashboard/settings#inbox` opens one.
 
-Mail from the inbox still skips providers whose *Default sender* is on another domain. A provider somebody chooses is used all the same, and refuses the email if the domain is not verified there.
+Mail from the inbox still skips providers whose *Default sender* is on another domain. A provider somebody chooses is used all the same.
 
 ## 2027-01-02: more in the Telegram Mini App
 
