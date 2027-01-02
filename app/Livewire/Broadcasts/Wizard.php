@@ -12,6 +12,7 @@ use App\Models\ContactList;
 use App\Models\RoutingRule;
 use App\Models\Setting;
 use App\Models\Template;
+use App\Routing\SendVia;
 use App\Support\Address;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,7 +42,7 @@ class Wizard extends Component
         'subject' => '',
         'html' => '',
         'text' => '',
-        'route' => '',
+        'via' => '',
         'per_minute' => '',
         'schedule_mode' => 'now',
         'scheduled_at' => '',
@@ -125,13 +126,14 @@ class Wizard extends Component
             $field = (string) array_key_first($e->errors());
             $this->step = match (true) {
                 str_starts_with($field, 'form.name'), str_starts_with($field, 'form.list_id') => 1,
-                in_array($field, ['form.route', 'form.per_minute', 'form.schedule_mode', 'form.scheduled_at'], true) => 3,
+                in_array($field, ['form.via', 'form.per_minute', 'form.schedule_mode', 'form.scheduled_at'], true) => 3,
                 default => 2,
             };
 
             throw $e;
         }
 
+        $via = SendVia::payload($this->form['via']);
         $broadcast = Broadcast::create([
             'name' => trim($this->form['name']),
             'status' => 'draft',
@@ -143,7 +145,8 @@ class Wizard extends Component
             'contact_list_id' => $this->form['list_id'] ?: null,
             'from' => trim($this->form['from']),
             'reply_to' => trim($this->form['reply_to']) !== '' ? [trim($this->form['reply_to'])] : null,
-            'route' => trim($this->form['route']) !== '' ? trim($this->form['route']) : null,
+            'route' => isset($via['route']) ? RoutingRule::whereKey($via['route'])->value('name') : null,
+            'provider_id' => $via['provider'] ?? null,
             'per_minute' => $this->form['per_minute'] !== '' ? (int) $this->form['per_minute'] : null,
             'window' => (int) Setting::get('broadcast_window') ?: 300,
             'scheduled_at' => $this->scheduledAt(),
@@ -169,7 +172,7 @@ class Wizard extends Component
                 ->orderBy('name')
                 ->get(),
             'templates' => Template::orderBy('name')->get(),
-            'routes' => RoutingRule::where('is_active', true)->orderBy('priority')->get(),
+            'viaOptions' => SendVia::options(),
             'audience' => $audience,
             'preview' => $preview,
             'customKeys' => ContactFields::customKeys(),
@@ -304,13 +307,13 @@ class Wizard extends Component
     private function validateDelivery(): void
     {
         $this->validate([
-            'form.route' => ['nullable', 'string', Rule::exists('routing_rules', 'name')->where('is_active', true)],
+            'form.via' => ['nullable', Rule::in(array_keys(SendVia::options()))],
             'form.per_minute' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'form.schedule_mode' => ['required', Rule::in(['now', 'later'])],
             'form.scheduled_at' => ['nullable', 'required_if:form.schedule_mode,later', 'string'],
         ], [
             'form.scheduled_at.required_if' => 'Enter a date and time, or choose "Send now".',
-        ], ['form.route' => 'route', 'form.per_minute' => 'limit per minute', 'form.scheduled_at' => 'schedule']);
+        ], ['form.via' => 'route or provider', 'form.per_minute' => 'limit per minute', 'form.scheduled_at' => 'schedule']);
 
         if ($this->form['schedule_mode'] === 'later' && $this->scheduledAt() === null) {
             $this->addError('form.scheduled_at', 'That date was not recognized. Use a format like 2026-12-01 09:00.');

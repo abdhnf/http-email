@@ -72,7 +72,7 @@
                             <p>Accepted</p>
                             <p class="text-sm text-muted-foreground">{{ $email->created_at->format('j M Y, H:i:s') }}{{ $email->apiKey ? ' · key '.$email->apiKey->name : '' }}</p>
                             @if ($email->scheduled_at)<p class="text-sm text-muted-foreground">Scheduled for {{ $email->scheduled_at->format('j M Y, H:i') }}</p>@endif
-                            <p class="text-sm text-muted-foreground">Route: {{ $email->routingRule?->name ?? ($email->attempts ? 'none (all providers)' : 'pending') }}</p>
+                            <p class="text-sm text-muted-foreground">{{ $email->forced_provider_id ? 'Chosen provider: '.($email->chosenProvider?->name ?? 'deleted') : 'Route: '.($email->routingRule?->name ?? ($email->attempts ? 'none (all providers)' : 'pending')) }}</p>
                         </div>
                     </li>
                     @foreach ($email->attemptLogs as $a)

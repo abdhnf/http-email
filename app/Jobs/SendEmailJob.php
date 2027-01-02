@@ -71,7 +71,7 @@ class SendEmailJob implements ShouldQueue
 
             // Only a change to the providers can solve this, so waiting or retrying would just hide it.
             if ($router->senderIsRefused($email)) {
-                $this->markFailed($email, "No active provider can send from @{$email->fromDomain()}: each one has a default sender on another domain. Add a provider for this domain, or clear the default sender of one that has it verified.");
+                $this->markFailed($email, "No active provider can send from @{$email->fromDomain()}: each one has a default sender on another domain. Send it again through a provider you choose yourself, add a provider for this domain, or clear the default sender of one that has it verified.");
 
                 return;
             }

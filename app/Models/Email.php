@@ -30,6 +30,7 @@ class Email extends Model
             'reply_to' => 'array',
             'headers' => 'array',
             'tags' => 'array',
+            'forced_provider_id' => 'integer',
             'scheduled_at' => 'datetime',
             'sent_at' => 'datetime',
         ];
@@ -43,6 +44,12 @@ class Email extends Model
     public function provider(): BelongsTo
     {
         return $this->belongsTo(Provider::class);
+    }
+
+    /** The provider somebody chose for this email, instead of the routing rules. */
+    public function chosenProvider(): BelongsTo
+    {
+        return $this->belongsTo(Provider::class, 'forced_provider_id');
     }
 
     public function broadcast(): BelongsTo

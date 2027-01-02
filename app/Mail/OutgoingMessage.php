@@ -69,7 +69,7 @@ final class OutgoingMessage
      * becomes the Reply-To, so replies still reach whoever the email was written for.
      *
      * Mail from an inbox always keeps the mailbox address: EmailRouter::canSend() has already left out the
-     * providers whose default sender is on another domain.
+     * providers whose default sender is on another domain, or somebody chose this one knowingly.
      */
     public function forProvider(Provider $provider): self
     {

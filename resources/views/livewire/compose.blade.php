@@ -4,7 +4,7 @@
 @endphp
 
 <div>
-    <x-ui.page-header title="Send an email" description="Goes through the same queue, routing and failover as the API." />
+    <x-ui.page-header title="Send an email" description="Goes through the same queue as the API, with the routing rules or a provider you choose." />
 
     <form wire:submit="send" class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <x-ui.card>
@@ -79,9 +79,10 @@
                         <p class="mt-1.5 text-xs text-muted-foreground">Times are in {{ config('app.timezone') }}, where it is {{ now()->format('H:i') }} now.</p>
                     </div>
                     <div>
-                        <label for="c-route" class="ui-label">Route</label>
-                        <x-ui.select id="c-route" wire:model="route" :options="['' => 'Automatic'] + $routes->pluck('name', 'name')->all()" />
-                        <x-ui.error for="route" />
+                        <label for="c-via" class="ui-label">Send via</label>
+                        <x-ui.select id="c-via" wire:model="via" :options="$viaOptions" />
+                        <x-ui.error for="via" />
+                        <p class="mt-1.5 text-xs text-muted-foreground">A route falls back to other providers when its own fail. A provider you choose is the only one used.</p>
                     </div>
                     <div>
                         <label for="c-tags" class="ui-label">Tags <span class="text-muted-foreground">(optional)</span></label>

@@ -109,24 +109,32 @@ class EmailIntake
         return $data;
     }
 
+    private function applyDelivery(array $data, string $prefix): array
+    {
+        $delivery = $this->delivery($data['provider'] ?? null, $data['route'] ?? null, $prefix);
+        unset($data['provider'], $data['route']);
+
+        return ['delivery' => $delivery] + $data;
+    }
+
     /**
-     * Resolve `provider` and `route` (an id or a name) into $data['delivery']. Checked here rather than while
-     * sending, so a typing mistake is an error for the caller and not an email that left through something else.
+     * Resolve `provider` or `route` (an id or a name); neither means the routing rules. Checked here rather than
+     * while sending, so a typing mistake is an error for the caller and not an email that left through something else.
+     *
+     * @return array{provider_id: ?int, route: ?string}
      *
      * @throws ValidationException
      */
-    private function applyDelivery(array $data, string $prefix): array
+    public function delivery(mixed $provider, mixed $route, string $prefix = ''): array
     {
         $delivery = ['provider_id' => null, 'route' => null];
         $fail = fn (string $field, string $message) => throw ValidationException::withMessages([($prefix !== '' ? "{$prefix}." : '').$field => $message]);
 
-        if (filled($data['provider'] ?? null) && filled($data['route'] ?? null)) {
+        if (filled($provider) && filled($route)) {
             $fail('provider', 'Use either `provider` or `route`, not both.');
         }
 
-        foreach (['provider' => Provider::class, 'route' => RoutingRule::class] as $field => $model) {
-            $reference = $data[$field] ?? null;
-            unset($data[$field]);
+        foreach (['provider' => [Provider::class, $provider], 'route' => [RoutingRule::class, $route]] as $field => [$model, $reference]) {
             if (blank($reference)) {
                 continue;
             }
@@ -134,7 +142,7 @@ class EmailIntake
                 $fail($field, "Invalid `{$field}` field. It must be the name or id of a {$field}.");
             }
 
-            $found = $this->activeByReference($model, trim((string) $reference));
+            $found = $this->activeByReference($model, is_int($reference) ? $reference : trim($reference));
             if ($found->isEmpty()) {
                 $fail($field, "Invalid `{$field}` field. There is no active {$field} with this name or id.");
             }
@@ -146,16 +154,16 @@ class EmailIntake
             $delivery = $field === 'provider' ? ['provider_id' => $id, 'route' => null] : ['provider_id' => null, 'route' => (string) $id];
         }
 
-        return ['delivery' => $delivery] + $data;
+        return $delivery;
     }
 
-    /** A name wins over an id, and case does not matter, as in the X-Route header. */
-    private function activeByReference(string $model, string $reference): Collection
+    /** A number is an id. In text a name wins over an id, and case does not matter, as in the X-Route header. */
+    private function activeByReference(string $model, string|int $reference): Collection
     {
         $active = $model::where('is_active', true)->get();
-        $named = $active->filter(fn ($m) => strcasecmp($m->name, $reference) === 0);
+        $named = is_int($reference) ? collect() : $active->filter(fn ($m) => strcasecmp($m->name, $reference) === 0);
 
-        return $named->isNotEmpty() ? $named : $active->filter(fn ($m) => (string) $m->id === $reference);
+        return $named->isNotEmpty() ? $named : $active->filter(fn ($m) => (string) $m->id === (string) $reference);
     }
 
     /**
@@ -294,6 +302,26 @@ class EmailIntake
         $this->dispatch($email);
 
         return $email;
+    }
+
+    /**
+     * Queue a failed email again. Claimed in one statement, so two calls at once cannot send it twice.
+     *
+     * @param  array{provider_id: ?int, route: ?string}|null  $delivery  from delivery(); null keeps what was chosen before
+     * @return bool false when the email has not failed
+     */
+    public function retry(Email $email, ?array $delivery = null): bool
+    {
+        $claimed = Email::whereKey($email->id)->where('status', 'failed')->update(
+            ['status' => 'queued', 'failed_reason' => null, 'scheduled_at' => null]
+            + ($delivery === null ? [] : ['forced_provider_id' => $delivery['provider_id'], 'forced_route' => $delivery['route']])
+        );
+        if ($claimed === 0) {
+            return false;
+        }
+        $this->dispatch($email->refresh());
+
+        return true;
     }
 
     public function dispatch(Email $email): void

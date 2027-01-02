@@ -26,7 +26,7 @@ class Show extends Component
 
     public function render()
     {
-        $data = $this->conversation();
+        $data = $this->withAnswers($this->conversation());
 
         return view('livewire.inbox.show', $data)->title($data['thread']->subject ?? '(no subject)');
     }

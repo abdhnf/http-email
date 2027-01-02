@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendEmailJob;
+use App\Livewire\Compose;
+use App\Models\Contact;
 use App\Models\Email;
 use App\Models\Provider;
 use App\Models\Template;
@@ -10,6 +12,7 @@ use App\Routing\EmailRouter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /** Sending through a provider or route the caller names, with or without a template. */
@@ -158,5 +161,77 @@ class ChosenProviderTest extends TestCase
         $providers = $this->withToken($token)->getJson('/providers')->assertOk()->assertDontSee('hunter2')->assertDontSee('localhost');
         $this->assertSame([['A', true], ['B', true], ['Secret', false]], array_map(fn ($p) => [$p['name'], $p['available']], $providers->json('data')));
         $this->withToken($token)->getJson('/v1/routes')->assertOk()->assertJsonPath('data.0.providers', ['A', 'B']);
+    }
+
+    public function test_a_failed_email_keeps_its_choice_when_retried_unless_another_is_named(): void
+    {
+        [, $token] = $this->apiKey('email_access');
+        $rule = $this->rule('promo', ['C' => [1, 100]], ['conditions' => ['tag' => 'promo']]);
+        $retry = function (array $body, Email $email) use ($token) {
+            Email::query()->update(['status' => 'failed']);
+
+            return $this->withToken($token)->postJson("/emails/{$email->id}/retry", $body);
+        };
+        $this->token = $token;
+        $email = $this->sent($this->send(['provider' => 'B']));
+
+        $retry([], $email)->assertOk();
+        $this->assertSame('B', $email->fresh()->provider->name);
+
+        $retry(['route' => 'promo'], $email)->assertOk();
+        $this->assertSame(['C', null, (string) $rule->id], [$email->fresh()->provider->name, $email->fresh()->forced_provider_id, $email->fresh()->forced_route]);
+        $this->withToken($token)->getJson("/emails/{$email->id}")->assertJson(['provider' => 'C', 'route' => 'promo']);
+
+        $retry(['provider' => null], $email)->assertOk();
+        $this->assertSame(['A', null, null], [$email->fresh()->provider->name, $email->fresh()->forced_provider_id, $email->fresh()->forced_route]);
+
+        // A mistake changes nothing: the email stays failed.
+        $retry(['provider' => 'nope'], $email)->assertStatus(422);
+        $retry(['provider' => 'A', 'route' => 'promo'], $email)->assertStatus(422);
+        $this->assertSame('failed', $email->fresh()->status);
+    }
+
+    public function test_the_send_page_offers_routes_and_providers(): void
+    {
+        $this->provider('Paused', ['is_active' => false]);
+        $b = Provider::where('name', 'B')->value('id');
+        $this->actingAs($this->owner());
+        $page = fn (string $via) => Livewire::test(Compose::class)->set('from', 'a@acme.test')->set('to', 'user@example.com')
+            ->set('subject', 'Hi')->set('text', 'x')->set('via', $via)->call('send');
+
+        Livewire::test(Compose::class)->assertSee(['Automatic (routing rules)', 'Route: default', 'Provider: B'])->assertDontSee('Provider: Paused');
+        $page("provider:{$b}")->assertHasNoErrors();
+        $this->assertSame('B', Email::sole()->provider->name);
+
+        foreach (['provider:'.Provider::where('name', 'Paused')->value('id'), 'provider:999999', 'route:B', 'B'] as $bad) {
+            $page($bad)->assertHasErrors('via');
+        }
+        $this->assertSame(1, Email::count());
+
+        // A name made of digits is never mistaken for an ID.
+        $this->provider((string) $b);
+        $page("provider:{$b}")->assertHasNoErrors();
+        $this->assertSame(2, Email::where('forced_provider_id', $b)->count());
+    }
+
+    public function test_a_broadcast_goes_through_the_chosen_provider_only(): void
+    {
+        [, $token] = $this->apiKey();
+        Contact::create(['email' => 'raka@example.com']);
+        $create = fn (array $more) => $this->withToken($token)->postJson('/broadcasts', $more + ['segment_id' => 'all', 'from' => 'a@acme.test', 'subject' => 'News', 'text' => 'x']);
+
+        $id = $create(['provider' => 'B'])->assertOk()->json('id');
+        $this->withToken($token)->getJson("/broadcasts/{$id}")->assertJson(['provider' => 'B', 'route' => null]);
+        $this->drivers->behave('B', 'down');
+        $this->withToken($token)->postJson("/broadcasts/{$id}/send")->assertOk();
+        $this->assertSame(['B'], array_values(array_unique(array_column($this->drivers->sent, 0))));
+        $this->assertSame('failed', Email::sole()->status);
+
+        $rule = $this->rule('promo', ['C' => [1, 100]]);
+        $id = $create(['route' => (string) $rule->id])->assertOk()->json('id');
+        $this->withToken($token)->getJson("/broadcasts/{$id}")->assertJson(['provider' => null, 'route' => 'promo']);
+
+        $create(['provider' => 'nope'])->assertStatus(422);
+        $create(['provider' => 'B', 'route' => 'promo'])->assertStatus(422);
     }
 }

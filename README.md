@@ -184,12 +184,12 @@ Errors use Resend's shape (`{"statusCode":422,"name":"validation_error","message
 
 ## How routing works
 
-1. If the request names a `provider` (or has an `X-Provider` header), only that provider is used: no other one is tried, so the email waits, retries or fails with it. If it names a `route`, or has an `X-Route` header naming an active route, that route is used. `GET /providers` and `GET /routes` list the choices.
+1. If the request names a `provider` (or has an `X-Provider` header), only that provider is used: no other one is tried, so the email waits, retries or fails with it. If it names a `route`, or has an `X-Route` header naming an active route, that route is used. `GET /providers` and `GET /routes` list the choices. `POST /emails/{id}/retry` and `POST /broadcasts` take the same two fields, and the dashboard has them as *Send via* wherever you write an email.
 2. Otherwise the first active route, top to bottom, whose conditions all match wins; if none match, the default route is used; with no routes, every active provider is used by priority.
 3. Paused providers and providers cooling down after repeated failures are dropped. Failover orders the rest by priority; weighted draws the first by weight and keeps the others as fallbacks.
 4. Each candidate must reserve a slot in its minute, hour and day limits (one atomic Postgres upsert), otherwise it is skipped.
 5. A provider fault moves the email to the next candidate in the same run; a rejected recipient fails the email; if all candidates fail, the job retries with backoff.
-6. **Default sender per provider.** A provider can have its own *Default sender (From)*, e.g. an address on the domain verified with that provider. Mail sent through it uses that From, and the original sender becomes the Reply-To (unless the email set one). Providers without one send with the From of each email. Replies from the inbox are the exception: they keep the mailbox address and skip providers whose default sender is on another domain. A "domain is not verified" answer from Resend, SendGrid or Mailgun moves the email to the next provider without counting a failure against the first.
+6. **Default sender per provider.** A provider can have its own *Default sender (From)*, e.g. an address on the domain verified with that provider. Mail sent through it uses that From, and the original sender becomes the Reply-To (unless the email set one). Providers without one send with the From of each email. Mail from the inbox is the exception: it keeps the mailbox address and skips providers whose default sender is on another domain, unless you choose such a provider yourself. A "domain is not verified" answer from Resend, SendGrid or Mailgun moves the email to the next provider without counting a failure against the first.
 
 ## Deploy
 
@@ -226,7 +226,7 @@ domains in several accounts need a Worker in each: add those under *Inbox → Wo
 with its own secret and domains. For a single account, `MAILROUTE_INBOUND_SECRET` is enough. Then add mailboxes in the dashboard, and give roles
 the *Open the inbox* permission. Replies always leave with the mailbox address, so every mailbox domain needs a provider
 where it is verified. Providers with a *Default sender* on another domain are skipped; when none is left, the reply fails
-and says why.
+and says why. From there you can send it again through a provider you choose. Use one only if the mailbox domain is verified there.
 
 Back up `storage/app/private/inbound` and `inbound-attachments` together with the database.
 

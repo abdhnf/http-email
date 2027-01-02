@@ -167,6 +167,11 @@ class DispatchBroadcastJob implements ShouldQueue
                 ),
             ]);
 
+            if ($broadcast->provider_id !== null) {
+                // Not checked again per recipient: SendEmailJob fails the email when this provider was paused or deleted.
+                $payload['delivery'] = ['provider_id' => (int) $broadcast->provider_id, 'route' => null];
+            }
+
             $email = $intake->create($payload, null, null, $broadcast->route);
             $email->forceFill(['broadcast_id' => $broadcast->id])->save();
 

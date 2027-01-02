@@ -3,6 +3,8 @@
 namespace App\Livewire\Concerns;
 
 use App\Inbound\ReplyComposer;
+use App\Routing\SendVia;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 /** Reply and forward, for the dashboard and the Mini App. Needs ReadsThread. Who may send is checked here and in ReplyComposer. */
@@ -17,6 +19,9 @@ trait AnswersThread
     public string $composeMode = 'reply';
 
     public bool $quote = true;
+
+    /** "Send via" of the messages that failed, by id. @var array<string, string> */
+    public array $again = [];
 
     public function compose(string $id, string $mode, ReplyComposer $composer): void
     {
@@ -39,7 +44,7 @@ trait AnswersThread
     public function discard(): void
     {
         $this->forgetAttachments();
-        $this->reset('composeFor', 'composeMode', 'to', 'cc', 'subject', 'body', 'quote');
+        $this->reset('composeFor', 'composeMode', 'to', 'cc', 'subject', 'body', 'quote', 'via');
         $this->resetErrorBag();
     }
 
@@ -66,5 +71,40 @@ trait AnswersThread
         $this->open[] = $sent->id;
         $this->discard();
         $this->dispatch('toast', message: 'Queued for delivery');
+    }
+
+    /** Another try for a message that failed, through the provider or route chosen next to it. */
+    public function sendAgain(string $id, ReplyComposer $composer): void
+    {
+        $email = $this->thread()->sentEmails()->findOrFail($id);
+        $via = auth()->user()->can('send_emails') ? ($this->again[$id] ?? '') : null;
+
+        try {
+            $queued = $composer->again($email, auth()->user(), $via);
+        } catch (ValidationException) {
+            $this->dispatch('toast', type: 'error', message: 'This route or provider is not available any more. Choose another one.');
+
+            return;
+        }
+
+        unset($this->again[$id]);
+        $this->dispatch('toast', message: $queued ? 'Queued for delivery' : 'This message is already on its way');
+    }
+
+    /**
+     * What the forms need on top of conversation().
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withAnswers(array $data): array
+    {
+        foreach ($data['messages'] as ['sent' => $sent, 'email' => $email]) {
+            if ($sent && $email->status === 'failed' && in_array($email->id, $this->open, true)) {
+                $this->again[$email->id] ??= SendVia::of($email);
+            }
+        }
+
+        return $data + ['viaOptions' => $data['canReply'] ? $this->viaOptions($data['thread']->mailbox) : []];
     }
 }

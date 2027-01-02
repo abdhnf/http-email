@@ -205,7 +205,36 @@ const slidingPill = (list, _, { cleanup }) => {
     cleanup(() => { mutations.disconnect(); sizes.disconnect(); });
 };
 
+// Tabs with their panels, see x-ui.tab-list. The chosen one is kept in the address, so a link such as
+// /dashboard/docs#contacts opens it.
+const tabs = (names) => ({
+    tab: names[0],
+
+    init() {
+        this.read = () => { const name = location.hash.slice(1); if (names.includes(name)) this.tab = name; };
+        this.read();
+        window.addEventListener('hashchange', this.read);
+    },
+
+    destroy() { window.removeEventListener('hashchange', this.read); },
+
+    show(name) {
+        this.tab = name;
+        history.replaceState(history.state, '', `#${name}`);
+    },
+
+    key(event) {
+        const at = names.indexOf(this.tab);
+        const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: names.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        this.show(names.at(to % names.length));
+        document.getElementById(`tab-${this.tab}`).focus();
+    },
+});
+
 document.addEventListener('alpine:init', () => {
+    window.Alpine.data('uiTabs', tabs);
     window.Alpine.data('mailEditor', mailEditor);
     window.Alpine.data('attachments', attachments);
     window.Alpine.data('uiSelect', select);

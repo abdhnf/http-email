@@ -21,3 +21,11 @@
     <x-ui.error for="body" />
 </div>
 <x-ui.attachments :files="$files" :max-file="$this::maxAttachmentFileBytes()" :max-total="$this::maxAttachmentBytes()" />
+@if ($viaOptions)
+    <div>
+        <label for="r-via" class="ui-label">Send via</label>
+        <x-ui.select id="r-via" wire:model="via" :options="$viaOptions" />
+        <p class="mt-1.5 text-sm text-muted-foreground">A provider you choose is the only one used. One that usually sends for another domain works only if this domain is verified there too.</p>
+        <x-ui.error for="via" />
+    </div>
+@endif

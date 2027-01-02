@@ -23,30 +23,19 @@
                 @endforeach
             </x-ui.card>
 
-            {{-- The chosen group is kept in the address, so a link such as /dashboard/docs#contacts opens it. --}}
-            <x-ui.card :padding="false" x-data="{
-                groups: {{ Js::from(array_keys($groups)) }},
-                group: '{{ array_key_first($groups) }}',
-                read() { const name = location.hash.slice(1); if (this.groups.includes(name)) this.group = name },
-                show(name) { this.group = name; history.replaceState(history.state, '', '#' + name) },
-            }" x-init="read()" x-on:hashchange.window="read()">
+            <x-ui.card :padding="false" x-data="uiTabs({{ Js::from(array_keys($groups)) }})">
                 <h2 class="sr-only">Endpoints</h2>
                 <div class="border-b border-border px-4 py-2.5">
-                    <x-ui.segmented small role="tablist" aria-label="Endpoint group">
-                        @foreach ($groups as $name => $group)
-                            <button type="button" role="tab" id="tab-{{ $name }}" aria-controls="group-{{ $name }}" x-on:click="show('{{ $name }}')"
-                                    aria-selected="{{ $loop->first ? 'true' : 'false' }}" :aria-selected="group === '{{ $name }}'">{{ $group['title'] }}</button>
-                        @endforeach
-                    </x-ui.segmented>
+                    <x-ui.tab-list small label="Endpoint group" :tabs="array_map(fn ($group) => $group['title'], $groups)" />
                 </div>
 
                 @foreach ($groups as $name => $group)
-                    <div role="tabpanel" id="group-{{ $name }}" aria-labelledby="tab-{{ $name }}" x-show="group === '{{ $name }}'" @unless ($loop->first) x-cloak @endunless>
+                    <x-ui.tab-panel :$name :first="$loop->first">
                         <p class="max-w-2xl px-6 py-4 text-sm text-muted-foreground">{{ $group['description'] }}</p>
                         @foreach ($group['endpoints'] as $endpoint)
                             <x-docs.endpoint :$endpoint :$base />
                         @endforeach
-                    </div>
+                    </x-ui.tab-panel>
                 @endforeach
             </x-ui.card>
         </div>

@@ -43,6 +43,14 @@ trait ComposesMail
         return Mailbox::writableBy(auth()->user())->orderBy('address')->get();
     }
 
+    /** @return array<string, mixed> for the view */
+    private function form(): array
+    {
+        $mailboxes = $this->mailboxes();
+
+        return ['mailboxes' => $mailboxes, 'viaOptions' => $this->viaOptions($mailboxes->firstWhere('id', (int) $this->mailbox))];
+    }
+
     public function send(ReplyComposer $composer)
     {
         if ($this->sent) {

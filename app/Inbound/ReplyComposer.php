@@ -7,6 +7,7 @@ use App\Models\InboundEmail;
 use App\Models\Mailbox;
 use App\Models\MailThread;
 use App\Models\User;
+use App\Routing\SendVia;
 use App\Services\EmailIntake;
 use App\Support\Address;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -60,7 +61,7 @@ class ReplyComposer
     }
 
     /**
-     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, quote?: bool, files?: list<UploadedFile>}  $input  body is HTML
+     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, quote?: bool, files?: list<UploadedFile>, via?: string}  $input  body is HTML
      *
      * @throws AuthorizationException when the user may not reply from this mailbox
      * @throws ValidationException
@@ -82,7 +83,7 @@ class ReplyComposer
             'cc' => $input['cc'] ?: null,
             'subject' => trim($input['subject']) !== '' ? $input['subject'] : '(no subject)',
             'tags' => [['name' => 'source', 'value' => 'inbox']],
-        ];
+        ] + $this->via($user, $input['via'] ?? '');
 
         $payload += $mode === 'forward'
             ? $this->forwarded($email, $body)
@@ -103,7 +104,7 @@ class ReplyComposer
      * A new email, which starts a conversation. It also needs the permission to send: answering is only
      * possible to somebody who wrote first, this reaches everybody.
      *
-     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, files?: list<UploadedFile>}  $input  body is HTML
+     * @param  array{to: list<string>, cc: list<string>, subject: string, body: string, files?: list<UploadedFile>, via?: string}  $input  body is HTML
      *
      * @throws AuthorizationException when the user may not write from this mailbox
      * @throws ValidationException
@@ -125,7 +126,7 @@ class ReplyComposer
             'text' => MessageHtml::toText($body),
             'html' => $body,
             'tags' => [['name' => 'source', 'value' => 'inbox']],
-        ]);
+        ] + $this->via($user, $input['via'] ?? ''));
 
         return DB::transaction(function () use ($mailbox, $user, $input, $payload, $subject) {
             $thread = MailThread::create(['mailbox_id' => $mailbox->id, 'subject' => $subject ?: null, 'last_message_at' => now(), 'sent_only' => true]);
@@ -137,6 +138,40 @@ class ReplyComposer
                 'inbox_mode' => 'new',
             ], uploads: $input['files'] ?? []);
         });
+    }
+
+    /**
+     * Send a message that failed once more, as it was written.
+     *
+     * @param  string|null  $via  see SendVia; null keeps what was chosen before
+     * @return bool false when it has not failed (any more)
+     *
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function again(Email $email, User $user, ?string $via = null): bool
+    {
+        if (! $user->can('view_inbox') || ! $email->mailbox?->canReply($user)) {
+            throw new AuthorizationException('You cannot send from this mailbox.');
+        }
+
+        $delivery = null;
+        if ($via !== null) {
+            $chosen = $this->via($user, $via);
+            $delivery = $this->intake->delivery($chosen['provider'] ?? null, $chosen['route'] ?? null);
+        }
+
+        return $this->intake->retry($email, $delivery);
+    }
+
+    /** @return array{}|array{route: int}|array{provider: int} */
+    private function via(User $user, string $choice): array
+    {
+        if ($choice !== '' && ! $user->can('send_emails')) {
+            throw new AuthorizationException('Your role cannot choose how email is sent.');
+        }
+
+        return SendVia::payload($choice);
     }
 
     /** @return array<string, string> */

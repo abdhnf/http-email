@@ -6,7 +6,7 @@
             <div>
                 @if ($mailboxes->count() > 1)
                     <label for="m-mailbox" class="ui-label">From</label>
-                    <x-ui.select id="m-mailbox" wire:model="mailbox" :options="$mailboxes->mapWithKeys(fn ($m) => [$m->id => $m->address])->all()" />
+                    <x-ui.select id="m-mailbox" wire:model.live="mailbox" :options="$mailboxes->mapWithKeys(fn ($m) => [$m->id => $m->address])->all()" />
                 @else
                     <p class="break-words text-sm text-muted-foreground">From {{ $mailboxes->first()?->sender() }}</p>
                 @endif

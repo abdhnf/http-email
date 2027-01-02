@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Broadcasts\BroadcastLauncher;
 use App\Models\Broadcast;
 use App\Models\Contact;
+use App\Models\RoutingRule;
 use App\Models\Setting;
 use App\Models\Template;
 use App\Services\EmailIntake;
@@ -14,7 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 
 class BroadcastController extends ResourceController
 {
@@ -25,7 +25,7 @@ class BroadcastController extends ResourceController
 
     public function index(Request $request): JsonResponse
     {
-        $query = Broadcast::query();
+        $query = Broadcast::with('provider');
         if (filled($status = $request->query('status'))) {
             if (! in_array($status, Broadcast::STATUSES, true)) {
                 $this->fail('status', 'Invalid `status`. Use one of: '.implode(', ', Broadcast::STATUSES).'.');
@@ -170,7 +170,6 @@ class BroadcastController extends ResourceController
             'subject' => ['required', 'string', 'max:998'],
             'html' => ['nullable', 'string', 'required_without:text'],
             'text' => ['nullable', 'string', 'required_without:html'],
-            'route' => ['nullable', 'string', Rule::exists('routing_rules', 'name')->where('is_active', true)],
             'per_minute' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ], [
             'segment_id.required' => 'Missing `segment_id` field. Use "all" to reach every subscribed contact.',
@@ -179,6 +178,7 @@ class BroadcastController extends ResourceController
         ])->validate();
 
         $segment = $data['segment_id'];
+        $delivery = $this->intake->delivery($body['provider'] ?? null, $body['route'] ?? null);
 
         return [
             'name' => trim((string) ($data['name'] ?? '')) ?: mb_substr(trim($data['subject']), 0, 120),
@@ -191,7 +191,8 @@ class BroadcastController extends ResourceController
             'contact_list_id' => $segment === self::EVERYONE ? null : $this->segment(is_scalar($segment) ? (string) $segment : '')->id,
             'from' => trim($data['from']),
             'reply_to' => ($data['reply_to'] ?? []) ?: null,
-            'route' => $data['route'] ?? null,
+            'route' => $delivery['route'] !== null ? RoutingRule::whereKey($delivery['route'])->value('name') : null,
+            'provider_id' => $delivery['provider_id'],
             'per_minute' => $data['per_minute'] ?? null,
             'window' => (int) Setting::get('broadcast_window') ?: 300,
         ];
@@ -213,6 +214,8 @@ class BroadcastController extends ResourceController
             'from' => $b->from,
             'subject' => $b->subject,
             'reply_to' => $b->reply_to,
+            'route' => $b->route,
+            'provider' => $b->provider?->name,
             'counts' => ['total' => $b->total, 'sent' => $b->sent, 'failed' => $b->failed, 'skipped' => $b->skipped],
             'created_at' => $this->time($b->created_at),
             'scheduled_at' => $this->time($b->scheduled_at),

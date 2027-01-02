@@ -183,9 +183,10 @@
             <div class="mt-4 space-y-4">
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="wz-route" class="ui-label">Route <span class="text-muted-foreground">(optional)</span></label>
-                        <x-ui.select id="wz-route" wire:model="form.route" :options="['' => 'Follow the routing rules'] + $routes->pluck('name', 'name')->all()" />
-                        <x-ui.error for="form.route" />
+                        <label for="wz-via" class="ui-label">Send via</label>
+                        <x-ui.select id="wz-via" wire:model="form.via" :options="$viaOptions" />
+                        <p class="mt-1.5 text-sm text-muted-foreground">A provider you choose here is never replaced by another one, also when its limit is reached.</p>
+                        <x-ui.error for="form.via" />
                     </div>
                     <div>
                         <label for="wz-rate" class="ui-label">Limit per minute <span class="text-muted-foreground">(optional)</span></label>
@@ -310,14 +311,8 @@
                     </p>
                     <dl class="mt-3 space-y-2.5 text-sm">
                         <div>
-                            <dt class="text-xs text-muted-foreground">Route</dt>
-                            <dd class="mt-0.5">
-                                @if ($form['route'] !== '')
-                                    <span class="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs">{{ $form['route'] }}</span>
-                                @else
-                                    <span class="text-muted-foreground">Follow the routing rules</span>
-                                @endif
-                            </dd>
+                            <dt class="text-xs text-muted-foreground">Send via</dt>
+                            <dd>{{ $viaOptions[$form['via']] ?? 'No longer available' }}</dd>
                         </div>
                         <div class="border-t border-border pt-2">
                             <dt class="text-xs text-muted-foreground">Limit per minute</dt>

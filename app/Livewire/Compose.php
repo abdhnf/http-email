@@ -4,8 +4,8 @@ namespace App\Livewire;
 
 use App\Livewire\Concerns\WithAttachments;
 use App\Models\Email;
-use App\Models\RoutingRule;
 use App\Models\Setting;
+use App\Routing\SendVia;
 use App\Services\EmailIntake;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -40,7 +40,8 @@ class Compose extends Component
 
     public string $tags = '';
 
-    public string $route = '';
+    /** See App\Routing\SendVia. */
+    public string $via = '';
 
     public string $scheduleAt = '';
 
@@ -97,9 +98,9 @@ class Compose extends Component
         ], fn ($v) => $v !== null && $v !== '' && $v !== []);
 
         try {
-            $data = $intake->normalize($payload);
+            $data = $intake->normalize($payload + SendVia::payload($this->via));
         } catch (ValidationException $e) {
-            $map = ['reply_to' => 'replyTo', 'scheduled_at' => 'scheduleAt'];
+            $map = ['reply_to' => 'replyTo', 'scheduled_at' => 'scheduleAt', 'route' => 'via', 'provider' => 'via'];
             foreach ($e->errors() as $field => $messages) {
                 $key = $map[strtok($field, '.')] ?? strtok($field, '.');
                 $this->addError(property_exists($this, $key) ? $key : 'to', $messages[0]);
@@ -108,7 +109,7 @@ class Compose extends Component
             return null;
         }
 
-        $email = $intake->create($data, null, null, $this->route !== '' ? $this->route : null, uploads: $this->attachments());
+        $email = $intake->create($data, uploads: $this->attachments());
         $this->forgetAttachments();
 
         session()->flash('toast', $email->status === 'scheduled' ? 'Email scheduled' : 'Email queued for delivery');
@@ -118,8 +119,6 @@ class Compose extends Component
 
     public function render()
     {
-        return view('livewire.compose', [
-            'routes' => RoutingRule::where('is_active', true)->orderBy('priority')->get(),
-        ]);
+        return view('livewire.compose', ['viaOptions' => SendVia::options()]);
     }
 }

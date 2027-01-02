@@ -87,9 +87,9 @@
                     @if ($isOpen)
                         <div id="body-{{ $email->id }}" class="border-t border-border">
                             @if ($sent && $email->failed_reason && $email->status !== 'sent')
-                                <p class="ui-alert mx-4 mt-3 bg-bad-soft text-bad">{{ $email->failed_reason }}</p>
+                                <div class="px-4 py-3"><x-send-failed :$email :options="$viaOptions" :can-send="$canReply" /></div>
                             @elseif (! $sent && $email->failedDmarc())
-                                <p class="ui-alert mx-4 mt-3 bg-warn-soft text-warn">
+                                <p class="ui-alert mx-4 my-3 bg-warn-soft text-warn">
                                     <strong class="block">Be careful with this email.</strong>
                                     It failed the sender check (DMARC), so it may not come from {{ $email->from_email ?? 'the address it shows' }}.
                                 </p>

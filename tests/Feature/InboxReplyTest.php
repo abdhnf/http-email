@@ -4,15 +4,18 @@ namespace Tests\Feature;
 
 use App\Inbound\ReplyComposer;
 use App\Jobs\SendEmailJob;
+use App\Livewire\Inbox\Show;
 use App\Mail\Drivers\SmtpDriver;
 use App\Models\Email;
 use App\Models\InboundEmail;
 use App\Models\Provider;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\Address;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 use Tests\Support\SendsInbound;
 use Tests\TestCase;
 
@@ -239,5 +242,59 @@ class InboxReplyTest extends TestCase
 
         $this->assertSame('sent', $email->fresh()->status);
         $this->assertSame('noreply@other.test', Address::emailOnly($this->drivers->messages[0]->from));
+    }
+
+    public function test_a_provider_of_another_domain_sends_a_reply_only_when_somebody_chose_it(): void
+    {
+        $this->providers(['Other' => 'Other <noreply@other.test>']);
+        $email = $this->received($this->fixture('sederhana'));
+        $failed = $this->send($email)->fresh();
+        $this->assertSame('failed', $failed->status);
+
+        $sender = User::factory()->create(['role_id' => Role::create(['name' => 'Sender', 'permissions' => ['view_inbox', 'send_emails']])->id]);
+        $failed->mailbox->members()->attach($sender, ['can_reply' => true]);
+        $choice = 'provider:'.Provider::value('id');
+        $page = Livewire::actingAs($sender)->test(Show::class, ['thread' => $email->thread->uuid]);
+        in_array($failed->id, $page->get('open'), true) || $page->call('toggle', $failed->id);
+
+        $page->assertSee('No active provider can send from @uns.test')->assertSee('Provider: Other (usually @other.test)')->assertSee('Send again')
+            ->set("again.{$failed->id}", 'provider:999999')->call('sendAgain', $failed->id)->assertDispatched('toast', type: 'error');
+        $this->assertSame('failed', $failed->fresh()->status);
+
+        $page->set("again.{$failed->id}", $choice)->call('sendAgain', $failed->id)->assertDispatched('toast', message: 'Queued for delivery');
+        $this->assertSame('sent', $failed->fresh()->status);
+        // Still from the mailbox, never from the default sender of the provider.
+        $this->assertSame('info@uns.test', Address::emailOnly($this->drivers->messages[0]->from));
+
+        // A message that left cannot be sent twice.
+        $page->call('sendAgain', $failed->id)->assertDispatched('toast', message: 'This message is already on its way');
+        $this->assertCount(1, $this->drivers->sent);
+    }
+
+    public function test_choosing_a_provider_needs_the_right_to_send(): void
+    {
+        $email = $this->received($this->fixture('sederhana'));
+        $member = User::factory()->create(['role_id' => Role::create(['name' => 'Answers', 'permissions' => ['view_inbox']])->id]);
+        $email->thread->mailbox->members()->attach($member, ['can_reply' => true]);
+        $choice = 'provider:'.Provider::value('id');
+
+        $page = Livewire::actingAs($member)->test(Show::class, ['thread' => $email->thread->uuid])
+            ->call('compose', $email->id, 'reply')->assertDontSee('Send via');
+        $page->set('body', '<p>x</p>')->set('via', $choice)->call('send')->assertForbidden();
+        $this->assertSame(0, Email::count());
+
+        // Another try follows what the message was sent with.
+        $page = Livewire::actingAs($member)->test(Show::class, ['thread' => $email->thread->uuid])->call('compose', $email->id, 'reply');
+        $page->set('body', '<p>x</p>')->call('send')->assertHasNoErrors();
+        $sent = Email::sole();
+        $sent->update(['status' => 'failed', 'failed_reason' => 'x']);
+        $page->set("again.{$sent->id}", $choice)->call('sendAgain', $sent->id);
+        $this->assertSame(['sent', null], [$sent->fresh()->status, $sent->fresh()->forced_provider_id]);
+
+        // Read only: no second try either.
+        Email::query()->update(['status' => 'failed']);
+        $email->thread->mailbox->members()->updateExistingPivot($member->id, ['can_reply' => false]);
+        Livewire::actingAs($member)->test(Show::class, ['thread' => $email->thread->uuid])->assertDontSee('Send again')->call('sendAgain', $sent->id)->assertForbidden();
+        $this->assertSame('failed', $sent->fresh()->status);
     }
 }

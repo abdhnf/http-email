@@ -58,7 +58,7 @@ class EmailController extends Controller
     {
         $limit = min(100, max(1, (int) $request->query('limit', 20)));
 
-        $query = $this->key($request)->visibleEmails()->orderByDesc('created_at')->orderByDesc('id');
+        $query = $this->key($request)->visibleEmails()->with(['provider', 'routingRule'])->orderByDesc('created_at')->orderByDesc('id');
         if ($status = $request->query('status')) {
             if (! in_array($status, Email::STATUSES, true)) {
                 throw ValidationException::withMessages(['status' => 'Invalid `status`. Use one of: '.implode(', ', Email::STATUSES).'.']);
@@ -121,15 +121,15 @@ class EmailController extends Controller
     public function retry(Request $request, string $id): JsonResponse
     {
         $email = $this->find($request, $id);
+        $body = $request->json()->all();
 
-        // Claimed in one statement, so two calls at once cannot queue the same email twice.
-        $claimed = $this->key($request)->visibleEmails()->whereKey($email->id)->where('status', 'failed')
-            ->update(['status' => 'queued', 'failed_reason' => null, 'scheduled_at' => null]);
-        if ($claimed === 0) {
+        // Without these fields the email keeps its provider or route; null sends it back to the routing rules.
+        $chosen = array_key_exists('provider', $body) || array_key_exists('route', $body);
+        $delivery = $chosen ? $this->intake->delivery($body['provider'] ?? null, $body['route'] ?? null) : null;
+
+        if (! $this->intake->retry($email, $delivery)) {
             return ApiError::make(422, 'validation_error', 'Only failed emails can be retried.');
         }
-
-        $this->intake->dispatch($email->refresh());
 
         return response()->json(['object' => 'email', 'id' => $email->id]);
     }
@@ -180,6 +180,7 @@ class EmailController extends Controller
             // Extensions beyond the Resend schema:
             'status' => $e->status,
             'provider' => $e->provider?->name,
+            'route' => $e->routingRule?->name,
             'provider_message_id' => $e->provider_message_id,
             'attempts' => $e->attempts,
             'sent_at' => $e->sent_at?->toIso8601String(),
@@ -201,7 +202,7 @@ class EmailController extends Controller
             abort(404, 'Email not found');
         }
 
-        return $this->key($request)->visibleEmails()->with('provider')->findOrFail($id);
+        return $this->key($request)->visibleEmails()->with(['provider', 'routingRule'])->findOrFail($id);
     }
 
     private function key(Request $request): ApiKey

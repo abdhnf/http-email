@@ -2,6 +2,22 @@
 
 What to know before updating. Newest first.
 
+## 2027-01-02: choose how an email is sent
+
+Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.
+
+**Added**
+
+- *Send via* in Send email, in new emails, replies and forwards from the inbox (also in the Mini App), and in broadcasts: follow the routing rules, start with one route, or use one provider and no other. In the inbox it needs *Compose & send*.
+- *Send again* next to a message from the inbox that failed, with the same choice.
+- API: `POST /emails/{id}/retry` takes `provider` or `route`, and `"provider": null` goes back to the routing rules. `POST /broadcasts` takes `provider`, and its `route` can also be an id. Emails show the `route` they used, broadcasts their `route` and `provider`.
+
+**Changed**
+
+- *Router settings* has tabs: Sending, Broadcasts, Inbox and Sign-in. A link such as `/dashboard/settings#inbox` opens one.
+
+Mail from the inbox still skips providers whose *Default sender* is on another domain. A provider somebody chooses is used all the same, and refuses the email if the domain is not verified there.
+
 ## 2027-01-02: new emails from the inbox
 
 Run `php artisan migrate` and `npm run build`, then `php artisan queue:restart`.

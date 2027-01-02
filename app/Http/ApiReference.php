@@ -39,7 +39,7 @@ final class ApiReference
             ],
             'routing' => [
                 'title' => 'Routing',
-                'description' => 'What you can pass as provider or route when sending. Both are set up in the dashboard.',
+                'description' => 'How an email leaves. Without a choice the routing rules decide. With provider it goes straight to that provider, without routing and without a fallback. With route it starts with the providers of that route. You can pass either when you send, retry or create a broadcast. Both are set up in the dashboard.',
                 'endpoints' => self::routing(),
             ],
             'templates' => [
@@ -209,7 +209,7 @@ final class ApiReference
         $summary = [
             'object' => 'email', 'id' => self::EMAIL, 'to' => ['user@example.com'], 'from' => 'Acme <hello@acme.com>',
             'created_at' => self::TIME, 'subject' => 'Hello', 'bcc' => null, 'cc' => null, 'reply_to' => null,
-            'last_event' => 'delivered', 'scheduled_at' => null, 'status' => 'sent', 'provider' => 'Primary SMTP',
+            'last_event' => 'delivered', 'scheduled_at' => null, 'status' => 'sent', 'provider' => 'Primary SMTP', 'route' => 'transactional',
             'provider_message_id' => '<abc@acme.com>', 'attempts' => 1, 'sent_at' => '2026-12-27T09:00:02+00:00', 'failed_reason' => null,
         ];
         $id = ['{id}' => self::EMAIL];
@@ -247,7 +247,13 @@ final class ApiReference
                 'example' => ['scheduled_at' => 'in 2 hours'], 'response' => $receipt],
             ['method' => 'POST', 'path' => '/emails/{id}/cancel', 'key' => 'read', 'summary' => 'Cancel a scheduled email', 'ids' => $id, 'response' => $receipt],
             ['method' => 'POST', 'path' => '/emails/{id}/retry', 'key' => 'read', 'summary' => 'Send a failed email again', 'ids' => $id,
-                'note' => 'Keeps the same email id and goes through routing again.', 'response' => $receipt],
+                'note' => 'Keeps the same email id, and the provider or route it was sent with. Pass one of the fields to change that, or "provider": null to follow the routing rules.',
+                'body' => [
+                    ['provider', 'string', 'Name or id. Only this provider is used.'],
+                    ['route', 'string', 'Name or id. Not together with provider.'],
+                ],
+                'example' => ['provider' => 'Resend'], 'variants' => ['Through a route' => ['route' => 'transactional']],
+                'response' => $receipt],
         ];
     }
 
@@ -353,7 +359,7 @@ final class ApiReference
     private static function broadcasts(): array
     {
         $summary = ['object' => 'broadcast', 'id' => self::BROADCAST, 'name' => 'January news', 'segment_id' => '3', 'status' => 'draft', 'from' => 'Acme <hello@acme.com>',
-            'subject' => 'News for {{ name }}', 'reply_to' => null, 'counts' => ['total' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0],
+            'subject' => 'News for {{ name }}', 'reply_to' => null, 'route' => null, 'provider' => 'Resend', 'counts' => ['total' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0],
             'created_at' => self::TIME, 'scheduled_at' => null, 'started_at' => null, 'finished_at' => null];
         $id = ['{id}' => self::BROADCAST];
         $receipt = fn (string $status) => ['object' => 'broadcast', 'id' => self::BROADCAST, 'status' => $status];
@@ -373,12 +379,13 @@ final class ApiReference
                     ['name', 'string', 'Shown in the dashboard. Defaults to the subject.'],
                     ['from', 'string', 'Falls back to the default from address.'],
                     ['reply_to', 'string | string[]', 'Where answers go.'],
-                    ['route', 'string', 'Name of the route to send through.'],
+                    ['provider', 'string', 'Name or id. Every email goes through this provider and no other.'],
+                    ['route', 'string', 'Name or id of the route to start with. Not together with provider.'],
                     ['per_minute', 'integer', 'Speed limit, 1 to 10000 emails per minute.'],
                     ['send', 'boolean', 'true sends without a separate call.'],
                     ['scheduled_at', 'string', 'Together with "send": true, the date to start.'],
                 ],
-                'example' => ['segment_id' => '3', 'name' => 'January news', 'from' => 'Acme <hello@acme.com>', 'subject' => 'News for {{ name }}', 'html' => '<p>Hi {{ name }}, here is what changed.</p>'],
+                'example' => ['segment_id' => '3', 'name' => 'January news', 'from' => 'Acme <hello@acme.com>', 'subject' => 'News for {{ name }}', 'html' => '<p>Hi {{ name }}, here is what changed.</p>', 'provider' => 'Resend'],
                 'response' => $receipt('draft')],
             ['method' => 'GET', 'path' => '/broadcasts/{id}', 'key' => 'full', 'summary' => 'Get one broadcast with its progress', 'ids' => $id,
                 'response' => $summary + ['html' => '<p>Hi {{ name }}, here is what changed.</p>', 'text' => null]],

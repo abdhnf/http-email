@@ -4,6 +4,8 @@ namespace App\Livewire\Concerns;
 
 use App\Inbound\MessageHtml;
 use App\Models\Email;
+use App\Models\Mailbox;
+use App\Routing\SendVia;
 use Closure;
 use Illuminate\Validation\ValidationException;
 
@@ -21,6 +23,15 @@ trait WritesMail
     /** HTML from the editor; ReplyComposer cleans it before anything is sent. */
     public string $body = '';
 
+    /** See App\Routing\SendVia. Only offered to roles that may send emails. */
+    public string $via = '';
+
+    /** @return array<string, string> empty for roles that may only answer: their mail follows the routing rules */
+    private function viaOptions(?Mailbox $mailbox): array
+    {
+        return auth()->user()->can('send_emails') ? SendVia::options($mailbox?->domain()) : [];
+    }
+
     private function hasText(): bool
     {
         if (MessageHtml::isEmpty(MessageHtml::clean($this->body))) {
@@ -32,7 +43,7 @@ trait WritesMail
         return true;
     }
 
-    /** @return array{to: list<string>, cc: list<string>, subject: string, body: string, files: list<mixed>} */
+    /** @return array{to: list<string>, cc: list<string>, subject: string, body: string, files: list<mixed>, via: string} */
     private function written(): array
     {
         // Commas inside a quoted name ("Doe, Jane" <j@x.test>) do not separate addresses.
@@ -44,6 +55,7 @@ trait WritesMail
             'subject' => $this->subject,
             'body' => $this->body,
             'files' => $this->attachments(),
+            'via' => $this->via,
         ];
     }
 
@@ -58,6 +70,7 @@ trait WritesMail
                 $this->addError(match ($field) {
                     'to', 'cc', 'subject' => $field,
                     'attachments' => 'files',
+                    'provider', 'route' => 'via',
                     default => 'body',
                 }, $messages[0]);
             }

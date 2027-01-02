@@ -17,7 +17,7 @@ class Broadcast extends Model
 
     protected $fillable = [
         'name', 'status', 'channel', 'template_id', 'subject', 'html', 'text', 'contact_list_id',
-        'from', 'reply_to', 'route', 'tags', 'per_minute', 'window',
+        'from', 'reply_to', 'route', 'provider_id', 'tags', 'per_minute', 'window',
         'scheduled_at', 'started_at', 'finished_at', 'total', 'sent', 'failed', 'skipped', 'created_by',
     ];
 
@@ -35,6 +35,12 @@ class Broadcast extends Model
     public function recipients(): HasMany
     {
         return $this->hasMany(BroadcastRecipient::class);
+    }
+
+    /** Every email goes through this one, instead of a route. */
+    public function provider(): BelongsTo
+    {
+        return $this->belongsTo(Provider::class);
     }
 
     public function template(): BelongsTo

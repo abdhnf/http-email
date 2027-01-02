@@ -44,12 +44,12 @@ class FormControlsTest extends TestCase
 
     public function test_the_select_shows_the_current_value_and_marks_it(): void
     {
-        RoutingRule::create(['name' => 'Newsletters', 'strategy' => 'failover', 'conditions' => [], 'is_active' => true, 'position' => 1]);
+        $id = RoutingRule::create(['name' => 'Newsletters', 'strategy' => 'failover', 'conditions' => [], 'is_active' => true, 'position' => 1])->id;
 
         Livewire::test(Compose::class)
             ->assertSeeHtml('data-value="" aria-selected="true"')
-            ->set('route', 'Newsletters')
-            ->assertSeeHtml('data-value="Newsletters" aria-selected="true"')
+            ->set('via', "route:{$id}")
+            ->assertSeeHtml('data-value="route:'.$id.'" aria-selected="true"')
             ->assertSeeHtml('data-value="" aria-selected="false"');
     }
 

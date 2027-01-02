@@ -22,6 +22,6 @@ class Compose extends Component
 
     public function render()
     {
-        return view('livewire.mini.compose', ['mailboxes' => $this->mailboxes()]);
+        return view('livewire.mini.compose', $this->form());
     }
 }
