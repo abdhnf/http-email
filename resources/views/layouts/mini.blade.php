@@ -41,7 +41,21 @@
 <body class="mini">
     {{-- In fullscreen the page scrolls behind Telegram's buttons. This keeps that strip readable. --}}
     <div class="mini-bar" aria-hidden="true"><span>{{ $bar ?? '' }}</span></div>
-    <main class="mini-page">{{ $slot }}</main>
+    <main class="mini-page">
+        @if ($split ?? false)
+            {{-- Two columns from 1024px. On a smaller screen the list is never visible, so lazy never loads it. --}}
+            <div class="mini-split">
+                <aside class="mini-aside" aria-label="Conversations">
+                    @persist('mini-list')
+                        <livewire:mini.inbox aside lazy />
+                    @endpersist
+                </aside>
+                <div class="min-w-0">{{ $slot }}</div>
+            </div>
+        @else
+            {{ $slot }}
+        @endif
+    </main>
     <x-ui.loading />
     <x-ui.toast />
     @livewireScripts

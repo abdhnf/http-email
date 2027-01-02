@@ -12,7 +12,11 @@
             <p class="mt-2 text-base text-muted-foreground">{{ $message }}</p>
             @unless (request()->is('u/*')) {{-- unsubscribe links are opened by recipients, who have no account --}}
             <div class="mt-6 flex flex-wrap gap-2">
-                <a href="{{ url('/dashboard/start') }}" class="ui-btn ui-btn--primary">Back to the dashboard</a>
+                @if (request()->is('miniapp/*'))
+                    <a href="{{ url('/miniapp/inbox') }}" class="ui-btn ui-btn--primary">Open the inbox</a>
+                @else
+                    <a href="{{ url('/dashboard/start') }}" class="ui-btn ui-btn--primary">Back to the dashboard</a>
+                @endif
                 @isset($retry)<a href="" class="ui-btn ui-btn--secondary">Reload this page</a>@endisset
             </div>
             @endunless

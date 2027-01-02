@@ -1,17 +1,26 @@
-<div wire:poll.30s.visible>
-    <h1 class="sr-only">Inbox</h1>
+<div wire:poll.30s.visible @class(['mini-split' => ! $aside && $mailboxes->isNotEmpty()])>
+    @unless ($aside)<h1 class="sr-only">Inbox</h1>@endunless
     @if ($mailboxes->isEmpty())
-        <x-ui.empty title="You are not in any mailbox yet" description="Mail is only visible to the members of a mailbox. That includes owners. Somebody who manages mailboxes can add you in mailroute." />
+        <x-ui.empty title="You are not in any mailbox yet" description="Mail is only visible to the members of a mailbox. That includes owners. {{ $managesMailboxes ? 'You can add yourself under Mailboxes.' : 'Somebody who manages mailboxes can add you.' }}" />
+        @if ($managesMailboxes)
+            <x-ui.button size="lg" variant="secondary" class="w-full" :href="route('mini.mailboxes')">Open Mailboxes</x-ui.button>
+        @endif
     @else
+    <div class="min-w-0">
         <div class="space-y-3">
-            <div class="flex flex-col gap-2 min-[560px]:flex-row">
+            <div class="flex flex-col gap-2 min-[560px]:max-lg:flex-row">
                 @if ($mailboxes->count() > 1)
                     <x-ui.select id="m-mailbox" wire:model.live="mailbox" label="Mailbox" class="min-w-0 flex-1"
                                  :options="['' => 'All my mailboxes'] + $mailboxes->mapWithKeys(fn ($m) => [$m->id => $m->address.($m->is_active ? '' : ' (inactive)')])->all()" />
                 @endif
+                <div class="flex min-w-0 flex-1 gap-2">
                 <div class="relative min-w-0 flex-1">
                     <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <input wire:model.live.debounce.400ms="search" type="search" class="ui-field pl-9" placeholder="Search {{ $current === 'sent' ? 'recipient' : 'sender' }}, subject or text" aria-label="Search mail">
+                </div>
+                @if ($managesMailboxes)
+                    <x-ui.button variant="secondary" class="w-11 shrink-0 px-0!" :href="route('mini.mailboxes')" aria-label="Manage mailboxes" data-tip="Manage mailboxes"><x-ui.icon name="users" /></x-ui.button>
+                @endif
                 </div>
             </div>
             <x-ui.segmented class="w-full *:flex-auto max-[380px]:*:px-1.5!" role="group" aria-label="Folder">
@@ -29,6 +38,8 @@
             @endif
         </div>
 
+        {{-- The folder goes along, for the list beside the conversation on a wide screen. --}}
+        @php $place = array_filter(['folder' => $current === 'inbox' ? null : $current, 'mailbox' => $mailbox, 'search' => $search, 'page' => $threads->currentPage() > 1 ? $threads->currentPage() : null]); @endphp
         @if ($threads->isEmpty())
             <x-ui.empty :title="$search !== '' ? 'No mail matches your search' : ['inbox' => 'Nothing in the inbox', 'starred' => 'No starred mail', 'sent' => 'Nothing sent yet', 'archive' => 'The archive is empty', 'trash' => 'The trash is empty'][$current]"
                         :description="$search !== '' ? 'Try another word, or look in a different folder.' : null" />
@@ -42,7 +53,7 @@
                         $total = $thread->inboundEmails->count() + $thread->sent_emails_count;
                     @endphp
                     <li wire:key="t-{{ $thread->id }}">
-                        <a href="{{ route('mini.thread', $thread) }}" wire:navigate class="block px-4 py-3 transition-colors hover:bg-accent active:bg-accent">
+                        <a href="{{ route('mini.thread', ['thread' => $thread->uuid] + $place) }}" wire:navigate class="block px-4 py-3 transition-colors hover:bg-accent active:bg-accent">
                             <span class="flex min-w-0 items-baseline gap-2">
                                 <span @class(['truncate', 'text-muted-foreground' => ! $isUnread])>{{ $sent ? 'To '.$sent->recipientLabel() : $last->senderLabel() }}</span>
                                 @if ($total > 1)<span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ $total }}<span class="sr-only"> messages</span></span>@endif
@@ -63,5 +74,9 @@
             </ul>
             <div class="mt-4">{{ $threads->links() }}</div>
         @endif
+    </div>
+    @unless ($aside)
+        <p class="mini-rest text-muted-foreground">Choose a conversation to read it here.</p>
+    @endunless
     @endif
 </div>

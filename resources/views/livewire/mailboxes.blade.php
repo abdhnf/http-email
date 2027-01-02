@@ -84,7 +84,7 @@
                                     <span class="block truncate text-sm">{{ $u->name }}</span>
                                     <span class="block truncate text-sm text-muted-foreground">{{ $u->email }}@unless ($u->can('view_inbox')) · role cannot open the inbox @endunless</span>
                                 </label>
-                                <x-ui.select :id="'access-'.$u->id" wire:model="access.{{ $u->id }}" class="w-36 shrink-0" :options="['none' => 'No access', 'read' => 'Read only', 'reply' => 'Read and reply']" />
+                                <x-ui.select :id="'access-'.$u->id" wire:model="access.{{ $u->id }}" class="w-36 shrink-0" :options="$this::ACCESS" />
                             </li>
                         @endforeach
                     </ul>
@@ -93,7 +93,7 @@
 
                 <fieldset class="min-w-0">
                     <legend class="ui-label">Telegram notifications <span class="text-muted-foreground">(optional)</span></legend>
-                    <p class="text-sm text-muted-foreground">A message for every new email, with a link to open it here.</p>
+                    <p class="text-sm text-muted-foreground">A message for every new email, with links to open it.</p>
                     @unless ($hasBot)
                         <p class="mt-3 ui-alert bg-warn-soft text-warn">There is no bot token yet, so nothing is sent. Add it under Settings, Inbox.</p>
                     @endunless

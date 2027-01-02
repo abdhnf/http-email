@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Inbound\Telegram;
 use App\Inbound\TelegramContent;
 use App\Inbound\TelegramReply;
+use App\MiniApp\MiniApp;
 use App\Models\InboundEmail;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -64,25 +65,26 @@ class NotifyInboundTelegramJob implements ShouldQueue
         [$chat, $topic] = [$email->mailbox->telegram_chat_id, $email->mailbox->telegram_topic_id];
         $subject = e(mb_substr($email->subject ?? '(no subject)', 0, 300));
         $details = $this->details($email);
-        $link = '<a href="'.e(route('inbox.show', $email->thread)).'">';
+        $mini = app(MiniApp::class)->threadLink($email->thread);
+        $links = ($mini ? '<a href="'.e($mini).'">Open in Telegram</a> · ' : '').'<a href="'.e(route('inbox.show', $email->thread)).'">Open in mailroute</a>';
         $notice = "<b>{$subject}</b>\n".implode("\n", $details);
 
         if (! $email->mailbox->telegram_content) {
-            return $telegram->send($chat, "{$notice}\n\n{$link}Open in mailroute</a>", $topic);
+            return $telegram->send($chat, "{$notice}\n\n{$links}", $topic);
         }
 
         $content = TelegramContent::of($email->html, $email->text);
         $reply = $telegram->sendRich($chat, "<h3>{$subject}</h3><p>".implode('<br>', $details).'</p><hr/>'
             .($content->isEmpty() ? '<p><i>This email has no text.</i></p>' : $content->rich())
-            .'<hr/><p>'.($content->truncated ? 'This email is longer than Telegram allows. ' : '')."{$link}Open in mailroute</a></p>", $topic);
+            .'<hr/><p>'.($content->truncated ? 'This email is longer than Telegram allows. ' : '')."{$links}</p>", $topic);
 
         if ($reply->contentRefused()) {
             [$text, $cut] = $content->basic(self::BASIC_CHARS - TelegramContent::units(strip_tags($notice)));
             $reply = $telegram->send($chat, "{$notice}\n\n".($text === '' ? '<i>This email has no text.</i>' : $text)
-                ."\n\n".($cut ? 'There is more. ' : '')."{$link}Open in mailroute</a>", $topic);
+                ."\n\n".($cut ? 'There is more. ' : '')."{$links}", $topic);
         }
 
-        return $reply->contentRefused() ? $telegram->send($chat, "{$notice}\n\n{$link}Open in mailroute</a>", $topic) : $reply;
+        return $reply->contentRefused() ? $telegram->send($chat, "{$notice}\n\n{$links}", $topic) : $reply;
     }
 
     /** @return list<string> lines of HTML about the email */

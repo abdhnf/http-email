@@ -3,17 +3,22 @@
 namespace App\MiniApp;
 
 use App\Inbound\Telegram;
+use App\Models\MailThread;
 use App\Models\Setting;
 use App\Models\TelegramAccount;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 /** Whether the Telegram Mini App is on, where it is, and which sign-ins belong to it. */
 class MiniApp
 {
     /** Session key: this sign-in came from Telegram, by this Telegram user. It opens /miniapp and nothing else. */
     private const SESSION = 'mini_app';
+
+    /** Start of the parameter of a link to a conversation. Telegram allows letters, digits, _ and - in it. */
+    private const THREAD = 't_';
 
     public function __construct(private readonly Telegram $telegram) {}
 
@@ -76,6 +81,29 @@ class MiniApp
         return "https://t.me/{$this->botUsername()}?startapp".($start === '' ? '' : "={$start}");
     }
 
+    /** Opens one conversation there, see home(). Null while such links would not work. */
+    public function threadLink(MailThread $thread): ?string
+    {
+        return $this->available() && $this->registered() ? $this->link(self::THREAD.$thread->uuid) : null;
+    }
+
+    /** People who read mail, and people who only decide who may. */
+    public static function isFor(User $user): bool
+    {
+        return $user->can('view_inbox') || $user->can('manage_mailboxes');
+    }
+
+    /** Where a launch ends. Says nothing about rights: the page decides, the same way for a conversation that does not exist. */
+    public static function home(User $user, ?string $startParam = null): string
+    {
+        if (! $user->can('view_inbox')) {
+            return route('mini.mailboxes');
+        }
+        $thread = Str::after((string) $startParam, self::THREAD);
+
+        return str_starts_with((string) $startParam, self::THREAD) && Str::isUuid($thread) ? route('mini.thread', $thread) : route('mini.inbox');
+    }
+
     /** The connection, if it was made with the bot that is in use now. */
     public function accountOf(int $telegramUserId): ?TelegramAccount
     {
@@ -105,7 +133,7 @@ class MiniApp
 
         return $user && $signedInAs && $this->available()
             && ($telegramUserId === null || $telegramUserId === $signedInAs)
-            && $user->can('view_inbox') && ! $user->mustSetUpTwoFactor()
+            && self::isFor($user) && ! $user->mustSetUpTwoFactor()
             && $this->accountOf($signedInAs)?->user_id === $user->id;
     }
 

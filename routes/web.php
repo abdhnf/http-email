@@ -44,6 +44,8 @@ Route::prefix('miniapp')->group(function () {
         Route::get('/inbox', Livewire\Mini\Inbox::class)->name('mini.inbox');
         Route::get('/new', Livewire\Mini\Compose::class)->name('mini.compose');
         Route::get('/inbox/{thread}', Livewire\Mini\Thread::class)->name('mini.thread')->whereUuid('thread');
+        Route::get('/mailboxes', Livewire\Mini\Mailboxes::class)->name('mini.mailboxes');
+        Route::get('/mailboxes/{mailbox}', Livewire\Mini\Members::class)->name('mini.members')->where('mailbox', '[0-9]{1,18}');
     });
     // Telegram's own downloader fetches this, without the session.
     Route::get('/files/{user}/{email}/{attachment}', [InboundDownloadController::class, 'forMiniApp'])->name('mini.attachment')

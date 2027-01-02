@@ -1226,6 +1226,50 @@ html:has(> .mini) {
         calc(0.75rem + var(--mini-left, env(safe-area-inset-left, 0px)));
 }
 
+/* On a wide screen the list of conversations stays on the left and scrolls by itself. */
+.mini-aside {
+    display: none;
+}
+
+.mini-rest {
+    display: none;
+}
+
+@media (width >= 64rem) {
+    .mini-page:has(> .mini-split, > * > .mini-split) {
+        max-width: 84rem;
+    }
+
+    .mini-split {
+        display: grid;
+        grid-template-columns: 23.75rem minmax(0, 1fr);
+        align-items: start;
+        gap: 1.5rem;
+    }
+
+    .mini-aside {
+        --mini-room: calc(var(--mini-height, 100dvh) - var(--mini-top, 0px) - var(--mini-bottom, 0px) - 1.5rem);
+        display: block;
+        position: sticky;
+        top: calc(0.75rem + var(--mini-top, 0px));
+        max-height: var(--mini-room);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 3px; /* for focus rings and the shadow of the list */
+        margin: -3px;
+    }
+
+    .mini-rest {
+        display: grid;
+        place-items: center;
+        min-height: 60vh;
+    }
+}
+
+.mini-list a[aria-current] {
+    background: var(--accent);
+}
+
 /* A question or an explanation, in the middle of the screen. */
 .mini-center {
     display: flex;
@@ -1259,9 +1303,12 @@ html:has(> .mini) {
     background: white;
 }
 
-/* Telegram draws the main button itself, below the page and above the keyboard. See miniMain in resources/js/mini.js. */
-.has-tg-main .mini-main {
-    display: none;
+/* Telegram draws the main button itself, below the page and above the keyboard. See miniMain in resources/js/mini.js.
+   With two columns it would sit far from what it does, so there the page keeps its own. */
+@media (width < 64rem) {
+    .has-tg-main .mini-main {
+        display: none;
+    }
 }
 
 /* ---- Request feedback, driven by resources/js/app.js ---- */

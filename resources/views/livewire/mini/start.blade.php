@@ -10,13 +10,13 @@
         'link-expired' => ['This link no longer works', 'A link works once, for '.\App\MiniApp\AccountLinks::MINUTES.' minutes. Create a new one in mailroute, under Your account.', false],
         'taken' => ['This Telegram account is connected to somebody else', 'It belongs to another user of mailroute. They can disconnect it under Your account.', false],
         'inactive' => ['Your account is not active', 'Ask somebody who manages users in mailroute to activate it.', false],
-        'no-access' => ['Your role has no access to the inbox', 'Ask somebody who manages users in mailroute for a role that can view it.', false],
+        'no-access' => ['Your role has nothing to open here', 'Ask somebody who manages users in mailroute for a role that can open the inbox.', false],
         'two-step-missing' => ['Set up two-step verification first', 'Owners need it here. Open mailroute in your browser and go to Your account.', false],
     ];
 @endphp
 <div class="mini-center" x-data="miniStart">
     @if ($screen === 'starting')
-        <p role="status" class="text-center text-muted-foreground">Opening your inbox…</p>
+        <p role="status" class="text-center text-muted-foreground">Opening mailroute…</p>
         <noscript><p class="text-center">This page needs JavaScript.</p></noscript>
     @elseif ($screen === 'link')
         <h1 class="text-xl leading-tight">Connect this Telegram account?</h1>
@@ -47,7 +47,7 @@
                 <input id="m-code" wire:model="code" @invalid('code') type="text" class="ui-field font-mono" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="64" required>
                 <x-ui.error for="code" />
             </div>
-            <x-ui.button type="submit" size="lg" class="w-full" wire:loading.attr="disabled" wire:target="verifyCode">Open inbox</x-ui.button>
+            <x-ui.button type="submit" size="lg" class="w-full" wire:loading.attr="disabled" wire:target="verifyCode">Continue</x-ui.button>
         </form>
     @else
         <div role="alert">

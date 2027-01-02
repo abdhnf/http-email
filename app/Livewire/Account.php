@@ -75,7 +75,7 @@ class Account extends Component
 
     public function connectTelegram(MiniApp $miniApp, AccountLinks $links): void
     {
-        abort_unless($miniApp->available() && $this->user()->can('view_inbox'), 403);
+        abort_unless($miniApp->available() && MiniApp::isFor($this->user()), 403);
         $this->telegramLink = $miniApp->link($links->start($this->user()));
         $this->telegramLinkUntil = now()->addMinutes(AccountLinks::MINUTES)->timestamp;
     }
@@ -165,7 +165,7 @@ class Account extends Component
             'user' => $user,
             'googleLogin' => $methods->google(),
             'passwordLogin' => $methods->password(),
-            'miniApp' => $miniApp->available() && $user->can('view_inbox'),
+            'miniApp' => $miniApp->available() && MiniApp::isFor($user),
             'telegram' => $telegram,
             'telegramWorks' => $telegram?->bot_id === $miniApp->botId(),
             'telegramQr' => $this->telegramLink === null ? null : QrCode::svg($this->telegramLink),

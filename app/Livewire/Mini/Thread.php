@@ -11,7 +11,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
-#[Layout('layouts::mini')]
+#[Layout('layouts::mini', ['split' => true])]
 class Thread extends Component
 {
     use AnswersThread, ReadsThread, SortsThread;
@@ -42,7 +42,7 @@ class Thread extends Component
 
     public function render()
     {
-        $data = $this->conversation();
+        $data = $this->withAnswers($this->conversation());
 
         return view('livewire.mini.thread', $data)->title($data['thread']->subject ?? '(no subject)');
     }

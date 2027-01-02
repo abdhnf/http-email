@@ -4,9 +4,9 @@ namespace App\Livewire;
 
 use App\Inbound\Telegram;
 use App\Inbound\WorkerRegistry;
+use App\Livewire\Concerns\GrantsAccess;
 use App\Models\Email;
 use App\Models\Mailbox;
-use App\Models\User;
 use App\Rules\TelegramChatId;
 use App\Support\Address;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +18,8 @@ use Livewire\Component;
 #[Title('Mailboxes')]
 class Mailboxes extends Component
 {
+    use GrantsAccess;
+
     public bool $showForm = false;
 
     #[Locked]
@@ -45,9 +47,6 @@ class Mailboxes extends Component
 
     public bool $is_active = true;
 
-    /** Access per user id: none | read | reply. @var array<int, string> */
-    public array $access = [];
-
     /** Runs on every request, including Livewire actions. */
     public function boot(): void
     {
@@ -73,7 +72,7 @@ class Mailboxes extends Component
         $this->topicSeen = [$this->telegram_chat_id, $this->telegram_topic_id];
         $this->telegramResult = null;
         $this->is_active = $mailbox->is_active;
-        $this->access = $mailbox->members->mapWithKeys(fn (User $u) => [$u->id => $u->pivot->can_reply ? 'reply' : 'read'])->all();
+        $this->readAccess($mailbox);
         $this->resetErrorBag();
         $this->showForm = true;
     }
@@ -91,13 +90,9 @@ class Mailboxes extends Component
             'display_name' => ['nullable', 'string', 'max:80', 'regex:/\A[^\r\n<>]*\z/'],
             'is_active' => ['boolean'],
             'telegram_content' => ['boolean'],
-            'access.*' => [Rule::in(['none', 'read', 'reply'])],
-        ] + $this->telegramRules());
+        ] + $this->accessRules() + $this->telegramRules());
 
-        $members = collect($this->access)->filter(fn ($level) => $level !== 'none');
-        $known = User::whereIn('id', $members->keys())->pluck('id');
-
-        DB::transaction(function () use ($mailbox, $members, $known) {
+        DB::transaction(function () use ($mailbox) {
             $mailbox->fill([
                 'address' => $this->address,
                 'display_name' => trim($this->display_name) ?: null,
@@ -106,7 +101,7 @@ class Mailboxes extends Component
                 'telegram_content' => $this->telegram_content,
                 'is_active' => $this->is_active,
             ])->save();
-            $mailbox->members()->sync($members->only($known)->map(fn ($level) => ['can_reply' => $level === 'reply'])->all());
+            $this->saveAccess($mailbox);
         });
 
         $this->showForm = false;
@@ -270,7 +265,7 @@ class Mailboxes extends Component
             'domains' => $domains,
             // Per domain, the Worker that receives its mail.
             'servedBy' => $domains->map(fn ($mailboxes, string $domain) => $workers->for($domain)),
-            'users' => $this->showForm ? User::with('role')->where('is_active', true)->orderBy('name')->get() : collect(),
+            'users' => $this->showForm ? $this->people() : collect(),
             'hasBot' => app(Telegram::class)->configured(),
             'receiving' => $workers->active()->isNotEmpty(),
         ]);

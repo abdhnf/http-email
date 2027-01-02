@@ -66,7 +66,7 @@ class Start extends Component
 
         $linking = $links->userFor($telegram->startParam);
         if (! $linking && $miniApp->admits(Auth::user(), $telegram->userId)) {
-            return $this->opened($miniApp->accountOf($telegram->userId)); // reloaded, or opened again within the session
+            return $this->opened($miniApp->accountOf($telegram->userId), $telegram->startParam); // reloaded, or opened again within the session
         }
 
         // The same launch counts once, so a copy of its data is worth nothing. A reload of this page is not a new launch.
@@ -118,10 +118,11 @@ class Start extends Component
         $this->validate(['code' => 'required|string|max:64']);
         $code = $this->code;
         $this->reset('code');
+        $startParam = $this->visitor()['link'];
         $twoFactor->check($user, $code, 'code', KnownDevice::bucket($user->email));
         $signIn->secondStepDone($user);
 
-        return $this->opened($account) + ['device' => $devices->remember($user)];
+        return $this->opened($account, $startParam) + ['device' => $devices->remember($user)];
     }
 
     private function signIn(TelegramAccount $account, ?string $device): ?array
@@ -129,7 +130,7 @@ class Start extends Component
         $user = $account->user;
         if ($problem = match (true) {
             ! $user->is_active => 'inactive',
-            ! $user->can('view_inbox') => 'no-access',
+            ! MiniApp::isFor($user) => 'no-access',
             $user->mustSetUpTwoFactor() => 'two-step-missing',
             default => null,
         }) {
@@ -139,16 +140,16 @@ class Start extends Component
         $done = app(SignIn::class)->firstStepDone($user, remember: false, telegram: $account->telegram_user_id,
             codeKnown: $user->hasTwoFactor() && app(TrustedDevices::class)->knows($user, $device));
 
-        return $done ? $this->opened($account) : $this->show('code');
+        return $done ? $this->opened($account, $this->visitor()['link']) : $this->show('code');
     }
 
-    private function opened(TelegramAccount $account): array
+    private function opened(TelegramAccount $account, ?string $startParam): array
     {
         $visitor = $this->visitor();
         $account->update(['last_used_at' => now()] + ($visitor['id'] === null ? [] : ['name' => $visitor['name'], 'username' => $visitor['username']]));
         session()->forget(self::VISITOR);
 
-        return ['go' => route('mini.inbox')];
+        return ['go' => MiniApp::home($account->user, $startParam)];
     }
 
     private function show(string $screen): null
